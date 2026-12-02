@@ -13,10 +13,13 @@ const cspBase = [
   // Chrome also applies form-action to the redirect that follows a form post:
   // the Assinar / Gerenciar buttons post to our route, which redirects to Stripe.
   "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  // No page of ours is meant to be embedded elsewhere (anti-clickjacking).
+  "frame-ancestors 'none'",
 ];
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",
@@ -36,16 +39,17 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: cspBase.join("; "),
           },
-        ],
-      },
-      {
-        source: "/(app|admin)/:path*",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: [...cspBase, "frame-ancestors 'none'"].join("; "),
-          },
           { key: "X-Frame-Options", value: "DENY" },
+          // HTTPS only. No includeSubDomains/preload on purpose: widen later
+          // once every subdomain is confirmed to serve HTTPS.
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
         ],
       },
     ];
