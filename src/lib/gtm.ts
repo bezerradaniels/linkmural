@@ -146,15 +146,76 @@ declare global {
   }
 }
 
-/** Pushes a typed GA4 event into `window.dataLayer` for GTM to pick up. */
+/** Unique, opaque ID for one occurrence of an event (no personal data). */
+function newEventId(event: string): string {
+  const rand =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  return `${event}_${rand}`;
+}
+
+/**
+ * Builds the GA4 `ecommerce` object for the revenue events, so GTM variables
+ * can read `ecommerce.value` / `ecommerce.currency` / `ecommerce.transaction_id`.
+ * `value` is a plain number in BRL (reais, with a dot, never cents or text).
+ */
+function buildEcommerce(
+  event: GaEventName,
+  params: unknown,
+): Record<string, unknown> | null {
+  if (event !== "purchase" && event !== "begin_checkout") return null;
+  const p = params as GaEventMap["purchase"] | GaEventMap["begin_checkout"];
+  return {
+    currency: p.currency,
+    value: p.value,
+    ...("transaction_id" in p ? { transaction_id: p.transaction_id } : {}),
+    items: [
+      {
+        item_id: p.plano,
+        item_name: `Plano ${p.plano === "pro" ? "Pro" : "Negócios"}`,
+        item_variant: p.periodicidade,
+        price: p.value,
+        quantity: 1,
+      },
+    ],
+  };
+}
+
+type TrackOptions = {
+  /**
+   * Stable ID for this occurrence. Use the same ID in the browser pixel and
+   * in the server event (Meta CAPI) so Meta deduplicates them. Defaults to a
+   * random ID per push.
+   */
+  eventId?: string;
+};
+
+/**
+ * Pushes a typed GA4 event into `window.dataLayer` for GTM to pick up.
+ *
+ * Every push carries `event_id`. Revenue events (`purchase`, `begin_checkout`)
+ * also carry an `ecommerce` object, kept next to the flat `currency`/`value`
+ * fields so existing GTM variables keep working.
+ */
 export function trackGaEvent<E extends GaEventName>(
   event: E,
   params: GaEventMap[E],
+  options: TrackOptions = {},
 ): void {
   if (typeof window === "undefined") return;
   window.dataLayer = window.dataLayer || [];
+
+  const ecommerce = buildEcommerce(event, params);
+  if (ecommerce) {
+    // Clear the previous ecommerce object so values never leak between events.
+    window.dataLayer.push({ ecommerce: null });
+  }
+
   window.dataLayer.push({
     event,
+    event_id: options.eventId ?? newEventId(event),
     ...params,
+    ...(ecommerce ? { ecommerce } : {}),
   });
 }

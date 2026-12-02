@@ -41,13 +41,18 @@ export function BillingEventTracker(props: BillingEventProps) {
       // sessionStorage may be unavailable in restricted contexts; still fire once per mount.
     }
 
-    trackGaEvent("purchase", {
-      currency: "BRL",
-      value: props.value,
-      transaction_id: props.transactionId,
-      plano: props.plan,
-      periodicidade: props.interval,
-    });
+    trackGaEvent(
+      "purchase",
+      {
+        currency: "BRL",
+        value: props.value,
+        transaction_id: props.transactionId,
+        plano: props.plan,
+        periodicidade: props.interval,
+      },
+      // Deterministic: the same ID can be sent by the server for deduplication.
+      { eventId: `purchase_${props.transactionId}` },
+    );
   }, [props]);
 
   return null;

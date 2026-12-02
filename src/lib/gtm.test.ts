@@ -51,10 +51,92 @@ describe("gtm", () => {
     expect(window.dataLayer).toEqual([
       {
         event: "endereco_reservado",
+        event_id: expect.stringMatching(/^endereco_reservado_.+/),
         origem: "landing",
         com_indicacao: "nao",
       },
     ]);
+  });
+
+  it("gives each push its own event_id", () => {
+    trackGaEvent("pagina_compartilhada", { metodo: "copiar_link" });
+    trackGaEvent("pagina_compartilhada", { metodo: "copiar_link" });
+
+    const [a, b] = window.dataLayer ?? [];
+    expect(a.event_id).toBeTruthy();
+    expect(a.event_id).not.toBe(b.event_id);
+  });
+
+  it("uses the event_id passed in options", () => {
+    trackGaEvent(
+      "purchase",
+      {
+        currency: "BRL",
+        value: 29.9,
+        transaction_id: "sub_123",
+        plano: "pro",
+        periodicidade: "month",
+      },
+      { eventId: "purchase_sub_123" },
+    );
+
+    const push = window.dataLayer?.at(-1);
+    expect(push?.event_id).toBe("purchase_sub_123");
+  });
+
+  it("adds an ecommerce object to purchase, keeping the flat fields", () => {
+    trackGaEvent("purchase", {
+      currency: "BRL",
+      value: 29.9,
+      transaction_id: "sub_123",
+      plano: "pro",
+      periodicidade: "month",
+    });
+
+    // First push clears the previous ecommerce object.
+    expect(window.dataLayer?.[0]).toEqual({ ecommerce: null });
+    expect(window.dataLayer?.[1]).toMatchObject({
+      event: "purchase",
+      currency: "BRL",
+      value: 29.9,
+      transaction_id: "sub_123",
+      ecommerce: {
+        currency: "BRL",
+        value: 29.9,
+        transaction_id: "sub_123",
+        items: [
+          {
+            item_id: "pro",
+            item_name: "Plano Pro",
+            item_variant: "month",
+            price: 29.9,
+            quantity: 1,
+          },
+        ],
+      },
+    });
+  });
+
+  it("adds ecommerce to begin_checkout without a transaction_id", () => {
+    trackGaEvent("begin_checkout", {
+      currency: "BRL",
+      value: 290,
+      plano: "business",
+      periodicidade: "year",
+    });
+
+    const push = window.dataLayer?.at(-1) as {
+      ecommerce: Record<string, unknown>;
+    };
+    expect(push.ecommerce.value).toBe(290);
+    expect(push.ecommerce).not.toHaveProperty("transaction_id");
+  });
+
+  it("does not add ecommerce to non-revenue events", () => {
+    trackGaEvent("checkout_cancelado", { origem: "painel_plano" });
+
+    expect(window.dataLayer).toHaveLength(1);
+    expect(window.dataLayer?.[0]).not.toHaveProperty("ecommerce");
   });
 
   it("appends to an existing dataLayer without overwriting previous entries", () => {
@@ -69,6 +151,7 @@ describe("gtm", () => {
     expect(window.dataLayer).toHaveLength(2);
     expect(window.dataLayer[1]).toEqual({
       event: "qrcode_baixado",
+      event_id: expect.stringMatching(/^qrcode_baixado_.+/),
       origem: "painel",
       formato: "png",
       slug: "minha-loja",
