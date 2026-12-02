@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   ),
   title: { default: "linkmural", template: "%s · linkmural" },
   description: "A página de links do seu negócio, pronta em 3 minutos.",
+  // Meta (Facebook) Business domain verification.
+  other: {
+    "facebook-domain-verification": "dm396mu9qg0f3pqfb6yzycaz8gkx7k",
+  },
 };
 
 export const viewport: Viewport = {
