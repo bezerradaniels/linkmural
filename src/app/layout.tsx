@@ -30,8 +30,12 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <head>
+        {/* The event_id push comes first so GTM's `DLV - event_id` already has
+            a value on the PageView (gtm.dom). GTM custom JavaScript variables
+            cannot run here: the production CSP has no 'unsafe-eval'. */}
         <Script id="google-tag-manager" strategy="afterInteractive">
-          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+          {`window.dataLayer=window.dataLayer||[];window.dataLayer.push({event_id:'pageview_'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10))});
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
