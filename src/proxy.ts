@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { isProductionHost } from "@/lib/seo";
+import { isProductionHost, PRODUCTION_HOST } from "@/lib/seo";
 import { updateSession } from "@/utils/supabase/proxy";
 
 // No Next.js 16 o antigo "middleware" se chama "proxy".
@@ -68,6 +68,19 @@ function captureOriginCookie(
 }
 
 export async function proxy(request: NextRequest) {
+  const host =
+    request.headers.get("x-forwarded-host") ??
+    request.headers.get("host") ??
+    request.nextUrl.host;
+  const hostname = host.split(":")[0]?.trim().toLowerCase();
+  if (hostname === `www.${PRODUCTION_HOST}`) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.protocol = "https:";
+    redirectUrl.hostname = PRODUCTION_HOST;
+    redirectUrl.port = "";
+    return NextResponse.redirect(redirectUrl, 301);
+  }
+
   const { pathname } = request.nextUrl;
   const needsSession = SESSION_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
@@ -76,10 +89,6 @@ export async function proxy(request: NextRequest) {
     ? await updateSession(request)
     : NextResponse.next();
 
-  const host =
-    request.headers.get("x-forwarded-host") ??
-    request.headers.get("host") ??
-    request.nextUrl.host;
   if (!isProductionHost(host)) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }

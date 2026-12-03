@@ -10,6 +10,8 @@ import { SubscribeLink } from "@/components/marketing/SubscribeLink";
 import { WaitlistButton } from "@/components/marketing/WaitlistButton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Badge, buttonClasses, Icon } from "@/components/ui";
+import { COMPARISONS } from "@/lib/comparisons";
+import { NICHES } from "@/lib/niches";
 import { PLANS, SALE_PLANS, type Plan } from "@/lib/plans";
 import { siteUrl } from "@/lib/redirect";
 import { buildSoftwareApplicationSchema } from "@/lib/seo";
@@ -143,6 +145,62 @@ export default function PlanosPage() {
             })}
           </section>
         </BillingIntervalProvider>
+
+        <section className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 border-t border-line pt-8 md:grid-cols-2">
+          <div className="flex flex-col gap-3">
+            <h2 className="font-display text-body font-bold">
+              Compare o linkmural com outras ferramentas
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {COMPARISONS.map((comp) => (
+                <Link
+                  key={comp.slug}
+                  href={`/comparar/${comp.slug}`}
+                  className="inline-flex min-h-10 items-center rounded-pill border border-line bg-surface px-3.5 text-small text-ink no-underline hover:border-ink"
+                >
+                  linkmural vs {comp.shortName}
+                </Link>
+              ))}
+              <Link
+                href="/comparar"
+                className="inline-flex min-h-10 items-center gap-1 rounded-pill border border-line bg-paper px-3.5 text-small font-semibold text-ink no-underline hover:border-ink"
+              >
+                Ver comparativo completo
+                <Icon name="arrow" size={14} />
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <h2 className="font-display text-body font-bold">
+              Modelos prontos por nicho e ferramentas
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {NICHES.slice(0, 6).map((niche) => (
+                <Link
+                  key={niche.slug}
+                  href={`/para/${niche.slug}`}
+                  className="inline-flex min-h-10 items-center rounded-pill border border-line bg-surface px-3.5 text-small text-ink no-underline hover:border-ink"
+                >
+                  {niche.name}
+                </Link>
+              ))}
+              <Link
+                href="/para"
+                className="inline-flex min-h-10 items-center gap-1 rounded-pill border border-line bg-paper px-3.5 text-small font-semibold text-ink no-underline hover:border-ink"
+              >
+                Todos os nichos
+                <Icon name="arrow" size={14} />
+              </Link>
+              <Link
+                href="/ferramentas/gerador-de-utm"
+                className="inline-flex min-h-10 items-center rounded-pill border border-line bg-paper px-3.5 text-small font-semibold text-ink no-underline hover:border-ink"
+              >
+                Gerador de UTM grátis
+              </Link>
+            </div>
+          </div>
+        </section>
     </MarketingChrome>
   );
 }

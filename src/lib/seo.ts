@@ -20,6 +20,8 @@ export type PublicPageSeoInput = {
   whatsapp?: string | null;
   phone?: string | null;
   email?: string | null;
+  business_name?: string | null;
+  allow_indexing?: boolean | null;
 };
 
 /**
@@ -33,6 +35,23 @@ export function isEmptyPublicPage(page: PublicPageSeoInput): boolean {
     page.whatsapp?.trim() || page.phone?.trim() || page.email?.trim(),
   );
   return !hasLinks && !hasBio && !hasContact;
+}
+
+/**
+ * Single source of truth used by both `sitemap.ts` and `/[slug]` metadata:
+ * only explicitly authorized (`allow_indexing`), named, complete profiles
+ * (at least 1 active link + bio or contact info) are indexable.
+ */
+export function isPublicPageIndexable(page: PublicPageSeoInput): boolean {
+  if (!page.allow_indexing) return false;
+  if (!page.business_name?.trim()) return false;
+  if (page.links.length === 0) return false;
+  return Boolean(
+    page.bio?.trim() ||
+      page.whatsapp?.trim() ||
+      page.phone?.trim() ||
+      page.email?.trim(),
+  );
 }
 
 /** Safely serializes JSON-LD preventing `</script>` breakout. */

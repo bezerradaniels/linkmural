@@ -46,6 +46,7 @@ export type PublicPage = Pick<
 > & {
   phone?: string | null;
   actions?: unknown;
+  allow_indexing?: boolean;
   plan: Plan;
   avatarUrl: string | null;
   coverUrl: string | null;
@@ -79,7 +80,7 @@ export function mediaUrl(path: string | null | undefined) {
 }
 
 const PAGE_FIELDS =
-  "id, slug, template, style, theme, business_name, kind, bio, city, address, whatsapp, phone, actions, email, hours, status_text, show_branding, avatar_path, cover_path, links(id, kind, title, subtitle, url, icon, featured, position, size, data)";
+  "id, slug, template, style, theme, business_name, kind, bio, city, address, whatsapp, phone, actions, email, hours, status_text, show_branding, allow_indexing, avatar_path, cover_path, links(id, kind, title, subtitle, url, icon, featured, position, size, data)";
 
 async function loadPublicPage(slug: string): Promise<PublicPage | null> {
   const supabase = anonClient();
@@ -138,7 +139,7 @@ export async function getPublicPage(slug: string): Promise<PublicPage | null> {
   if (!SLUG_RE.test(slug)) return null;
   return cachedOrNull(
     () => loadPublicPage(slug),
-    ["public-page", "v2", slug],
+    ["public-page", "v3", slug],
     [pageTag(slug)],
   );
 }

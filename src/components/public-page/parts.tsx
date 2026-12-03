@@ -796,7 +796,7 @@ export function Footer({
     >
       {page.show_branding && (
         <a
-          href={`/?ref=${encodeURIComponent(page.slug)}`}
+          href={`https://linkmural.com/?ref=${encodeURIComponent(page.slug)}`}
           className="inline-flex min-h-11 items-center gap-1.5 font-medium text-(--muted) no-underline hover:text-(--ink)"
         >
           Feito com <span className="font-bold text-(--ink)">linkmural</span>

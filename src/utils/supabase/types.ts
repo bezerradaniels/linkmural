@@ -333,6 +333,7 @@ export type Database = {
         Row: {
           actions: Json
           address: string | null
+          allow_indexing: boolean
           avatar_path: string | null
           bio: string | null
           blocked_at: string | null
@@ -361,6 +362,7 @@ export type Database = {
         Insert: {
           actions?: Json
           address?: string | null
+          allow_indexing?: boolean
           avatar_path?: string | null
           bio?: string | null
           blocked_at?: string | null
@@ -389,6 +391,7 @@ export type Database = {
         Update: {
           actions?: Json
           address?: string | null
+          allow_indexing?: boolean
           avatar_path?: string | null
           bio?: string | null
           blocked_at?: string | null

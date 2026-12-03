@@ -260,6 +260,39 @@ export default function GeradorDeUtmPage() {
           ))}
         </div>
       </section>
+
+      {/* Links internos para produto e nichos */}
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-body font-bold text-ink">
+            Use suas UTMs em uma vitrine rápida na bio
+          </h2>
+          <p className="text-small text-ink-muted">
+            Veja os planos em reais, modelos por profissão ou compare com
+            outras plataformas.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/para"
+            className={buttonClasses({ variant: "outline", size: "md" })}
+          >
+            Modelos por nicho
+          </Link>
+          <Link
+            href="/comparar"
+            className={buttonClasses({ variant: "outline", size: "md" })}
+          >
+            Comparar ferramentas
+          </Link>
+          <Link
+            href="/planos"
+            className={buttonClasses({ variant: "primary", size: "md" })}
+          >
+            Ver planos
+          </Link>
+        </div>
+      </section>
     </MarketingChrome>
   );
 }

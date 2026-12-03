@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { COMPARISON_SLUGS } from "@/lib/comparisons";
 import { NICHE_SLUGS } from "@/lib/niches";
 import { siteUrl } from "@/lib/redirect";
+import { isPublicPageIndexable } from "@/lib/seo";
 import type { Database } from "@/utils/supabase/types";
 
 export const revalidate = 3600;
@@ -44,17 +45,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
     const { data: pages } = await supabase
       .from("pages")
-      .select("slug, updated_at")
+      .select(
+        "slug, updated_at, allow_indexing, business_name, bio, whatsapp, phone, email, links(id)",
+      )
       .eq("published", true)
       .is("blocked_at", null)
+      .eq("allow_indexing", true)
       .limit(5000);
 
-    const dynamicEntries: MetadataRoute.Sitemap = (pages ?? []).map((p) => ({
-      url: `${base}/${p.slug}`,
-      lastModified: p.updated_at,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    }));
+    const dynamicEntries: MetadataRoute.Sitemap = (pages ?? [])
+      .filter((p) =>
+        isPublicPageIndexable({
+          allow_indexing: p.allow_indexing,
+          business_name: p.business_name,
+          bio: p.bio,
+          whatsapp: p.whatsapp,
+          phone: p.phone,
+          email: p.email,
+          links: p.links ?? [],
+        }),
+      )
+      .map((p) => ({
+        url: `${base}/${p.slug}`,
+        lastModified: p.updated_at,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      }));
 
     return [...staticEntries, ...dynamicEntries];
   } catch {

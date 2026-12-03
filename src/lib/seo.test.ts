@@ -7,6 +7,7 @@ import {
   buildSoftwareApplicationSchema,
   isEmptyPublicPage,
   isProductionHost,
+  isPublicPageIndexable,
   serializeJsonLd,
 } from "./seo";
 
@@ -44,6 +45,43 @@ describe("isEmptyPublicPage", () => {
     expect(isEmptyPublicPage({ links: [], whatsapp: "11999999999" })).toBe(
       false,
     );
+  });
+});
+
+describe("isPublicPageIndexable", () => {
+  const validPage = {
+    allow_indexing: true,
+    business_name: "Clínica Exemplo",
+    bio: "Atendimento em São Paulo",
+    whatsapp: null,
+    phone: null,
+    email: null,
+    links: [{ id: "1" }],
+  };
+
+  it("requires explicit allow_indexing opt-in", () => {
+    expect(
+      isPublicPageIndexable({ ...validPage, allow_indexing: false }),
+    ).toBe(false);
+    expect(isPublicPageIndexable({ ...validPage, allow_indexing: null })).toBe(
+      false,
+    );
+  });
+
+  it("requires business_name, at least one link, and bio or contact info", () => {
+    expect(isPublicPageIndexable({ ...validPage, business_name: "   " })).toBe(
+      false,
+    );
+    expect(isPublicPageIndexable({ ...validPage, links: [] })).toBe(false);
+    expect(isPublicPageIndexable({ ...validPage, bio: "" })).toBe(false);
+    expect(
+      isPublicPageIndexable({
+        ...validPage,
+        bio: "",
+        whatsapp: "11999999999",
+      }),
+    ).toBe(true);
+    expect(isPublicPageIndexable(validPage)).toBe(true);
   });
 });
 

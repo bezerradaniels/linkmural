@@ -55,6 +55,7 @@ const infoSchema = z.object({
     .optional()
     .default(""),
   hours: z.unknown().optional(),
+  allow_indexing: z.boolean().optional().default(false),
 });
 
 export async function saveInfoAction(
@@ -118,6 +119,7 @@ export async function saveInfoAction(
       address: parsed.data.address || null,
       city: parsed.data.city || null,
       hours,
+      allow_indexing: parsed.data.allow_indexing,
     })
     .eq("id", page.id);
 

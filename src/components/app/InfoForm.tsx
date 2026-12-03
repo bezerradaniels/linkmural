@@ -67,6 +67,7 @@ export function InfoForm({
   initialAddress,
   initialCity,
   initialHours,
+  initialAllowIndexing,
   previewBase,
   pageUrl,
 }: {
@@ -84,6 +85,7 @@ export function InfoForm({
   initialAddress: string;
   initialCity: string;
   initialHours: unknown;
+  initialAllowIndexing: boolean;
   previewBase: PublicPage;
   pageUrl: string;
 }) {
@@ -105,6 +107,7 @@ export function InfoForm({
   const [hoursState, setHoursState] = useState<HoursEditorState>(() =>
     hoursToEditorState(initialHours),
   );
+  const [allowIndexing, setAllowIndexing] = useState(initialAllowIndexing);
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -126,6 +129,7 @@ export function InfoForm({
       address,
       city,
       hoursState,
+      allowIndexing,
     }),
     [
       businessName,
@@ -139,6 +143,7 @@ export function InfoForm({
       address,
       city,
       hoursState,
+      allowIndexing,
     ],
   );
   const restoreInfoDraft = useCallback((d: typeof infoDraft) => {
@@ -155,6 +160,8 @@ export function InfoForm({
     if (typeof d.city === "string") setCity(d.city);
     if (d.hoursState && typeof d.hoursState === "object")
       setHoursState(d.hoursState);
+    if (typeof d.allowIndexing === "boolean")
+      setAllowIndexing(d.allowIndexing);
   }, []);
   const {
     clear: clearInfoDraft,
@@ -266,6 +273,7 @@ export function InfoForm({
         address,
         city,
         hours: serializedHours,
+        allow_indexing: allowIndexing,
       });
       if (res.ok) {
         clearInfoDraft();
@@ -608,6 +616,23 @@ export function InfoForm({
                 );
               })}
             </div>
+          </section>
+
+          {/* Search Engine Indexing */}
+          <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-5">
+            <h2 className="text-small font-semibold">
+              Visibilidade no Google
+            </h2>
+            <Switch
+              label="Permitir que esta página apareça no Google e outros buscadores"
+              checked={allowIndexing}
+              onChange={(e) => setAllowIndexing(e.target.checked)}
+            />
+            <p className="text-caption text-ink-muted">
+              Para proteger sua privacidade e manter a qualidade das buscas, sua
+              página só entra no Google quando esta opção está ativa e o perfil
+              tem nome, pelo menos 1 link ativo e bio ou contato preenchidos.
+            </p>
           </section>
 
           <div className="flex justify-end">

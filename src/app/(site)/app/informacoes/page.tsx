@@ -29,6 +29,7 @@ export default async function InformacoesPage() {
       initialAddress={page.address ?? ""}
       initialCity={page.city ?? ""}
       initialHours={page.hours}
+      initialAllowIndexing={page.allow_indexing}
       previewBase={toPreviewPage(page, undefined, plan)}
       pageUrl={pageUrl}
     />
