@@ -17,14 +17,17 @@ export type InputProps = Omit<
   success?: ReactNode;
   /** Fixed text before the value, e.g. "linkmural.com/". */
   prefix?: string;
+  /** Extra classes applied directly to the <input> element. */
+  inputClassName?: string;
   ref?: React.Ref<HTMLInputElement>;
 };
 
 const field =
-  "h-11 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
+  "h-11 w-full min-w-0 rounded-[8px] border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
   "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted " +
-  "focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none " +
-  "aria-invalid:border-negative disabled:cursor-not-allowed disabled:bg-hover disabled:text-ink-muted";
+  "focus:border-action focus:shadow-[0_0_0_1px_var(--action)] focus:outline-none " +
+  "aria-invalid:border-negative focus:aria-invalid:border-negative focus:aria-invalid:shadow-[0_0_0_1px_var(--negative)] " +
+  "disabled:cursor-not-allowed disabled:bg-hover disabled:text-ink-muted";
 
 export function Input({
   label,
@@ -32,6 +35,7 @@ export function Input({
   error,
   success,
   prefix,
+  inputClassName,
   id,
   className,
   ...rest
@@ -50,7 +54,8 @@ export function Input({
       className={cx(
         field,
         prefix &&
-          "border-0 pl-0 shadow-none hover:border-0 focus:border-0 focus:shadow-none",
+          "border-0 pl-0 shadow-none hover:border-0 focus:border-0 focus:shadow-none focus:aria-invalid:border-0 focus:aria-invalid:shadow-none",
+        inputClassName,
       )}
       {...rest}
     />
@@ -64,13 +69,14 @@ export function Input({
       {prefix ? (
         <div
           className={cx(
-            "flex items-stretch overflow-hidden rounded-md border border-line-strong bg-surface",
-            "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out",
-            "focus-within:border-ink focus-within:shadow-[0_0_0_3px_var(--accent)]",
-            !!error && "border-negative",
+            "flex items-stretch overflow-hidden rounded-[8px] border border-line-strong bg-surface",
+            "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted",
+            "focus-within:border-action focus-within:shadow-[0_0_0_1px_var(--action)]",
+            !!error &&
+              "border-negative focus-within:border-negative focus-within:shadow-[0_0_0_1px_var(--negative)]",
           )}
         >
-          <span className="flex items-center pr-1 pl-3.5 text-[15px] text-ink-muted select-none">
+          <span className="flex items-center pr-0.5 pl-3.5 text-[15px] text-ink-muted select-none">
             {prefix}
           </span>
           {input}

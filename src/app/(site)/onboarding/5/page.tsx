@@ -1,21 +1,52 @@
 import type { Metadata } from "next";
-import { requireOnboardingPage } from "@/lib/onboarding";
-import { LinksForm } from "./links-form";
+import { PublicPageView } from "@/components/public-page/PublicPageView";
+import { requireOnboardingPage, toPreviewPage } from "@/lib/onboarding";
+import { siteUrl } from "@/lib/redirect";
+import type { TemplateKey } from "@/lib/styles";
+import { TemplatePicker } from "./template-picker";
 
 export const metadata: Metadata = {
-  title: "Primeiros links · Onboarding",
+  title: "Escolha o modelo · Onboarding",
   robots: { index: false, follow: false },
 };
 
+const TEMPLATE_KEYS: TemplateKey[] = ["balcao", "mosaico", "cartao"];
+
 export default async function OnboardingStep5Page() {
   const { page } = await requireOnboardingPage("/onboarding/5");
+  const pageUrl = `${siteUrl()}/${page.slug}`;
 
-  const initialLinks = page.links.map((l) => ({
-    id: l.id,
-    title: l.title,
-    url: l.url,
-    icon: l.icon ?? "lm:link",
-  }));
+  const previews = {
+    balcao: (
+      <PublicPageView
+        page={toPreviewPage(page, { template: "balcao" })}
+        pageUrl={pageUrl}
+        preview
+      />
+    ),
+    mosaico: (
+      <PublicPageView
+        page={toPreviewPage(page, { template: "mosaico" })}
+        pageUrl={pageUrl}
+        preview
+      />
+    ),
+    cartao: (
+      <PublicPageView
+        page={toPreviewPage(page, { template: "cartao" })}
+        pageUrl={pageUrl}
+        preview
+      />
+    ),
+  };
 
-  return <LinksForm slug={page.slug} initialLinks={initialLinks} />;
+  return (
+    <TemplatePicker
+      slug={page.slug}
+      initialTemplate={
+        TEMPLATE_KEYS.includes(page.template) ? page.template : "balcao"
+      }
+      previews={previews}
+    />
+  );
 }

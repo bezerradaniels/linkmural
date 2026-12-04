@@ -10,6 +10,7 @@ import { sendPagePublishedEmail } from "@/lib/email/page-published";
 import { detectLink, linkUrlSchema } from "@/lib/link-detect";
 import { friendlyDbError } from "@/lib/onboarding";
 import { recordOnboardingEvent } from "@/lib/onboarding-events";
+import { resolveOnboardingLink } from "@/lib/onboarding-links";
 import { pageTag } from "@/lib/public-page";
 import { checkSafeUrl } from "@/lib/safe-browsing";
 import { finalizeSlug, isValidSlug } from "@/lib/slug";
@@ -122,58 +123,13 @@ export async function createPageWithSlugAction(
 }
 
 // ---------------------------------------------------------------------------
-// Step 3 · Estilo
-// ---------------------------------------------------------------------------
-
-const styleSchema = z.enum(STYLE_KEYS as [StyleKey, ...StyleKey[]]);
-
-export async function saveStyleAction(formData: FormData) {
-  const { supabase, userId } = await requireUser("/onboarding/3");
-  const skip = formData.get("skip") === "1";
-  const rawStyle = skip ? DEFAULT_STYLE : formData.get("style");
-  const parsed = styleSchema.safeParse(rawStyle);
-  const style: StyleKey = parsed.success ? parsed.data : DEFAULT_STYLE;
-
-  const { data: page } = await supabase
-    .from("pages")
-    .select("id, slug, onboarding_step")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (!page) redirect("/onboarding/iniciar");
-
-  const nextStep = Math.max(page.onboarding_step, 4);
-  const { error } = await supabase
-    .from("pages")
-    .update({ style, onboarding_step: nextStep })
-    .eq("id", page.id);
-
-  if (error) throw new Error(friendlyDbError(error.message));
-
-  recordOnboardingEvent({
-    event: "estilo_escolhido",
-    userId,
-    pageId: page.id,
-    slug: page.slug,
-    metadata: { style, skipped: skip },
-  });
-
-  redirect("/onboarding/4");
-}
-
-// ---------------------------------------------------------------------------
-// Step 4 · Dados
+// Step 3 · Logo, capa e informações
 // ---------------------------------------------------------------------------
 
 function normalizeWhatsapp(raw: string): string | null {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return null;
-  // Brazilian phone with DDD (10 or 11 digits) -> prepend country code 55.
-  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
-  if (digits.length >= 12 && digits.length <= 15) return digits;
-  return null;
+  const resolved = resolveOnboardingLink("whatsapp", raw);
+  if (resolved.status !== "ready") return null;
+  return resolved.url.replace(/^https:\/\/wa\.me\//i, "");
 }
 
 const businessDataSchema = z.object({
@@ -197,7 +153,7 @@ export async function saveBusinessDataAction(
   _prev: StepActionState,
   formData: FormData,
 ): Promise<StepActionState> {
-  const { supabase, userId } = await requireUser("/onboarding/4");
+  const { supabase, userId } = await requireUser("/onboarding/3");
 
   const parsed = businessDataSchema.safeParse({
     business_name: formData.get("business_name") ?? "",
@@ -247,7 +203,7 @@ export async function saveBusinessDataAction(
 
   if (!page) redirect("/onboarding/iniciar");
 
-  const nextStep = Math.max(page.onboarding_step, 5);
+  const nextStep = Math.max(page.onboarding_step, 4);
   const { error: pageError } = await supabase
     .from("pages")
     .update({
@@ -284,7 +240,7 @@ export async function saveBusinessDataAction(
       const { error: linkErr } = await supabase.from("links").insert({
         page_id: page.id,
         kind: "whatsapp",
-        title: "WhatsApp",
+        title: "Chamar no WhatsApp",
         url: waUrl,
         icon: "si:whatsapp",
         position: 0,
@@ -308,11 +264,11 @@ export async function saveBusinessDataAction(
     },
   });
 
-  redirect("/onboarding/5");
+  redirect("/onboarding/4");
 }
 
 // ---------------------------------------------------------------------------
-// Step 5 · Primeiros links
+// Step 4 · Primeiros links
 // ---------------------------------------------------------------------------
 
 const incomingLinkSchema = z.object({
@@ -331,7 +287,7 @@ export async function saveLinksAction(
   _prev: StepActionState,
   formData: FormData,
 ): Promise<StepActionState> {
-  const { supabase, userId } = await requireUser("/onboarding/5");
+  const { supabase, userId } = await requireUser("/onboarding/4");
 
   const { data: page } = await supabase
     .from("pages")
@@ -344,7 +300,7 @@ export async function saveLinksAction(
   if (!page) redirect("/onboarding/iniciar");
 
   const skip = formData.get("skip") === "1";
-  const nextStep = Math.max(page.onboarding_step, 6);
+  const nextStep = Math.max(page.onboarding_step, 5);
 
   if (skip) {
     await supabase
@@ -360,7 +316,7 @@ export async function saveLinksAction(
       metadata: { count: 0, skipped: true },
     });
 
-    redirect("/onboarding/6");
+    redirect("/onboarding/5");
   }
 
   let rawItems: unknown = [];
@@ -458,17 +414,17 @@ export async function saveLinksAction(
     metadata: { count: savedCount },
   });
 
-  redirect("/onboarding/6");
+  redirect("/onboarding/5");
 }
 
 // ---------------------------------------------------------------------------
-// Step 6 · Modelo
+// Step 5 · Modelo
 // ---------------------------------------------------------------------------
 
 const templateSchema = z.enum(["balcao", "mosaico", "cartao"]);
 
 export async function saveTemplateAction(formData: FormData) {
-  const { supabase, userId } = await requireUser("/onboarding/6");
+  const { supabase, userId } = await requireUser("/onboarding/5");
   const parsed = templateSchema.safeParse(formData.get("template"));
   const template: TemplateKey = parsed.success ? parsed.data : "balcao";
 
@@ -488,7 +444,7 @@ export async function saveTemplateAction(formData: FormData) {
     ...TEMPLATE_DEFAULTS[template].header,
   };
 
-  const nextStep = Math.max(page.onboarding_step, 7);
+  const nextStep = Math.max(page.onboarding_step, 6);
   const { error } = await supabase
     .from("pages")
     .update({ template, theme: nextTheme, onboarding_step: nextStep })
@@ -502,6 +458,48 @@ export async function saveTemplateAction(formData: FormData) {
     pageId: page.id,
     slug: page.slug,
     metadata: { template },
+  });
+
+  redirect("/onboarding/6");
+}
+
+// ---------------------------------------------------------------------------
+// Step 6 · Estilo
+// ---------------------------------------------------------------------------
+
+const styleSchema = z.enum(STYLE_KEYS as [StyleKey, ...StyleKey[]]);
+
+export async function saveStyleAction(formData: FormData) {
+  const { supabase, userId } = await requireUser("/onboarding/6");
+  const skip = formData.get("skip") === "1";
+  const rawStyle = skip ? DEFAULT_STYLE : formData.get("style");
+  const parsed = styleSchema.safeParse(rawStyle);
+  const style: StyleKey = parsed.success ? parsed.data : DEFAULT_STYLE;
+
+  const { data: page } = await supabase
+    .from("pages")
+    .select("id, slug, onboarding_step")
+    .eq("owner_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (!page) redirect("/onboarding/iniciar");
+
+  const nextStep = Math.max(page.onboarding_step, 7);
+  const { error } = await supabase
+    .from("pages")
+    .update({ style, onboarding_step: nextStep })
+    .eq("id", page.id);
+
+  if (error) throw new Error(friendlyDbError(error.message));
+
+  recordOnboardingEvent({
+    event: "estilo_escolhido",
+    userId,
+    pageId: page.id,
+    slug: page.slug,
+    metadata: { style, skipped: skip },
   });
 
   redirect("/onboarding/7");

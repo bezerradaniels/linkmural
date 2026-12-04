@@ -4,11 +4,12 @@ import { HeroShowcase } from "@/components/home/HeroShowcase";
 import { ModelExplorer } from "@/components/home/ModelExplorer";
 import { PlanCards, type PlanCard } from "@/components/home/PlanCards";
 import { SlugReserveForm } from "@/components/home/SlugReserveForm";
+import { StepsSection } from "@/components/home/StepsSection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ClosingBand, FaqSection, H2 } from "@/components/site/blocks";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { Alert, Icon, buttonClasses } from "@/components/ui";
+import { Alert, Icon } from "@/components/ui";
 import type { IconName } from "@/components/ui/icons";
 import { NICHES } from "@/lib/niches";
 import { PLAN_COPY } from "@/lib/plan-copy";
@@ -121,21 +122,6 @@ const FEATURES: {
     tint: "bg-lilac-soft",
     title: "Tudo pelo celular",
     text: "Troque um link, o horário ou a foto em segundos, de onde estiver.",
-  },
-];
-
-const STEPS = [
-  {
-    title: "Escolha o endereço",
-    text: "Digite o nome do seu negócio e reserve linkmural.com/seunegocio.",
-  },
-  {
-    title: "Adicione seus links",
-    text: "WhatsApp, agenda, cardápio, Pix e redes. O mais importante vai para o topo.",
-  },
-  {
-    title: "Compartilhe",
-    text: "Coloque na bio do Instagram e no TikTok, ou imprima o QR Code.",
   },
 ];
 
@@ -276,8 +262,11 @@ export default async function Home({
           <HeroShowcase />
         </section>
 
+        {/* Three real steps, right below the hero. */}
+        <StepsSection />
+
         {/* Features: sticky intro + editorial list. */}
-        <section id="recursos" className="scroll-mt-16 bg-paper">
+        <section id="recursos" className="scroll-mt-16 border-t border-line bg-paper">
           <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-12 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
             <div className="flex flex-col gap-8 lg:sticky lg:top-28 lg:self-start">
               <div className="flex flex-col gap-5">
@@ -344,80 +333,6 @@ export default async function Home({
                 lugar.
               </p>
             </ModelExplorer>
-          </div>
-        </section>
-
-        {/* Three real steps. */}
-        <section className="bg-paper">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-20 sm:px-8 sm:py-28">
-            <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-              <h2 className={`${H2} max-w-xl`}>
-                Sua página no ar em menos de 3 minutos
-              </h2>
-              <Link
-                href="/cadastro"
-                className={buttonClasses({ variant: "primary", size: "lg" })}
-              >
-                Começar agora
-                <Icon name="arrow" size={18} />
-              </Link>
-            </div>
-
-            <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {STEPS.map((step, i) => (
-                <li
-                  key={step.title}
-                  className="flex flex-col gap-6 rounded-[28px] border border-line bg-surface p-6 sm:p-7"
-                >
-                  <div
-                    aria-hidden="true"
-                    className={`grid h-40 place-items-center rounded-[20px] px-5 ${
-                      ["bg-butter", "bg-accent-soft", "bg-lilac-soft"][i]
-                    }`}
-                  >
-                    {i === 0 && (
-                      <span className="flex min-h-12 w-full max-w-[250px] items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-small font-medium">
-                        <span className="text-ink-muted">linkmural.com/</span>
-                        <span className="flex-1 truncate text-ink">
-                          padariadoze
-                        </span>
-                        <Icon
-                          name="check"
-                          size={18}
-                          className="text-positive"
-                        />
-                      </span>
-                    )}
-                    {i === 1 && (
-                      <span className="flex w-full max-w-[220px] flex-col gap-2 rounded-[18px] border border-line bg-surface p-3.5">
-                        <span className="h-3.5 w-full rounded-pill bg-accent" />
-                        <span className="h-3.5 w-[76%] rounded-pill bg-lilac" />
-                        <span className="h-3.5 w-[52%] rounded-pill bg-peach" />
-                      </span>
-                    )}
-                    {i === 2 && (
-                      <span className="flex items-center gap-4">
-                        <span className="grid size-20 place-items-center rounded-[18px] border border-line bg-surface">
-                          <Icon name="qr" size={44} />
-                        </span>
-                        <span className="grid size-12 place-items-center rounded-full bg-surface">
-                          <Icon name="share" size={22} />
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <h3 className="flex items-center gap-3 text-body-lg font-semibold text-ink">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-small font-semibold text-paper tabular-nums">
-                        {i + 1}
-                      </span>
-                      {step.title}
-                    </h3>
-                    <p className="text-body-lg text-ink-muted">{step.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
 

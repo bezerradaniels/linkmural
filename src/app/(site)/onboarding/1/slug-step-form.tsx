@@ -38,6 +38,7 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
       type="submit"
       form="onboarding-slug-form"
       size="lg"
+      radius="md"
       className="w-full"
       disabled={disabled || pending}
       loading={pending}
@@ -143,7 +144,7 @@ export function SlugStepForm({ initialSlug = "" }: { initialSlug?: string }) {
     <OnboardingShell
       step={2}
       title="Escolha seu endereço"
-      subtitle="Esse será o link oficial da sua bio em Bento Grid. Você pode trocar depois."
+      subtitle="Esse será o link oficial da sua página. Você pode trocar depois."
       footer={<SubmitButton disabled={!isFree} />}
     >
       <form
@@ -155,7 +156,7 @@ export function SlugStepForm({ initialSlug = "" }: { initialSlug?: string }) {
           });
           formAction(fd);
         }}
-        className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6"
+        className="flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-5 sm:p-6"
         noValidate
       >
         {state.error && (

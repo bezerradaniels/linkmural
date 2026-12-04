@@ -15,6 +15,7 @@ function GoogleButton() {
       type="submit"
       variant="outline"
       size="lg"
+      radius="md"
       className="w-full"
       loading={pending}
     >
@@ -27,7 +28,13 @@ function GoogleButton() {
 function EmailButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="lg" className="w-full" loading={pending}>
+    <Button
+      type="submit"
+      size="lg"
+      radius="md"
+      className="w-full"
+      loading={pending}
+    >
       {pending ? "Enviando…" : "Enviar link de acesso"}
     </Button>
   );

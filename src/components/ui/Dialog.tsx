@@ -12,6 +12,8 @@ export type DialogProps = {
   description?: ReactNode;
   /** Buttons. Repeat the verb ("Excluir link"), and put Cancelar first. */
   actions?: ReactNode;
+  /** Modal width on desktop. Default is compact (380px). */
+  size?: "sm" | "lg";
   children?: ReactNode;
 };
 
@@ -25,6 +27,7 @@ export function Dialog({
   title,
   description,
   actions,
+  size = "sm",
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -54,14 +57,16 @@ export function Dialog({
       }}
       className={cx(
         "m-0 mt-auto w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-overlay",
-        "sm:m-auto sm:w-[calc(100%-48px)] sm:max-w-[380px]",
+        size === "lg"
+          ? "sm:m-auto sm:w-[calc(100%-32px)] sm:max-w-[680px]"
+          : "sm:m-auto sm:w-[calc(100%-48px)] sm:max-w-[380px]",
         "open:animate-rise",
       )}
     >
       <div
         className={cx(
           "flex flex-col gap-3 bg-surface p-6 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-lg",
-          "rounded-t-[24px] sm:rounded-xl sm:pb-6",
+          "rounded-t-[16px] sm:rounded-[12px] sm:pb-6",
         )}
       >
         <div

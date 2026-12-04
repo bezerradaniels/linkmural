@@ -15,6 +15,7 @@ function PublishButton() {
       type="submit"
       form="onboarding-publish-form"
       size="lg"
+      radius="md"
       className="w-full"
       loading={pending}
     >
@@ -65,7 +66,7 @@ export function PublishStep({
         }
       />
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-md">
+      <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-caption text-ink-muted">
           <span className="truncate font-medium text-ink">
             linkmural.com/{slug}
@@ -85,25 +86,25 @@ export function PublishStep({
           href="/onboarding/3"
           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink"
         >
-          Trocar estilo
+          Editar dados
         </Link>
         <Link
           href="/onboarding/4"
           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink"
         >
-          Editar dados
+          Editar links
         </Link>
         <Link
           href="/onboarding/5"
           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink"
         >
-          Editar links
+          Trocar modelo
         </Link>
         <Link
           href="/onboarding/6"
           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink"
         >
-          Trocar modelo
+          Trocar estilo
         </Link>
       </div>
     </OnboardingShell>

@@ -28,6 +28,7 @@ export function Balcao({
   model,
   theme,
   pageUrl,
+  preview = false,
   embedded = false,
 }: TemplateProps) {
   const Main = embedded ? "div" : "main";
@@ -38,7 +39,7 @@ export function Balcao({
     model.whatsapp && {
       label: "WhatsApp",
       href: model.whatsapp.href,
-      icon: "chat" as const,
+      icon: "whatsapp" as const,
     },
     model.call && {
       label: "Ligar",
@@ -53,7 +54,7 @@ export function Balcao({
   ].filter(Boolean) as {
     label: string;
     href: string;
-    icon: "chat" | "phone" | "pin";
+    icon: "whatsapp" | "phone" | "pin";
   }[];
 
   return (
@@ -148,17 +149,39 @@ export function Balcao({
               gridTemplateColumns: `repeat(${quick.length}, minmax(0, 1fr))`,
             }}
           >
-            {quick.map((q) => (
-              <a
-                key={q.label}
-                href={q.href}
-                rel="nofollow noopener"
-                className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-(--r) border border-(--card-border) bg-(--card-bg) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
-              >
-                <QuickIcon name={q.icon} />
-                <span className="text-[13px] font-semibold">{q.label}</span>
-              </a>
-            ))}
+            {quick.map((q) =>
+              quick.length === 1 ? (
+                <a
+                  key={q.label}
+                  href={q.href}
+                  rel="nofollow noopener"
+                  className="flex items-center gap-3 rounded-(--r) border border-(--card-border) bg-(--card-bg) px-(--card-px) py-(--card-py) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                >
+                  <span className="grid size-(--card-icon) shrink-0 place-items-center rounded-(--card-icon-r) bg-(--card-icon-bg) text-(--card-icon-ink) ring-1 ring-black/[0.06]">
+                    <QuickIcon name={q.icon} size={20} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-left text-(length:--card-title) leading-tight font-semibold">
+                    {q.label}
+                  </span>
+                  <Icon
+                    name="arrow"
+                    size={18}
+                    strokeWidth={2}
+                    className="shrink-0 opacity-70"
+                  />
+                </a>
+              ) : (
+                <a
+                  key={q.label}
+                  href={q.href}
+                  rel="nofollow noopener"
+                  className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-(--r) border border-(--card-border) bg-(--card-bg) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                >
+                  <QuickIcon name={q.icon} size={22} />
+                  <span className="text-[13px] font-semibold">{q.label}</span>
+                </a>
+              ),
+            )}
           </div>
         )}
 
@@ -183,33 +206,35 @@ export function Balcao({
         )}
       </Main>
 
-      <Footer page={page} extraBottom />
+      <Footer page={page} extraBottom={!preview} />
 
-      <div className="fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 mx-auto w-full max-w-[460px] px-6">
-        <div className="flex gap-1.5 rounded-full bg-(--ink) p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.25)]">
-          {model.contactHref ? (
-            <a
-              href={model.contactHref}
-              className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-(--accent) text-[15px] font-bold text-(--on-accent) no-underline"
-            >
-              <Icon name="contact" size={18} />
-              Salvar contato
-            </a>
-          ) : (
-            <ShareButton
-              url={pageUrl}
-              title={model.name}
-              className="flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-(--accent) text-[15px] font-bold text-(--on-accent)"
+      {!preview && (
+        <div className="fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 mx-auto w-full max-w-[460px] px-6">
+          <div className="flex gap-1.5 rounded-full bg-(--ink) p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.25)]">
+            {model.contactHref ? (
+              <a
+                href={model.contactHref}
+                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-(--accent) text-[15px] font-bold text-(--on-accent) no-underline"
+              >
+                <Icon name="contact" size={18} />
+                Salvar contato
+              </a>
+            ) : (
+              <ShareButton
+                url={pageUrl}
+                title={model.name}
+                className="flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-(--accent) text-[15px] font-bold text-(--on-accent)"
+              />
+            )}
+            <QrButton
+              slug={page.slug}
+              pageId={page.id}
+              pageUrl={pageUrl}
+              className="grid size-[52px] shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-(--bg) text-(--ink)"
             />
-          )}
-          <QrButton
-            slug={page.slug}
-            pageId={page.id}
-            pageUrl={pageUrl}
-            className="grid size-[52px] shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-(--bg) text-(--ink)"
-          />
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
@@ -223,6 +248,7 @@ export function Mosaico({
   model,
   theme,
   pageUrl,
+  preview = false,
   embedded = false,
 }: TemplateProps) {
   const Main = embedded ? "div" : "main";
@@ -231,6 +257,9 @@ export function Mosaico({
   const onAccentBtn = `${roundBtn} bg-(--chip-on-accent) text-(--on-accent)`;
   const centered = theme.headerAlign === "center";
   const overlapPx = Math.round(theme.logoPx * 0.5);
+  const fullSpan = theme.gridMobileCols === 4 ? "col-span-4" : "col-span-2";
+  const showInlineWhatsapp =
+    Boolean(model.whatsapp) && (preview || model.links.length === 0);
 
   return (
     <>
@@ -318,6 +347,26 @@ export function Mosaico({
               <Icon name="arrow" size={18} strokeWidth={2} />
             </a>
           )}
+          {showInlineWhatsapp && model.whatsapp && (
+            <a
+              href={model.whatsapp.href}
+              rel="nofollow noopener"
+              className={`${fullSpan} flex items-center gap-3 rounded-(--r) border border-(--card-border) bg-(--card-bg) px-(--card-px) py-(--card-py) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]`}
+            >
+              <span className="grid size-(--card-icon) shrink-0 place-items-center rounded-(--card-icon-r) bg-(--card-icon-bg) text-(--card-icon-ink) ring-1 ring-black/[0.06]">
+                <QuickIcon name="whatsapp" size={20} />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-left text-(length:--card-title) leading-tight font-semibold">
+                Chamar no WhatsApp
+              </span>
+              <Icon
+                name="arrow"
+                size={18}
+                strokeWidth={2}
+                className="shrink-0 opacity-70"
+              />
+            </a>
+          )}
           {model.links.map((link) => (
             <BentoLinkCard key={link.id} link={link} page={page} theme={theme} />
           ))}
@@ -326,10 +375,12 @@ export function Mosaico({
 
       <Footer
         page={page}
-        extraBottom={Boolean(model.whatsapp || model.call || model.directions)}
+        extraBottom={
+          !preview && Boolean(model.whatsapp || model.call || model.directions)
+        }
       />
 
-      {(model.whatsapp || model.call || model.directions) && (
+      {!preview && (model.whatsapp || model.call || model.directions) && (
         <div className="fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 mx-auto w-full max-w-[460px] px-6">
           <div className="flex gap-1.5 rounded-full border border-(--line) bg-(--surface) p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
             {model.whatsapp ? (
@@ -338,7 +389,7 @@ export function Mosaico({
                 rel="nofollow noopener"
                 className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-(--accent) text-[15px] font-bold text-(--on-accent) no-underline"
               >
-                <Icon name="chat" size={18} />
+                <QuickIcon name="whatsapp" monochrome size={18} />
                 Falar no WhatsApp
               </a>
             ) : model.contactHref ? (

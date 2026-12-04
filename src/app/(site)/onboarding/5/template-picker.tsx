@@ -2,36 +2,32 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
-import { Alert, Button, Icon } from "@/components/ui";
+import { Alert, Button, Icon, cx } from "@/components/ui";
 import type { TemplateKey } from "@/lib/styles";
 import { saveTemplateAction } from "../actions";
 
 const TEMPLATE_META: {
   key: TemplateKey;
   label: string;
-  badge: string;
   description: string;
 }[] = [
   {
     key: "balcao",
     label: "Balcão",
-    badge: "Capa + Ações rápidas",
     description:
-      "Ação principal em destaque, atalhos rápidos no topo e Bento Grid logo abaixo.",
+      "Ação principal em destaque, atalhos rápidos no topo e links logo abaixo.",
   },
   {
     key: "mosaico",
     label: "Mosaico",
-    badge: "Capa Fade + Bento",
     description:
-      "Capa ampla com degradê suave, avatar centralizado e foco visual no Bento Grid.",
+      "Capa ampla com degradê suave, perfil centralizado e foco nos links.",
   },
   {
     key: "cartao",
     label: "Cartão",
-    badge: "Cartão de visita digital",
     description:
-      "Card de perfil elevado com capa integrada, ações diretas e Bento Grid.",
+      "Cartão de visita digital no topo com capa integrada e links abaixo.",
   },
 ];
 
@@ -49,6 +45,7 @@ export function TemplatePicker({
   const [isPending, startTransition] = useTransition();
 
   function handleContinue() {
+    if (!selected) return;
     setError(null);
     const fd = new FormData();
     fd.set("template", selected);
@@ -66,17 +63,19 @@ export function TemplatePicker({
 
   return (
     <OnboardingShell
-      step={6}
+      step={5}
       title="Escolha o modelo da página"
-      subtitle="Prévia com os seus dados reais. Você pode mudar de modelo a qualquer momento."
-      backHref="/onboarding/5"
+      subtitle="Prévia com os seus dados reais. Você pode mudar de modelo quando quiser."
+      backHref="/onboarding/4"
       slug={slug}
       footer={
         <Button
           type="button"
           size="lg"
+          radius="md"
           className="w-full"
           loading={isPending}
+          disabled={!selected || isPending}
           onClick={handleContinue}
         >
           {isPending ? "Salvando…" : "Continuar"}
@@ -92,58 +91,63 @@ export function TemplatePicker({
       <div
         role="radiogroup"
         aria-label="Modelos de página"
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3.5"
       >
         {TEMPLATE_META.map((item) => {
           const isSelected = selected === item.key;
           return (
-            <button
+            <div
               key={item.key}
-              type="button"
               role="radio"
+              tabIndex={0}
               aria-checked={isSelected}
               onClick={() => setSelected(item.key)}
-              className={`flex cursor-pointer flex-col gap-3 rounded-xl border-2 bg-surface p-4 text-left transition-[border-color,box-shadow] duration-(--duration-fast) ease-out ${
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelected(item.key);
+                }
+              }}
+              className={cx(
+                "flex cursor-pointer flex-col gap-3 rounded-[10px] border-2 bg-surface p-4 text-left",
+                "transition-[border-color] duration-(--duration-fast) ease-out",
                 isSelected
-                  ? "border-ink shadow-md ring-2 ring-accent ring-offset-2 ring-offset-paper"
-                  : "border-line hover:border-ink-muted"
-              }`}
+                  ? "border-action"
+                  : "border-line hover:border-line-strong",
+              )}
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-body font-semibold text-ink">
-                      {item.label}
-                    </span>
-                    <span className="rounded-pill bg-accent/25 px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-                      {item.badge}
-                    </span>
-                  </div>
+                <div className="min-w-0">
+                  <span className="font-display text-body font-semibold text-ink">
+                    {item.label}
+                  </span>
                   <span className="mt-0.5 block text-small text-ink-muted">
                     {item.description}
                   </span>
                 </div>
                 <span
                   aria-hidden
-                  className={`grid size-6 shrink-0 place-items-center rounded-pill border-2 ${
+                  className={cx(
+                    "grid size-5 shrink-0 place-items-center rounded-full border-2",
                     isSelected
-                      ? "border-ink bg-ink text-accent"
-                      : "border-line-strong bg-transparent"
-                  }`}
+                      ? "border-action bg-action text-on-action"
+                      : "border-line-strong bg-transparent",
+                  )}
                 >
-                  {isSelected && <Icon name="check" size={14} />}
+                  {isSelected && <Icon name="check" size={12} strokeWidth={2.6} />}
                 </span>
               </div>
 
               <div
                 aria-hidden
-                className="pointer-events-none relative h-[220px] w-full overflow-hidden rounded-lg border border-line select-none"
+                inert
+                className="pointer-events-none relative h-[268px] w-full overflow-hidden rounded-[8px] border border-line select-none"
               >
                 <div className="w-[172.4%] origin-top-left scale-[0.58]">
                   {previews[item.key]}
                 </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

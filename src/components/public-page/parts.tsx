@@ -31,6 +31,8 @@ export type TemplateProps = {
   model: PageModel;
   theme: ResolvedTheme;
   pageUrl: string;
+  /** Rendered inside an onboarding/editor preview card: no fixed bottom bars. */
+  preview?: boolean;
   /** Shown inside another page (home hero): no <main> or <h1> of its own. */
   embedded?: boolean;
 };
@@ -184,10 +186,15 @@ export function CoverBanner({
   children?: ReactNode;
 }) {
   const heightCls = COVER_HEIGHTS[theme.coverHeight].h;
-  const fadeFrom = fadeTarget === "surface" ? "from-(--surface)" : "from-(--bg)";
+  const fadeVar = fadeTarget === "surface" ? "var(--surface)" : "var(--bg)";
+  const baseBg = page.coverUrl
+    ? fadeTarget === "surface"
+      ? "bg-(--surface)"
+      : "bg-(--bg)"
+    : "bg-(--accent)";
   return (
     <div
-      className={`relative overflow-hidden bg-(--accent) ${heightCls} ${className}`}
+      className={`relative overflow-hidden ${baseBg} ${heightCls} ${className}`}
       style={{
         backgroundImage: page.coverUrl
           ? undefined
@@ -210,7 +217,10 @@ export function CoverBanner({
       {theme.coverStyle === "fade" && (
         <div
           aria-hidden
-          className={`pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t ${fadeFrom} to-transparent`}
+          className="pointer-events-none absolute -inset-x-px -bottom-px h-24"
+          style={{
+            background: `linear-gradient(to top, ${fadeVar} 0%, ${fadeVar} 10%, transparent 100%)`,
+          }}
         />
       )}
       {children}
@@ -781,8 +791,35 @@ export function Pin() {
   );
 }
 
-export function QuickIcon({ name }: { name: IconName }) {
-  return <Icon name={name} size={22} />;
+export function QuickIcon({
+  name,
+  monochrome = false,
+  size = 20,
+}: {
+  name: IconName | "whatsapp";
+  monochrome?: boolean;
+  size?: number;
+}) {
+  if (name === "whatsapp") {
+    const brand = resolveIcon("si:whatsapp");
+    if (brand.type === "brand") {
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden
+          focusable="false"
+          style={{
+            width: size,
+            height: size,
+            fill: monochrome ? "currentColor" : brandColor(brand, "brand"),
+          }}
+        >
+          <path d={brand.path} />
+        </svg>
+      );
+    }
+  }
+  return <Icon name={name === "whatsapp" ? "chat" : name} size={size} />;
 }
 
 export function Footer({

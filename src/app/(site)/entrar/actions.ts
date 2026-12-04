@@ -1,5 +1,6 @@
 "use server";
 
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -24,6 +25,7 @@ export type VerifyOtpState =
 
 const emailSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
+  fullName: z.string().trim().max(80).optional(),
   next: z.string().optional(),
 });
 
@@ -38,6 +40,10 @@ export async function signInWithEmail(
 ): Promise<EmailState> {
   const parsed = emailSchema.safeParse({
     email: formData.get("email"),
+    fullName:
+      typeof formData.get("full_name") === "string"
+        ? formData.get("full_name")
+        : undefined,
     next: formData.get("next") ?? undefined,
   });
   if (!parsed.success) {
@@ -48,25 +54,27 @@ export async function signInWithEmail(
     };
   }
 
-  const { email } = parsed.data;
+  const { email, fullName } = parsed.data;
   const next = safeNext(parsed.data.next);
-  // Only the sign-up form asks for e-mail marketing consent. Supabase stores
-  // `data` in the user metadata when the account is created; existing users
-  // keep theirs.
-  const consent =
-    formData.get("marketing_asked") === "1"
-      ? {
-          marketing_opt_in: formData.get("marketing_opt_in") === "1",
-          marketing_opt_in_at: new Date().toISOString(),
-        }
-      : undefined;
+  // Only the sign-up form asks for name and e-mail marketing consent.
+  // Supabase stores `data` in user metadata on account creation, and the
+  // handle_new_user trigger copies `full_name` into public.profiles.
+  const userData: Record<string, unknown> = {};
+  if (fullName) {
+    userData.full_name = fullName;
+  }
+  if (formData.get("marketing_asked") === "1") {
+    userData.marketing_opt_in = formData.get("marketing_opt_in") === "1";
+    userData.marketing_opt_in_at = new Date().toISOString();
+  }
+  const hasUserData = Object.keys(userData).length > 0;
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
       emailRedirectTo: callbackUrl(next),
       shouldCreateUser: true,
-      ...(consent ? { data: consent } : {}),
+      ...(hasUserData ? { data: userData } : {}),
     },
   });
 
@@ -140,21 +148,43 @@ export async function verifyEmailOtp(
     parsed.data.next ?? cookieStore.get(NEXT_COOKIE)?.value,
   );
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({
-    email,
-    token,
-    type: "email",
-  });
+  const typesToTry: EmailOtpType[] = ["email", "signup", "magiclink"];
+  let verifiedUser = null;
+  let lastError: { code?: string; status?: number; message: string } | null =
+    null;
 
-  if (error || !data.user) {
+  for (const type of typesToTry) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type,
+    });
+    if (!error && data.user) {
+      verifiedUser = data.user;
+      break;
+    }
+    lastError = error;
+    if (error?.status === 429) break;
+  }
+
+  if (!verifiedUser) {
+    console.warn("[auth] verifyEmailOtp failed", {
+      emailDomain: email.split("@")[1] ?? "unknown",
+      tokenLength: token.length,
+      code: lastError?.code,
+      status: lastError?.status,
+      message: lastError?.message,
+    });
+    const tooMany = lastError?.status === 429;
     return {
       status: "error",
-      message:
-        "Código inválido ou expirado. Confira os números ou peça um novo link.",
+      message: tooMany
+        ? "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."
+        : "Código inválido ou expirado. Confira os números ou peça um novo link abaixo.",
     };
   }
 
-  await handleFirstSignIn(data.user, cookieStore.get("lm_origin")?.value);
+  await handleFirstSignIn(verifiedUser, cookieStore.get("lm_origin")?.value);
   cookieStore.delete(NEXT_COOKIE);
 
   if (isPlanDestination(next)) {

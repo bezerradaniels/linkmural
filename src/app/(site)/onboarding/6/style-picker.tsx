@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
-import { Alert, Button, Icon } from "@/components/ui";
+import { Alert, Button, Icon, cx } from "@/components/ui";
 import { publicFont } from "@/lib/public-fonts";
 import { STYLE_KEYS, STYLES, type StyleKey } from "@/lib/styles";
 import { saveStyleAction } from "../actions";
@@ -37,17 +37,20 @@ export function StylePicker({
 
   return (
     <OnboardingShell
-      step={3}
+      step={6}
       title="Escolha o estilo da sua página"
-      subtitle="Paleta e tipografia prontas para destacar sua vitrine em Bento Grid. Você pode trocar quando quiser."
+      subtitle="Paleta e tipografia prontas para o seu negócio. Você pode trocar quando quiser."
+      backHref="/onboarding/5"
       slug={slug}
       footer={
         <>
           <Button
             type="button"
             size="lg"
+            radius="md"
             className="w-full"
             loading={isPending}
+            disabled={!selected || isPending}
             onClick={() => submit(false)}
           >
             {isPending ? "Salvando…" : "Continuar"}
@@ -56,6 +59,7 @@ export function StylePicker({
             type="button"
             variant="ghost"
             size="md"
+            radius="md"
             className="w-full"
             disabled={isPending}
             onClick={() => submit(true)}
@@ -88,11 +92,13 @@ export function StylePicker({
               role="radio"
               aria-checked={isSelected}
               onClick={() => setSelected(key)}
-              className={`group relative flex min-h-[156px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border-2 p-3.5 text-left transition-[transform,box-shadow,border-color] duration-(--duration-fast) ease-out active:scale-[0.98] ${
+              className={cx(
+                "group relative flex min-h-[152px] cursor-pointer flex-col justify-between overflow-hidden rounded-[10px] border-2 p-3.5 text-left",
+                "transition-[transform,border-color] duration-(--duration-fast) ease-out active:scale-[0.98]",
                 isSelected
-                  ? "border-ink shadow-md ring-2 ring-accent ring-offset-2 ring-offset-paper"
-                  : "border-line hover:border-ink-muted"
-              }`}
+                  ? "border-action"
+                  : "border-line hover:border-line-strong",
+              )}
               style={{
                 backgroundColor: style.palette.bg,
                 color: style.palette.ink,
@@ -102,7 +108,7 @@ export function StylePicker({
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     aria-hidden
-                    className="grid size-7 shrink-0 place-items-center rounded-md text-[11px] font-bold"
+                    className="grid size-7 shrink-0 place-items-center rounded-[6px] text-[11px] font-bold"
                     style={{
                       backgroundColor: style.palette.accent,
                       color: style.palette.onAccent,
@@ -127,16 +133,16 @@ export function StylePicker({
                 </div>
 
                 {isSelected && (
-                  <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-ink text-accent">
-                    <Icon name="check" size={14} />
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-action text-on-action">
+                    <Icon name="check" size={12} strokeWidth={2.6} />
                   </span>
                 )}
               </div>
 
-              {/* Mini Bento Grid preview (2x1 bar + two 1x1 squares) */}
+              {/* Mini preview bars */}
               <div className="mt-3 grid grid-cols-2 gap-1.5">
                 <span
-                  className="col-span-2 flex h-6 items-center justify-between rounded-[7px] px-2 text-[10.5px] font-semibold"
+                  className="col-span-2 flex h-6 items-center justify-between rounded-[6px] px-2 text-[10.5px] font-semibold"
                   style={{
                     backgroundColor: style.palette.accent,
                     color: style.palette.onAccent,
@@ -146,26 +152,24 @@ export function StylePicker({
                   <span aria-hidden>↗</span>
                 </span>
                 <span
-                  className="flex h-8 flex-col justify-between rounded-[7px] border px-2 py-1 text-[9.5px] font-semibold"
+                  className="flex h-7 items-center rounded-[6px] border px-2 text-[10px] font-semibold"
                   style={{
                     backgroundColor: style.palette.surface,
                     borderColor: style.palette.line,
                     color: style.palette.ink,
                   }}
                 >
-                  <span style={{ color: style.palette.muted }}>1×1</span>
-                  <span className="truncate">TikTok</span>
+                  <span className="truncate">Instagram</span>
                 </span>
                 <span
-                  className="flex h-8 flex-col justify-between rounded-[7px] border px-2 py-1 text-[9.5px] font-semibold"
+                  className="flex h-7 items-center rounded-[6px] border px-2 text-[10px] font-semibold"
                   style={{
                     backgroundColor: style.palette.surface,
                     borderColor: style.palette.line,
                     color: style.palette.ink,
                   }}
                 >
-                  <span style={{ color: style.palette.muted }}>1×1</span>
-                  <span className="truncate">Vitrine</span>
+                  <span className="truncate">TikTok</span>
                 </span>
               </div>
             </button>

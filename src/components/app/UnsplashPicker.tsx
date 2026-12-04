@@ -72,10 +72,11 @@ export function UnsplashPicker({
     <Dialog
       open={open}
       onClose={onClose}
+      size="lg"
       title={title}
-      description="Escolha uma imagem profissional gratuita. O crédito ao fotógrafo segue as diretrizes oficiais do Unsplash."
+      description="Escolha uma imagem profissional gratuita para sua capa."
       actions={
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" radius="sm" onClick={onClose}>
           Fechar
         </Button>
       }
@@ -89,7 +90,7 @@ export function UnsplashPicker({
             placeholder="Ex.: cafeteria, academia, estética, minimalista..."
             className="flex-1"
           />
-          <Button type="submit" size="md" loading={loading}>
+          <Button type="submit" size="md" radius="sm" loading={loading}>
             Buscar
           </Button>
         </form>
@@ -104,7 +105,7 @@ export function UnsplashPicker({
                 setQuery(t.label);
                 void runSearch(t.query);
               }}
-              className="cursor-pointer rounded-pill border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-ink hover:text-ink"
+              className="cursor-pointer rounded-[6px] border border-line bg-paper px-2.5 py-1 text-caption font-medium text-ink-muted transition-[border-color,color] duration-(--duration-fast) ease-out hover:border-ink hover:text-ink"
             >
               {t.label}
             </button>
@@ -113,25 +114,26 @@ export function UnsplashPicker({
 
         {/* Grade de fotos */}
         {loading ? (
-          <div className="grid h-56 place-items-center">
+          <div className="grid h-64 place-items-center">
             <Spinner />
           </div>
         ) : photos.length === 0 ? (
-          <div className="grid h-44 place-items-center rounded-lg border border-dashed border-line bg-paper p-4 text-center text-small text-ink-muted">
+          <div className="grid h-44 place-items-center rounded-[8px] border border-dashed border-line bg-paper p-4 text-center text-small text-ink-muted">
             Nenhuma foto encontrada para “{query}”. Tente outro termo (em
             português ou inglês).
           </div>
         ) : (
-          <div className="grid max-h-[360px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+          <div className="grid max-h-[420px] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
             {photos.map((photo) => (
               <div
                 key={photo.id}
-                className="group flex flex-col overflow-hidden rounded-lg border border-line bg-paper"
+                className="group relative overflow-hidden rounded-[8px] border border-line bg-paper"
               >
                 <button
                   type="button"
+                  aria-label={`Usar foto de ${photo.authorName}`}
                   onClick={() => handlePickPhoto(photo)}
-                  className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-0 p-0"
+                  className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden border-0 p-0"
                   style={{ backgroundColor: photo.color }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- Unsplash CDN hotlink required by Unsplash API guidelines */}
@@ -139,32 +141,29 @@ export function UnsplashPicker({
                     src={photo.thumbUrl}
                     alt={photo.alt}
                     loading="lazy"
-                    className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    className="size-full object-cover transition-transform duration-200 ease-out group-hover:scale-105"
                   />
-                  <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink shadow-xs">
+                  <span className="absolute inset-0 grid place-items-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                    <span className="inline-flex items-center gap-1 rounded-[6px] bg-surface px-2.5 py-1 text-caption font-semibold text-ink">
                       <Icon name="check" size={12} />
-                      Usar foto
+                      Selecionar
                     </span>
                   </span>
                 </button>
-                <div className="truncate px-2 py-1 text-[10px] text-ink-muted">
-                  Foto por{" "}
-                  <a
-                    href={photo.authorUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-ink underline underline-offset-2"
-                  >
-                    {photo.authorName}
-                  </a>
-                </div>
+                <a
+                  href={photo.authorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute right-1.5 bottom-1.5 max-w-[calc(100%-12px)] truncate rounded-[4px] bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+                >
+                  {photo.authorName}
+                </a>
               </div>
             ))}
           </div>
         )}
 
-        <p className="text-right text-[11px] text-ink-muted">
+        <p className="text-right text-caption text-ink-muted">
           Fotos fornecidas por{" "}
           <a
             href={UNSPLASH_HOME_URL}

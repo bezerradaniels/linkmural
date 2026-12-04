@@ -76,6 +76,7 @@ export function SuccessView({
           className={buttonClasses({
             variant: "primary",
             size: "lg",
+            radius: "md",
             className: "w-full",
           })}
         >
@@ -84,16 +85,16 @@ export function SuccessView({
       }
     >
       {/* Pin drop celebration (respects prefers-reduced-motion via globals.css) */}
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 text-center shadow-sm">
-        <div className="relative grid size-16 place-items-center rounded-[22px] bg-ink text-accent">
-          <Icon name="pin" size={30} />
+      <div className="flex flex-col items-center gap-4 rounded-[10px] border border-line bg-surface p-6 text-center">
+        <div className="relative grid size-14 place-items-center rounded-[12px] bg-ink text-accent">
+          <Icon name="pin" size={26} />
           <span
             aria-hidden
-            className="absolute -top-1.5 -right-1.5 size-5 animate-pin-drop rounded-full border-[3px] border-surface bg-accent"
+            className="absolute -top-1.5 -right-1.5 size-4 animate-pin-drop rounded-full border-[3px] border-surface bg-accent"
           />
         </div>
 
-        <div className="w-full rounded-lg border border-line bg-paper px-4 py-3">
+        <div className="w-full rounded-[8px] border border-line bg-paper px-4 py-3">
           <p className="truncate text-body font-semibold text-ink">{pageUrl}</p>
         </div>
 
@@ -102,6 +103,7 @@ export function SuccessView({
             type="button"
             variant="secondary"
             size="lg"
+            radius="sm"
             className="flex-1"
             onClick={handleCopy}
           >
@@ -115,6 +117,7 @@ export function SuccessView({
             className={buttonClasses({
               variant: "outline",
               size: "lg",
+              radius: "sm",
               className: "flex-1",
             })}
           >
@@ -125,9 +128,9 @@ export function SuccessView({
       </div>
 
       {/* QR Code download */}
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+      <section className="flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-5">
         <div className="flex items-center gap-4">
-          <div className="size-24 shrink-0 overflow-hidden rounded-lg border border-line bg-white p-1.5">
+          <div className="size-24 shrink-0 overflow-hidden rounded-[8px] border border-line bg-white p-1.5">
             <img
               src={`/${slug}/qr?format=svg`}
               alt={`QR code de ${pageUrl}`}
@@ -158,7 +161,11 @@ export function SuccessView({
                 slug,
               });
             }}
-            className={buttonClasses({ variant: "outline", size: "md" })}
+            className={buttonClasses({
+              variant: "outline",
+              size: "md",
+              radius: "sm",
+            })}
           >
             <Icon name="qr" size={16} />
             Baixar PNG
@@ -174,7 +181,11 @@ export function SuccessView({
                 slug,
               });
             }}
-            className={buttonClasses({ variant: "outline", size: "md" })}
+            className={buttonClasses({
+              variant: "outline",
+              size: "md",
+              radius: "sm",
+            })}
           >
             <Icon name="qr" size={16} />
             Baixar SVG
@@ -183,7 +194,7 @@ export function SuccessView({
       </section>
 
       {/* TikTok & Instagram bio guide */}
-      <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
+      <section className="flex flex-col gap-3 rounded-[10px] border border-line bg-surface p-5">
         <h2 className="font-display text-body font-semibold">
           Como colocar na bio do TikTok e Instagram
         </h2>

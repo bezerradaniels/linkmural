@@ -10,7 +10,7 @@ import { UnsplashPicker } from "@/components/app/UnsplashPicker";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
 import { Alert, Avatar, Button, Icon, Input } from "@/components/ui";
 import { CityInput } from "@/components/ui/CityInput";
-import { formatBrPhoneMask } from "@/lib/br-inputs";
+import { formatWhatsappInputMask } from "@/lib/onboarding-links";
 import { useLocalDraft } from "@/lib/use-local-draft";
 import { createClient } from "@/utils/supabase/client";
 import { saveBusinessDataAction, type StepActionState } from "../actions";
@@ -27,9 +27,10 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
       type="submit"
       form="onboarding-business-form"
       size="lg"
+      radius="md"
       className="w-full"
       loading={pending}
-      disabled={disabled}
+      disabled={disabled || pending}
     >
       {pending ? "Salvando…" : "Continuar"}
     </Button>
@@ -67,7 +68,7 @@ export function BusinessForm({
   );
   const [name, setName] = useState(initialName);
   const [whatsapp, setWhatsapp] = useState(() =>
-    formatBrPhoneMask(initialWhatsapp),
+    formatWhatsappInputMask(initialWhatsapp),
   );
   const [city, setCity] = useState(initialCity);
   const [avatarPath, setAvatarPath] = useState(initialAvatarPath);
@@ -113,7 +114,7 @@ export function BusinessForm({
   const restoreDraft = useCallback((d: typeof draftValue) => {
     if (typeof d.name === "string" && d.name) setName(d.name);
     if (typeof d.whatsapp === "string" && d.whatsapp)
-      setWhatsapp(formatBrPhoneMask(d.whatsapp));
+      setWhatsapp(formatWhatsappInputMask(d.whatsapp));
     if (typeof d.city === "string" && d.city) setCity(d.city);
     if (typeof d.avatarPath === "string" && d.avatarPath)
       setAvatarPath(d.avatarPath);
@@ -124,8 +125,7 @@ export function BusinessForm({
     if (typeof d.coverPreview === "string" && d.coverPreview)
       setCoverPreview(d.coverPreview);
   }, []);
-  // Kept until the server accepts the step; once saved, the server values
-  // match the draft and the hook drops it on its own.
+
   useLocalDraft(`onboarding-4:${pageId}`, draftValue, restoreDraft);
 
   function handleFileChange(
@@ -195,19 +195,21 @@ export function BusinessForm({
     }
   }
 
+  const canContinue =
+    name.trim().length > 0 && !uploading && !uploadingCover;
+
   return (
     <OnboardingShell
-      step={4}
+      step={3}
       title="Personalize seu perfil"
-      subtitle="Só o nome é obrigatório agora. Adicione logo, capa e WhatsApp se quiser."
-      backHref="/onboarding/3"
+      subtitle="Só o nome é obrigatório agora. Logo, capa e contatos podem ser ajustados depois."
       slug={slug}
-      footer={<SubmitButton disabled={uploading || uploadingCover} />}
+      footer={<SubmitButton disabled={!canContinue} />}
     >
       <form
         id="onboarding-business-form"
         action={formAction}
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         noValidate
       >
         {state.error && (
@@ -219,78 +221,90 @@ export function BusinessForm({
         <input type="hidden" name="avatar_path" value={avatarPath} />
         <input type="hidden" name="cover_path" value={coverPath} />
 
-        <div className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4">
-          <Avatar
-            src={avatarPreview}
-            name={name || slug}
-            size={64}
-            square
-            className="shrink-0"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-small font-semibold">
-              Foto de perfil ou logo (opcional)
-            </span>
-            <p className="text-caption text-ink-muted">
-              PNG, JPG ou WEBP com opção de recorte quadrado.
-            </p>
-            <div className="mt-1 flex flex-wrap gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                id="logo-upload"
-                onChange={(e) => handleFileChange(e, "logo")}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                loading={uploading}
-                onClick={() => fileRef.current?.click()}
-              >
-                {uploading
-                  ? "Enviando…"
-                  : avatarPreview
-                    ? "Trocar foto"
-                    : "Enviar arquivo"}
-              </Button>
-              {avatarPreview && !uploading && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="md"
-                  onClick={() => {
-                    setAvatarPath("");
-                    setAvatarPreview(null);
-                  }}
-                >
-                  Remover
-                </Button>
+        {/* Logo / avatar */}
+        <div className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-surface p-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar
+              src={avatarPreview}
+              name={name || slug}
+              size={48}
+              square
+              className="shrink-0 rounded-[8px]!"
+            />
+            <div className="min-w-0">
+              <span className="block truncate text-small font-semibold text-ink">
+                Logo ou foto
+              </span>
+              {uploadError ? (
+                <p className="mt-0.5 flex items-center gap-1 text-caption text-negative">
+                  <Icon name="warning" size={13} />
+                  {uploadError}
+                </p>
+              ) : (
+                <span className="block text-caption text-ink-muted">
+                  Opcional
+                </span>
               )}
             </div>
-            {uploadError && (
-              <p className="flex items-center gap-1 text-caption text-negative">
-                <Icon name="warning" size={14} />
-                {uploadError}
-              </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              id="logo-upload"
+              onChange={(e) => handleFileChange(e, "logo")}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              radius="sm"
+              loading={uploading}
+              onClick={() => fileRef.current?.click()}
+            >
+              {uploading ? "Enviando…" : avatarPreview ? "Trocar" : "Enviar"}
+            </Button>
+            {avatarPreview && !uploading && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                radius="sm"
+                className="text-ink-muted hover:text-ink"
+                onClick={() => {
+                  setAvatarPath("");
+                  setAvatarPreview(null);
+                }}
+              >
+                Remover
+              </Button>
             )}
           </div>
         </div>
 
-        {/* Cover picker: File upload with crop + Unsplash */}
-        <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-4">
+        {/* Cover */}
+        <div className="flex flex-col gap-3 rounded-[10px] border border-line bg-surface p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="block text-small font-semibold">
-                Imagem de capa (opcional)
+            <div className="min-w-0">
+              <span className="block text-small font-semibold text-ink">
+                Imagem de capa
               </span>
-              <p className="text-caption text-ink-muted">
-                Envie uma foto sua (com recorte) ou busque no Unsplash.
-              </p>
+              {coverUploadError ? (
+                <p className="mt-0.5 flex items-center gap-1 text-caption text-negative">
+                  <Icon name="warning" size={13} />
+                  {coverUploadError}
+                </p>
+              ) : (
+                <span className="block text-caption text-ink-muted">
+                  Opcional
+                </span>
+              )}
             </div>
-            <div className="flex flex-wrap gap-2">
+
+            <div className="flex flex-wrap items-center gap-1.5">
               <input
                 ref={coverFileRef}
                 type="file"
@@ -303,35 +317,30 @@ export function BusinessForm({
                 type="button"
                 variant="outline"
                 size="sm"
+                radius="sm"
                 loading={uploadingCover}
                 onClick={() => coverFileRef.current?.click()}
               >
                 {uploadingCover
                   ? "Enviando…"
                   : coverPreview
-                    ? "Trocar arquivo"
-                    : "Enviar arquivo"}
+                    ? "Trocar"
+                    : "Enviar"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                radius="sm"
                 onClick={() => setUnsplashOpen(true)}
               >
-                Buscar no Unsplash
+                Unsplash
               </Button>
             </div>
           </div>
 
-          {coverUploadError && (
-            <p className="flex items-center gap-1 text-caption text-negative">
-              <Icon name="warning" size={14} />
-              {coverUploadError}
-            </p>
-          )}
-
           {coverPreview && (
-            <div className="relative h-24 w-full overflow-hidden rounded-lg border border-line">
+            <div className="relative aspect-[16/6] w-full overflow-hidden rounded-[8px] border border-line bg-paper">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={coverPreview}
@@ -344,7 +353,7 @@ export function BusinessForm({
                   setCoverPath("");
                   setCoverPreview(null);
                 }}
-                className="absolute top-2 right-2 rounded-pill bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black"
+                className="absolute top-2 right-2 cursor-pointer rounded-[6px] bg-black/70 px-2.5 py-1 text-caption font-semibold text-white backdrop-blur-xs transition-colors hover:bg-black"
               >
                 Remover
               </button>
@@ -369,10 +378,9 @@ export function BusinessForm({
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          maxLength={15}
           value={whatsapp}
-          onChange={(e) => setWhatsapp(formatBrPhoneMask(e.target.value))}
-          placeholder="(11) 99999-9999"
+          onChange={(e) => setWhatsapp(formatWhatsappInputMask(e.target.value))}
+          placeholder="(11) 99999-9999 ou 0800 123 4567"
           help="Com DDD. Cria um botão direto de WhatsApp na sua página."
         />
 
@@ -388,7 +396,7 @@ export function BusinessForm({
         open={unsplashOpen}
         onClose={() => setUnsplashOpen(false)}
         orientation="landscape"
-        title="Escolher capa gratuita no Unsplash"
+        title="Escolher capa no Unsplash"
         onSelect={(photo) => {
           setCoverPath(photo.regularUrl);
           setCoverPreview(photo.regularUrl);

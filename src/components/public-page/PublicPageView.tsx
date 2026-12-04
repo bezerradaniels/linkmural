@@ -31,6 +31,7 @@ export function PublicPageView({
         model={model}
         theme={theme}
         pageUrl={pageUrl}
+        preview={preview || embedded}
         embedded={embedded}
       />
     </PageShell>
