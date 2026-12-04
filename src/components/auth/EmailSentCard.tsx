@@ -2,7 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { verifyEmailOtp, type VerifyOtpState } from "@/app/(site)/entrar/actions";
+import {
+  verifyEmailOtp,
+  type VerifyOtpState,
+} from "@/app/(site)/entrar/actions";
 import { Button, Icon, Input } from "@/components/ui";
 
 function VerifyCodeButton({ disabled }: { disabled: boolean }) {
@@ -43,19 +46,19 @@ export function EmailSentCard({
     <div
       className={
         bordered
-          ? "flex flex-col items-center gap-4 rounded-xl border border-line bg-paper p-6 text-center"
-          : "flex flex-col items-center gap-4 text-center"
+          ? "flex flex-col items-center gap-5 rounded-[20px] border border-line bg-surface p-6 text-center"
+          : "flex flex-col items-center gap-5 text-center"
       }
     >
-      <span className="grid size-14 place-items-center rounded-[18px] bg-ink text-accent">
+      <span className="grid size-14 place-items-center rounded-full bg-accent-soft text-ink">
         <Icon name="mail" size={26} />
       </span>
 
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-title tracking-[-0.03em]">
+        <h2 className="font-display text-title font-semibold tracking-[-0.02em]">
           Confira seu e-mail
         </h2>
-        <p className="text-small text-ink-muted">
+        <p className="text-body text-ink-muted">
           Enviamos um link e um código para{" "}
           <strong className="text-ink">{email}</strong>. {description}
         </p>
@@ -79,7 +82,7 @@ export function EmailSentCard({
           placeholder="00000000"
           value={digits}
           onChange={(e) => setToken(e.target.value)}
-          className="text-center font-mono text-lg tracking-[0.24em]"
+          className="text-center text-body-lg tracking-[0.24em] tabular-nums"
           error={otpState.status === "error" ? otpState.message : undefined}
         />
 
