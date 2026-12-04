@@ -12,18 +12,27 @@ export function PublicPageView({
   pageUrl,
   now,
   preview = false,
+  embedded = false,
 }: {
   page: PublicPage;
   pageUrl: string;
   now?: Date;
   preview?: boolean;
+  /** Rendered inside another page: implies preview, no landmarks or h1. */
+  embedded?: boolean;
 }) {
   const theme = resolveTheme(page.style, page.theme, page.plan, page.template);
   const model = buildModel(page, now);
   const Template = TEMPLATES[page.template] ?? Balcao;
   return (
-    <PageShell page={page} theme={theme} preview={preview}>
-      <Template page={page} model={model} theme={theme} pageUrl={pageUrl} />
+    <PageShell page={page} theme={theme} preview={preview || embedded}>
+      <Template
+        page={page}
+        model={model}
+        theme={theme}
+        pageUrl={pageUrl}
+        embedded={embedded}
+      />
     </PageShell>
   );
 }

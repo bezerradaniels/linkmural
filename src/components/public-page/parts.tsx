@@ -31,6 +31,8 @@ export type TemplateProps = {
   model: PageModel;
   theme: ResolvedTheme;
   pageUrl: string;
+  /** Shown inside another page (home hero): no <main> or <h1> of its own. */
+  embedded?: boolean;
 };
 
 function DoodleOverlay({

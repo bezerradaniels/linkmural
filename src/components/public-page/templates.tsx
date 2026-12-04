@@ -23,7 +23,15 @@ const pill =
 /* Balcão: the main action first, quick actions, then the list                */
 /* -------------------------------------------------------------------------- */
 
-export function Balcao({ page, model, theme, pageUrl }: TemplateProps) {
+export function Balcao({
+  page,
+  model,
+  theme,
+  pageUrl,
+  embedded = false,
+}: TemplateProps) {
+  const Main = embedded ? "div" : "main";
+  const Title = embedded ? "p" : "h1";
   const centered = theme.headerAlign === "center";
   const overlapPx = Math.round(theme.logoPx * 0.5);
   const quick = [
@@ -70,7 +78,7 @@ export function Balcao({ page, model, theme, pageUrl }: TemplateProps) {
         </div>
       </CoverBanner>
 
-      <main className="flex flex-col gap-4 px-6 pb-4">
+      <Main className="flex flex-col gap-4 px-6 pb-4">
         <header
           className={`flex flex-col gap-2 ${centered ? "items-center text-center" : "items-start text-left"}`}
         >
@@ -82,9 +90,9 @@ export function Balcao({ page, model, theme, pageUrl }: TemplateProps) {
             className="relative z-1 border-4 border-(--bg) bg-(--surface) text-(--ink) shadow-sm"
           />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="m-0 text-[24px] leading-tight font-bold tracking-[-0.02em]">
+            <Title className="m-0 text-[24px] leading-tight font-bold tracking-[-0.02em]">
               {model.name}
-            </h1>
+            </Title>
             {page.kind && (
               <span className="text-[14px] text-(--muted)">{page.kind}</span>
             )}
@@ -173,7 +181,7 @@ export function Balcao({ page, model, theme, pageUrl }: TemplateProps) {
             </div>
           </>
         )}
-      </main>
+      </Main>
 
       <Footer page={page} extraBottom />
 
@@ -210,7 +218,15 @@ export function Balcao({ page, model, theme, pageUrl }: TemplateProps) {
 /* Mosaico: colored top, logo overlapping, bento grid                         */
 /* -------------------------------------------------------------------------- */
 
-export function Mosaico({ page, model, theme, pageUrl }: TemplateProps) {
+export function Mosaico({
+  page,
+  model,
+  theme,
+  pageUrl,
+  embedded = false,
+}: TemplateProps) {
+  const Main = embedded ? "div" : "main";
+  const Title = embedded ? "p" : "h1";
   const subtitle = [page.kind, model.place].filter(Boolean).join(" · ");
   const onAccentBtn = `${roundBtn} bg-(--chip-on-accent) text-(--on-accent)`;
   const centered = theme.headerAlign === "center";
@@ -244,7 +260,7 @@ export function Mosaico({ page, model, theme, pageUrl }: TemplateProps) {
         </div>
       </CoverBanner>
 
-      <main className="flex flex-col pb-4">
+      <Main className="flex flex-col pb-4">
         <div
           className={`flex flex-col gap-1 px-6 ${centered ? "items-center text-center" : "items-start text-left"}`}
         >
@@ -255,9 +271,9 @@ export function Mosaico({ page, model, theme, pageUrl }: TemplateProps) {
             style={{ marginTop: -overlapPx }}
             className="relative z-1 border-4 border-(--bg) bg-(--surface) text-(--ink) shadow-md"
           />
-          <h1 className="m-0 mt-2.5 text-[26px] leading-tight font-bold tracking-[-0.02em]">
+          <Title className="m-0 mt-2.5 text-[26px] leading-tight font-bold tracking-[-0.02em]">
             {model.name}
-          </h1>
+          </Title>
           {subtitle && (
             <span className="text-[14px] text-(--muted)">{subtitle}</span>
           )}
@@ -306,7 +322,7 @@ export function Mosaico({ page, model, theme, pageUrl }: TemplateProps) {
             <BentoLinkCard key={link.id} link={link} page={page} theme={theme} />
           ))}
         </div>
-      </main>
+      </Main>
 
       <Footer
         page={page}
@@ -364,7 +380,15 @@ export function Mosaico({ page, model, theme, pageUrl }: TemplateProps) {
 /* Cartão: a digital business card, then compact links                        */
 /* -------------------------------------------------------------------------- */
 
-export function Cartao({ page, model, theme, pageUrl }: TemplateProps) {
+export function Cartao({
+  page,
+  model,
+  theme,
+  pageUrl,
+  embedded = false,
+}: TemplateProps) {
+  const Main = embedded ? "div" : "main";
+  const Title = embedded ? "p" : "h1";
   const softBtn = `${roundBtn} bg-(--soft) text-(--ink)`;
   const contactRows = [
     model.call && { icon: "phone" as const, ...model.call },
@@ -378,7 +402,7 @@ export function Cartao({ page, model, theme, pageUrl }: TemplateProps) {
 
   return (
     <>
-      <main className="flex flex-col gap-4 px-6 pt-12 pb-4">
+      <Main className="flex flex-col gap-4 px-6 pt-12 pb-4">
         <div className="flex items-center justify-between gap-3">
           <Status page={page} model={model} className={`${pill} bg-(--soft)`} />
           <div className="ml-auto flex gap-2">
@@ -416,9 +440,9 @@ export function Cartao({ page, model, theme, pageUrl }: TemplateProps) {
                 className="relative z-1 border-4 border-(--surface) bg-(--accent) text-(--on-accent) shadow-sm"
               />
               <div className="flex min-w-0 flex-col gap-0.5 pt-2">
-                <h1 className="m-0 text-[22px] leading-tight font-bold tracking-[-0.01em]">
+                <Title className="m-0 text-[22px] leading-tight font-bold tracking-[-0.01em]">
                   {model.name}
-                </h1>
+                </Title>
                 {page.kind && (
                   <span className="text-[14px] text-(--muted)">
                     {page.kind}
@@ -506,7 +530,7 @@ export function Cartao({ page, model, theme, pageUrl }: TemplateProps) {
             </div>
           </>
         )}
-      </main>
+      </Main>
       <Footer page={page} />
     </>
   );
