@@ -24,7 +24,7 @@ export function Switch({ label, className, ...rest }: ControlProps) {
           "relative h-[26px] w-11 rounded-pill bg-line-strong transition-colors duration-(--duration-base) ease-out checked:bg-ink",
           "after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-surface after:shadow-sm after:content-['']",
           "after:transition-[transform,background-color] after:duration-(--duration-base) after:ease-pin",
-          "checked:after:translate-x-[18px] checked:after:bg-lime",
+          "checked:after:translate-x-[18px] checked:after:bg-accent",
         )}
         {...rest}
       />
@@ -43,7 +43,7 @@ export function Checkbox({ label, className, ...rest }: ControlProps) {
           box,
           "inline-grid size-5 place-content-center rounded-[6px] border-[1.5px] border-line-strong bg-surface",
           "transition-[background-color,border-color] duration-(--duration-fast) ease-out checked:border-ink checked:bg-ink",
-          "before:h-[5px] before:w-[9px] before:border-b-2 before:border-l-2 before:border-lime before:opacity-0 before:content-['']",
+          "before:h-[5px] before:w-[9px] before:border-b-2 before:border-l-2 before:border-accent before:opacity-0 before:content-['']",
           "before:translate-x-px before:-translate-y-px before:scale-40 before:-rotate-45",
           "before:transition-[transform,opacity] before:duration-(--duration-base) before:ease-pin",
           "checked:before:scale-100 checked:before:opacity-100",

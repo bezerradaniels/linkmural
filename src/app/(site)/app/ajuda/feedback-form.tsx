@@ -92,7 +92,7 @@ export function FeedbackForm({
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Escreva sua sugestão ou relato de problema…"
           aria-label="Sua sugestão"
-          className="w-full rounded-md border border-line-strong bg-paper px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--lime)] focus:outline-none"
+          className="w-full rounded-md border border-line-strong bg-paper px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none"
           required
         />
 

@@ -49,12 +49,12 @@ export function AuthSplitLayout({
               src="/brand/linkmural-logo-negativo.svg"
               alt="Linkmural"
               width={136}
-              height={21}
+              height={30}
               priority
             />
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-black/45 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-            <span className="size-1.5 rounded-full bg-lime" />
+            <span className="size-1.5 rounded-full bg-accent" />
             {mobileBadge}
           </span>
         </div>
@@ -68,7 +68,7 @@ export function AuthSplitLayout({
               src="/brand/linkmural-logo.svg"
               alt="Linkmural"
               width={148}
-              height={23}
+              height={33}
               priority
             />
           </Link>
@@ -100,7 +100,7 @@ export function AuthSplitLayout({
               "linear-gradient(155deg, rgba(11,12,16,0.22) 0%, rgba(11,12,16,0.58) 48%, rgba(11,12,16,0.94) 86%, #0B0C10 100%)",
           }}
         />
-        <div className="pointer-events-none absolute -top-20 -right-20 size-80 rounded-full bg-lime/15 blur-3xl" />
+        <div className="pointer-events-none absolute -top-20 -right-20 size-80 rounded-full bg-accent/15 blur-3xl" />
 
         <div className="relative z-10 w-full max-w-[420px]">
           {asideContent}

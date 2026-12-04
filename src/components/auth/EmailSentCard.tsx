@@ -47,7 +47,7 @@ export function EmailSentCard({
           : "flex flex-col items-center gap-4 text-center"
       }
     >
-      <span className="grid size-14 place-items-center rounded-[18px] bg-ink text-lime">
+      <span className="grid size-14 place-items-center rounded-[18px] bg-ink text-accent">
         <Icon name="mail" size={26} />
       </span>
 

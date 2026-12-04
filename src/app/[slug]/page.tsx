@@ -60,7 +60,7 @@ export default async function PublicPageRoute({ params }: Props) {
               src="/brand/linkmural-logo.svg"
               alt="Linkmural"
               width={160}
-              height={24}
+              height={35}
             />
           </Link>
           <h1 className="font-display text-display-md tracking-[-0.03em]">

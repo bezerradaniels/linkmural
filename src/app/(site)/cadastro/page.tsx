@@ -46,7 +46,7 @@ export default async function CadastroPage({
         <div className="flex flex-col gap-4">
           {/* Floating slug badge */}
           <div className="inline-flex w-fit items-center gap-2 rounded-pill border border-white/15 bg-black/55 px-4 py-2 text-small font-semibold text-white shadow-lg backdrop-blur-md">
-            <span className="size-2.5 rounded-full bg-lime" />
+            <span className="size-2.5 rounded-full bg-accent" />
             linkmural.com/<strong>seunome</strong>
           </div>
 
@@ -54,7 +54,7 @@ export default async function CadastroPage({
           <div className="w-full rounded-[24px] border border-white/15 bg-black/65 p-5 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-lime font-display text-title font-bold text-on-lime">
+                <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-accent font-display text-title font-bold text-on-accent">
                   CL
                 </span>
                 <div className="min-w-0">
@@ -66,14 +66,14 @@ export default async function CadastroPage({
                   </p>
                 </div>
               </div>
-              <span className="rounded-pill bg-lime/15 px-2.5 py-1 text-[11px] font-semibold text-lime">
+              <span className="rounded-pill bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent">
                 Bento Grid
               </span>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <div className="rounded-[14px] border border-white/12 bg-white/8 p-3">
-                <span className="text-[10.5px] font-bold tracking-wider text-lime uppercase">
+                <span className="text-[10.5px] font-bold tracking-wider text-accent uppercase">
                   TikTok
                 </span>
                 <p className="mt-1 text-small font-semibold text-white">
@@ -90,7 +90,7 @@ export default async function CadastroPage({
                 </p>
                 <p className="text-[11px] text-white/65">Player 16:9</p>
               </div>
-              <div className="col-span-2 flex items-center justify-between rounded-[14px] bg-lime px-4 py-3 text-small font-semibold text-on-lime">
+              <div className="col-span-2 flex items-center justify-between rounded-[14px] bg-accent px-4 py-3 text-small font-semibold text-on-accent">
                 <span>Publis e parcerias no WhatsApp</span>
                 <Icon name="arrow" size={16} />
               </div>
@@ -114,7 +114,7 @@ export default async function CadastroPage({
       }
     >
       <div className="flex flex-col gap-1.5 text-center lg:text-left">
-        <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill bg-lime/25 px-3 py-1 text-[11.5px] font-semibold text-ink lg:mx-0">
+        <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill bg-accent/25 px-3 py-1 text-[11.5px] font-semibold text-ink lg:mx-0">
           <span className="size-1.5 rounded-full bg-ink" />
           Para criadores e negócios
         </span>

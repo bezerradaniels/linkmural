@@ -97,7 +97,7 @@ export function CityInput({
                 }}
                 className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-small transition-colors ${
                   idx === activeIndex
-                    ? "bg-lime-soft font-semibold text-ink"
+                    ? "bg-accent-soft font-semibold text-ink"
                     : "text-ink hover:bg-hover"
                 }`}
               >

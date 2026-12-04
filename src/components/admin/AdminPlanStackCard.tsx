@@ -58,7 +58,7 @@ export function AdminPlanStackCard({
         <div className="flex flex-col justify-between rounded-2xl bg-ink p-3.5 text-paper shadow-sm transition-transform duration-200 hover:-translate-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold opacity-75">Pro</span>
-            <span className="size-2 rounded-full bg-lime" />
+            <span className="size-2 rounded-full bg-accent" />
           </div>
           <div className="mt-4">
             <p className="font-display text-title leading-none">
@@ -68,7 +68,7 @@ export function AdminPlanStackCard({
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl bg-lime p-3.5 text-on-lime shadow-sm transition-transform duration-200 hover:-translate-y-1">
+        <div className="flex flex-col justify-between rounded-2xl bg-accent p-3.5 text-on-accent shadow-sm transition-transform duration-200 hover:-translate-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold opacity-80">
               Negócios

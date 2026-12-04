@@ -15,7 +15,7 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "border-transparent bg-lime text-on-lime enabled:hover:bg-lime-strong enabled:hover:shadow-md",
+    "border-transparent bg-accent text-on-accent enabled:hover:bg-accent-strong enabled:hover:shadow-md",
   secondary: "border-transparent bg-ink text-paper enabled:hover:bg-ink-soft",
   outline:
     "border-line-strong bg-transparent text-ink enabled:hover:border-ink enabled:hover:bg-surface",

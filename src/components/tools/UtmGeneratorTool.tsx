@@ -311,7 +311,7 @@ function UtmGeneratorInner() {
                 const chosen = UTM_PRESETS.find((p) => p.id === e.target.value);
                 if (chosen) applyPreset(chosen.source, chosen.medium);
               }}
-              className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-line-strong bg-surface px-3.5 text-[15px] text-ink transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--lime)] focus:outline-none sm:max-w-md"
+              className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-line-strong bg-surface px-3.5 text-[15px] text-ink transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none sm:max-w-md"
             >
               <option value="">Personalizado (preencher manualmente)</option>
               {UTM_PRESETS.map((preset) => (

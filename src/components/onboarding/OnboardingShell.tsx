@@ -44,8 +44,8 @@ export function OnboardingShell({
                 <Image
                   src="/brand/linkmural-logo.svg"
                   alt="Linkmural"
-                  width={120}
-                  height={18}
+                  width={126}
+                  height={28}
                   priority
                 />
               </Link>

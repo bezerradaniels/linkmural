@@ -232,7 +232,7 @@ export function AdminTrafficChart({
           <defs>
             <linearGradient id="lmModernViewsFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--positive)" stopOpacity="0.22" />
-              <stop offset="65%" stopColor="var(--lime)" stopOpacity="0.06" />
+              <stop offset="65%" stopColor="var(--accent)" stopOpacity="0.06" />
               <stop offset="100%" stopColor="var(--positive)" stopOpacity="0" />
             </linearGradient>
             <linearGradient id="lmModernStroke" x1="0" y1="0" x2="1" y2="0">
@@ -397,7 +397,7 @@ export function AdminTrafficChart({
                       fillOpacity={isActive ? 0.9 : 0.45}
                       className="transition-all duration-200"
                     />
-                    {/* Visits bar (right, vibrant positive/lime) */}
+                    {/* Visits bar (right, vibrant positive/accent) */}
                     <rect
                       x={cX}
                       y={baselineY - vH}

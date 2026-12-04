@@ -90,7 +90,7 @@ export function StylePicker({
               onClick={() => setSelected(key)}
               className={`group relative flex min-h-[156px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border-2 p-3.5 text-left transition-[transform,box-shadow,border-color] duration-(--duration-fast) ease-out active:scale-[0.98] ${
                 isSelected
-                  ? "border-ink shadow-md ring-2 ring-lime ring-offset-2 ring-offset-paper"
+                  ? "border-ink shadow-md ring-2 ring-accent ring-offset-2 ring-offset-paper"
                   : "border-line hover:border-ink-muted"
               }`}
               style={{
@@ -127,7 +127,7 @@ export function StylePicker({
                 </div>
 
                 {isSelected && (
-                  <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-ink text-lime">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-ink text-accent">
                     <Icon name="check" size={14} />
                   </span>
                 )}

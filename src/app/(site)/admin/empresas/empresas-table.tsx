@@ -189,13 +189,13 @@ function FilterOption({
       onClick={onClick}
       className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-caption transition-colors ${
         selected
-          ? "bg-lime-soft font-semibold text-ink"
+          ? "bg-accent-soft font-semibold text-ink"
           : "text-ink-muted hover:bg-hover hover:text-ink"
       }`}
     >
       <span
         className={`inline-grid size-3.5 shrink-0 place-items-center rounded-full border ${
-          selected ? "border-ink bg-lime" : "border-line-strong bg-surface"
+          selected ? "border-ink bg-accent" : "border-line-strong bg-surface"
         }`}
       >
         {selected && <span className="size-1.5 rounded-full bg-ink" />}
@@ -1085,7 +1085,7 @@ export function EmpresasTable({
                             className={`inline-flex min-h-7 max-w-[120px] cursor-pointer items-center justify-center truncate rounded-pill border px-3 py-1 text-caption font-medium transition-colors ${
                               activeModal?.kind === "origin" &&
                               activeModal.rowId === row.id
-                                ? "border-ink bg-lime text-on-lime"
+                                ? "border-ink bg-accent text-on-accent"
                                 : row.origin.source || row.origin.referer
                                   ? "border-line-strong bg-paper text-ink hover:border-ink"
                                   : "border-line bg-paper/60 text-ink-muted hover:border-line-strong hover:text-ink"
@@ -1105,7 +1105,7 @@ export function EmpresasTable({
                             aria-haspopup="dialog"
                             className={`inline-flex min-h-7 cursor-pointer items-center rounded-pill px-3 py-1 text-caption font-semibold transition-opacity hover:opacity-85 ${
                               row.plan === "business"
-                                ? "bg-lime text-on-lime"
+                                ? "bg-accent text-on-accent"
                                 : row.plan === "pro"
                                   ? "bg-positive-soft text-positive"
                                   : "border border-line bg-paper text-ink-soft hover:border-line-strong"

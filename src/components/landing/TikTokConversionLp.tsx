@@ -315,8 +315,8 @@ export function TikTokConversionLp({
           <Image
             src="/brand/linkmural-logo-negativo.svg"
             alt="Linkmural"
-            width={118}
-            height={18}
+            width={126}
+            height={28}
             priority
           />
         </Link>

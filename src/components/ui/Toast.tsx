@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className="pointer-events-auto inline-flex animate-rise items-center gap-2.5 rounded-pill bg-ink py-2.5 pr-4.5 pl-3 text-[14px] font-medium text-paper shadow-lg"
           >
-            <span className="grid size-6 place-items-center rounded-full bg-lime text-on-lime">
+            <span className="grid size-6 place-items-center rounded-full bg-accent text-on-accent">
               <Icon name="check" size={14} strokeWidth={2.4} />
             </span>
             {toast.message}
@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   toast.action?.onClick();
                   setToast(null);
                 }}
-                className="ml-1.5 cursor-pointer font-semibold text-lime"
+                className="ml-1.5 cursor-pointer font-semibold text-accent"
               >
                 {toast.action.label}
               </button>

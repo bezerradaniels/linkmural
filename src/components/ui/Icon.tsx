@@ -12,7 +12,7 @@ export function Icon({
   name,
   size = 20,
   label,
-  strokeWidth = 1.8,
+  strokeWidth = 2,
   ...rest
 }: IconProps) {
   return (

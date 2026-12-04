@@ -1,46 +1,55 @@
 /*
- * Linkmural design tokens (panel). Source: design/tokens.json.
- * Light is the default; dark applies with <html data-theme="dark">.
- * Tailwind utilities map to these variables in src/app/globals.css.
+ * Linkmural · tokens da marca v2 (dez/2026). Gerado de design/tokens.json.
+ * Claro é o padrão; o escuro vale com <html data-theme="dark">.
+ * Substitui src/styles/tokens.css. Os nomes antigos (lime*) ficam como
+ * apelidos de accent* até o código migrar.
  */
 
 :root {
   color-scheme: light;
-  --paper: #f4f4ef;
+  --paper: #f7f7f8;
   --surface: #ffffff;
-  --ink: #0e0e0e;
-  --ink-muted: #6b6b66;
-  --line: #e2e2dc;
-  --lime: #cdf54a;
-  --on-lime: #0e0e0e;
-  --lime-soft: #eef9c6;
-  --focus: #0e0e0e;
+  --ink: #17171a;
+  --ink-muted: #5f5f66;
+  --ink-soft: #2c2c31;
+  --line: #e6e6e9;
+  --line-strong: #8e8e96;
+  --accent: #38bdf8;
+  --on-accent: #17171a;
+  --accent-strong: #0ea5e9;
+  --accent-soft: #e0f4fe;
+  --accent-text: #0369a1;
+  --lilac: #b9a4ff;
+  --lilac-soft: #efeaff;
+  --peach: #ffb08a;
+  --peach-soft: #ffede4;
+  --butter: #fff3d1;
+  --focus: #17171a;
   --positive: #1e7a43;
   --warning: #9a5200;
   --negative: #c42b30;
-  --lime-strong: #bce635;
-  --ink-soft: #2a2a28;
-  --line-strong: #c9c9c2;
-  --hover: rgba(14, 14, 14, 0.06);
-  --shimmer: rgba(255, 255, 255, 0.7);
-  --overlay: rgba(14, 14, 14, 0.48);
   --on-negative: #ffffff;
   --positive-soft: #e3f4e9;
   --warning-soft: #fbebd6;
   --negative-soft: #fbe3e3;
+  --hover: rgba(23,23,26,0.06);
+  --shimmer: rgba(255,255,255,0.7);
+  --overlay: rgba(23,23,26,0.48);
 
-  /* Shadows (light). Tailwind reads --shadow-* from @theme; dark overrides below. */
-  --shadow-sm: 0 1px 2px rgba(14, 14, 14, 0.08);
-  --shadow-md: 0 8px 24px rgba(14, 14, 14, 0.1);
-  --shadow-lg: 0 20px 48px rgba(14, 14, 14, 0.18);
+  /* Apelidos temporários da marca antiga */
+  --lime: var(--accent);
+  --on-lime: var(--on-accent);
+  --lime-soft: var(--accent-soft);
+  --lime-strong: var(--accent-strong);
 
-  /* Motion */
+  --shadow-sm: 0 1px 2px rgba(23,23,26,0.08);
+  --shadow-md: 0 8px 24px rgba(23,23,26,0.10);
+  --shadow-lg: 0 20px 48px rgba(23,23,26,0.18);
+
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
   --duration-pin: 480ms;
-
-  /* Spacing (also matches Tailwind default spacing: 1 = 4px) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -52,30 +61,36 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0e0e0e;
-  --surface: #1a1a18;
-  --ink: #f4f4ef;
-  --ink-muted: #a3a39c;
-  --line: #2c2c29;
-  --lime: #cdf54a;
-  --on-lime: #0e0e0e;
-  --lime-soft: #2b3310;
-  --focus: #cdf54a;
+  --paper: #0f0f11;
+  --surface: #1a1a1d;
+  --ink: #f4f4f5;
+  --ink-muted: #a1a1aa;
+  --ink-soft: #e4e4e7;
+  --line: #2a2a2e;
+  --line-strong: #6b6b73;
+  --accent: #38bdf8;
+  --on-accent: #17171a;
+  --accent-strong: #7dd3fc;
+  --accent-soft: #0c2a3a;
+  --accent-text: #7dd3fc;
+  --lilac: #b9a4ff;
+  --lilac-soft: #251d3d;
+  --peach: #ffb08a;
+  --peach-soft: #3a2219;
+  --butter: #33290f;
+  --focus: #38bdf8;
   --positive: #4ade80;
   --warning: #f5b04a;
   --negative: #ff6b6b;
-  --lime-strong: #d9f86a;
-  --ink-soft: #e2e2dc;
-  --line-strong: #45453f;
-  --hover: rgba(244, 244, 239, 0.08);
-  --shimmer: rgba(255, 255, 255, 0.08);
-  --overlay: rgba(0, 0, 0, 0.6);
-  --on-negative: #0e0e0e;
+  --on-negative: #17171a;
   --positive-soft: #13281b;
   --warning-soft: #2e2210;
   --negative-soft: #33171a;
+  --hover: rgba(244,244,245,0.08);
+  --shimmer: rgba(255,255,255,0.08);
+  --overlay: rgba(0,0,0,0.6);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.5);
+  --shadow-lg: 0 20px 48px rgba(0,0,0,0.6);
 }

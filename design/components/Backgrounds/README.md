@@ -6,9 +6,9 @@ Cinco planos de fundo, do mais calmo ao mais forte.
 | --- | --- | --- |
 | Paper liso | `lm-bg--paper` | Padrão do painel e das páginas |
 | Grade de pontos | `lm-bg--dots` | Landing e onboarding, atrás de formulários curtos |
-| Lime com pontos | `lm-bg--lime` | Faixas de chamada ("Crie sua página grátis") |
+| Azul com pontos | `lm-bg--accent` | Faixas de chamada ("Crie sua página grátis") |
 | Ink | `lm-bg--ink` | Rodapé, seções de impacto, avatar das redes |
 | Mural | `lm-bg--mural` | Hero da landing e posts, com blocos e o alfinete |
 
-- Texto sobre lime e paper: `ink`. Sobre ink: `paper`.
+- Texto sobre accent e paper: `ink`. Sobre ink: `paper`.
 - Nunca use foto de fundo atrás de texto sem um bloco sólido por baixo.

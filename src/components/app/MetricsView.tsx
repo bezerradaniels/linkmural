@@ -225,7 +225,7 @@ export function MetricsView({
                     <div
                       className={`w-full rounded-t-sm transition-colors ${
                         point.clicks > 0
-                          ? "bg-ink group-hover:bg-lime"
+                          ? "bg-ink group-hover:bg-accent"
                           : "bg-hover"
                       }`}
                       style={{ height: `${heightPct}%` }}

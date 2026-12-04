@@ -82,7 +82,7 @@ export function RecoverForm({ next }: { next: string }) {
   if (state.status === "sent" && !editing) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-paper p-6 text-center">
-        <span className="grid size-14 place-items-center rounded-[18px] bg-ink text-lime">
+        <span className="grid size-14 place-items-center rounded-[18px] bg-ink text-accent">
           <Icon name="mail" size={26} />
         </span>
         <div className="flex flex-col gap-1">

@@ -329,7 +329,7 @@ export default async function AppHomePage() {
                 className="flex items-center justify-between gap-3 rounded-[20px] border border-dashed border-line-strong bg-surface p-4 text-small font-medium text-ink-muted transition-colors hover:border-ink hover:text-ink"
               >
                 <span>Adicionar primeiro link</span>
-                <span className="inline-grid size-8 place-items-center rounded-full bg-lime text-on-lime">
+                <span className="inline-grid size-8 place-items-center rounded-full bg-accent text-on-accent">
                   <Icon name="plus" size={16} />
                 </span>
               </Link>
@@ -382,7 +382,7 @@ export default async function AppHomePage() {
                 <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
                   Primeiros passos
                 </h2>
-                <span className="rounded-pill bg-lime-soft px-2.5 py-0.5 text-caption font-semibold text-ink">
+                <span className="rounded-pill bg-accent-soft px-2.5 py-0.5 text-caption font-semibold text-ink">
                   {doneCount}/{checklist.length}
                 </span>
               </div>
@@ -405,7 +405,7 @@ export default async function AppHomePage() {
                           aria-hidden
                           className={`grid size-5 shrink-0 place-items-center rounded-full border ${
                             item.done
-                              ? "border-ink bg-ink text-lime"
+                              ? "border-ink bg-ink text-accent"
                               : "border-line-strong bg-paper text-transparent"
                           }`}
                         >

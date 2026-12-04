@@ -205,8 +205,8 @@ export function AdminShell({
             <Image
               src="/brand/linkmural-logo.svg"
               alt="Linkmural"
-              width={116}
-              height={18}
+              width={126}
+              height={28}
               priority
             />
           </Link>

@@ -105,7 +105,7 @@ export function TemplatePicker({
               onClick={() => setSelected(item.key)}
               className={`flex cursor-pointer flex-col gap-3 rounded-xl border-2 bg-surface p-4 text-left transition-[border-color,box-shadow] duration-(--duration-fast) ease-out ${
                 isSelected
-                  ? "border-ink shadow-md ring-2 ring-lime ring-offset-2 ring-offset-paper"
+                  ? "border-ink shadow-md ring-2 ring-accent ring-offset-2 ring-offset-paper"
                   : "border-line hover:border-ink-muted"
               }`}
             >
@@ -115,7 +115,7 @@ export function TemplatePicker({
                     <span className="font-display text-body font-semibold text-ink">
                       {item.label}
                     </span>
-                    <span className="rounded-pill bg-lime/25 px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+                    <span className="rounded-pill bg-accent/25 px-2.5 py-0.5 text-[11px] font-semibold text-ink">
                       {item.badge}
                     </span>
                   </div>
@@ -127,7 +127,7 @@ export function TemplatePicker({
                   aria-hidden
                   className={`grid size-6 shrink-0 place-items-center rounded-pill border-2 ${
                     isSelected
-                      ? "border-ink bg-ink text-lime"
+                      ? "border-ink bg-ink text-accent"
                       : "border-line-strong bg-transparent"
                   }`}
                 >

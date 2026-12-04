@@ -340,7 +340,7 @@ export function UserPerformanceChart({
 
         <Link
           href="/editor"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-lime px-4 text-small font-semibold text-on-lime transition-all hover:bg-lime-strong active:scale-[0.98]"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-small font-semibold text-on-accent transition-all hover:bg-accent-strong active:scale-[0.98]"
         >
           <span>Editor visual</span>
           <Icon name="edit" size={15} />

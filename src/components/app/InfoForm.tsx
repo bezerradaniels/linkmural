@@ -446,7 +446,7 @@ export function InfoForm({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Conte em poucas palavras o que o seu negócio faz."
-                className="w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--lime)] focus:outline-none"
+                className="w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none"
               />
               <span className="text-caption text-ink-muted">
                 {bio.length}/160 caracteres

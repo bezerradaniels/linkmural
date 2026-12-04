@@ -43,7 +43,7 @@ export function Progress({
   );
 }
 
-/** Onboarding steps: done in ink, current in lime. `current` is 1-based. */
+/** Onboarding steps: done in ink, current in accent. `current` is 1-based. */
 export function Steps({
   total,
   current,
@@ -68,7 +68,7 @@ export function Steps({
           className={cx(
             "h-1 flex-1 rounded-pill",
             i + 1 < current && "bg-ink",
-            i + 1 === current && "bg-lime",
+            i + 1 === current && "bg-accent",
             i + 1 > current && "bg-hover",
           )}
         />

@@ -5,7 +5,7 @@ Página de links para negócios e profissionais (linkmural.com/<endereco>). Mobi
 Leia antes de começar qualquer tarefa:
 - `docs/HANDOFF.md`: especificação completa (rotas, dados, planos, telas, cobrança, deploy).
 - `docs/ROADMAP.md`: fases em ordem, com critérios de pronto. Trabalhe **uma fase por vez** e marque os itens concluídos.
-- `design/`: manual da marca em código. Tokens, classes `lm-*`, estilos, ícones e prévias dos componentes.
+- `design/`: manual da marca em código. Tokens, classes `lm-*`, estilos, ícones e prévias dos componentes. A marca atual é a v2 (`design/brand-book.md`).
 
 ## Stack
 - Next.js (App Router, TypeScript strict, Server Components por padrão) + Tailwind CSS
@@ -30,7 +30,9 @@ supabase gen types typescript --linked > src/lib/supabase/types.ts
 - Nunca gravar IP nem user agent completo de visitantes (LGPD). Cliques guardam só origem, país, tipo de aparelho.
 - Mudança de banco = nova migração em `supabase/migrations/` (nunca editar uma já aplicada). Depois, regenerar os tipos.
 - **Design:** usar os tokens de `design/tokens.json` (variáveis CSS + Tailwind) e o comportamento das classes de `design/bundle.css`. Nada de cores soltas no painel. Na página pública, as cores vêm do estilo (`design/styles.json`).
-- Lime (`#CDF54A`) é fundo de botão primário, nunca cor de texto em fundo claro. Botão primário: fundo lime, texto ink.
+- **Marca v2 (dez/2026):** azul `accent` (`#38BDF8`) + neutros + pastéis, fonte **Onest**, logo do Muralzinho 3D em `design/assets/logos/v2/`. Detalhes em `design/brand-book.md`.
+- `accent` é fundo de botão primário, nunca cor de texto em fundo claro. Botão primário: fundo accent, texto ink. Link em texto usa `accent-text`.
+- Os tokens `lime`, `on-lime`, `lime-soft` e `lime-strong` são nomes antigos: no código, migrar para `accent`, `on-accent`, `accent-soft` e `accent-strong` (aliases temporários em `tokens.json`).
 - Área de toque mínima de 44px, foco visível, `prefers-reduced-motion` respeitado.
 - Ícones: `si:<slug>` = logo oficial (Simple Icons), `lm:<nome>` = traço da marca (`design/lm-icons.json`). Não redesenhar logos de outras marcas.
 - A página pública precisa ser rápida: Server Component, sem JS desnecessário, cache por tag e revalidação ao salvar. Meta: Lighthouse mobile ≥ 90.

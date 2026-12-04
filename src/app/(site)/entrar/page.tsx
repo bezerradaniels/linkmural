@@ -48,14 +48,14 @@ export default async function EntrarPage({
       asideContent={
         <div className="flex flex-col gap-4">
           <div className="inline-flex w-fit items-center gap-2 rounded-pill border border-white/15 bg-black/55 px-4 py-2 text-small font-semibold text-white shadow-lg backdrop-blur-md">
-            <span className="size-2.5 rounded-full bg-lime" />
+            <span className="size-2.5 rounded-full bg-accent" />
             Cliques em tempo real · UTM ativo
           </div>
 
           <div className="w-full rounded-[24px] border border-white/15 bg-black/65 p-5 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-lime font-display text-title font-bold text-on-lime">
+                <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-accent font-display text-title font-bold text-on-accent">
                   TH
                 </span>
                 <div>
@@ -67,7 +67,7 @@ export default async function EntrarPage({
                   </p>
                 </div>
               </div>
-              <span className="rounded-pill bg-lime px-2.5 py-1 text-[11px] font-bold text-on-lime">
+              <span className="rounded-pill bg-accent px-2.5 py-1 text-[11px] font-bold text-on-accent">
                 +42% hoje
               </span>
             </div>
@@ -80,7 +80,7 @@ export default async function EntrarPage({
                 <p className="text-[11px] text-white/65">Visitas</p>
               </div>
               <div className="rounded-[12px] border border-white/12 bg-white/8 p-2.5 text-center">
-                <p className="font-display text-title font-bold text-lime">
+                <p className="font-display text-title font-bold text-accent">
                   612
                 </p>
                 <p className="text-[11px] text-white/65">Cliques</p>
@@ -95,14 +95,14 @@ export default async function EntrarPage({
 
             <div className="mt-3 flex items-center justify-between rounded-[12px] border border-white/10 bg-white/5 px-3.5 py-2.5 text-caption text-white/85">
               <span>Origem principal: ?utm_source=tiktok</span>
-              <Icon name="arrow" size={14} className="text-lime" />
+              <Icon name="arrow" size={14} className="text-accent" />
             </div>
           </div>
         </div>
       }
     >
       <div className="flex flex-col gap-1.5 text-center lg:text-left">
-        <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill bg-lime/25 px-3 py-1 text-[11.5px] font-semibold text-ink lg:mx-0">
+        <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill bg-accent/25 px-3 py-1 text-[11.5px] font-semibold text-ink lg:mx-0">
           <span className="size-1.5 rounded-full bg-ink" />
           Bem-vindo de volta
         </span>

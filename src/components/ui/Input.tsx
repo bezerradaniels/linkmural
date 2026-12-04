@@ -23,7 +23,7 @@ export type InputProps = Omit<
 const field =
   "h-11 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
   "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted " +
-  "focus:border-ink focus:shadow-[0_0_0_3px_var(--lime)] focus:outline-none " +
+  "focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none " +
   "aria-invalid:border-negative disabled:cursor-not-allowed disabled:bg-hover disabled:text-ink-muted";
 
 export function Input({
@@ -66,7 +66,7 @@ export function Input({
           className={cx(
             "flex items-stretch overflow-hidden rounded-md border border-line-strong bg-surface",
             "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out",
-            "focus-within:border-ink focus-within:shadow-[0_0_0_3px_var(--lime)]",
+            "focus-within:border-ink focus-within:shadow-[0_0_0_3px_var(--accent)]",
             !!error && "border-negative",
           )}
         >

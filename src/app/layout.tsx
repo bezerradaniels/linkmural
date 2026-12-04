@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F4F4EF",
+  themeColor: "#F7F7F8",
 };
 
 // Fonts are set per section: (site)/layout.tsx for the panel and marketing,

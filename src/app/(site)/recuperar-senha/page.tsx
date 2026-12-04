@@ -37,13 +37,13 @@ export default async function RecuperarSenhaPage({
       asideContent={
         <div className="flex flex-col gap-4">
           <div className="inline-flex w-fit items-center gap-2 rounded-pill border border-white/15 bg-black/55 px-3.5 py-1.5 text-caption font-semibold text-white backdrop-blur-md">
-            <span className="size-2 rounded-full bg-lime" />
+            <span className="size-2 rounded-full bg-accent" />
             Acesso instantâneo sem senha
           </div>
 
           <div className="rounded-[24px] border border-white/15 bg-black/65 p-5 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-lime text-on-lime">
+              <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-accent text-on-accent">
                 <Icon name="mail" size={20} />
               </span>
               <div>
@@ -58,7 +58,7 @@ export default async function RecuperarSenhaPage({
 
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <p className="text-[11px] font-semibold tracking-wider text-lime uppercase">
+                <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">
                   Passo 1
                 </p>
                 <p className="mt-1 text-caption font-medium text-white">
@@ -66,7 +66,7 @@ export default async function RecuperarSenhaPage({
                 </p>
               </div>
               <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <p className="text-[11px] font-semibold tracking-wider text-lime uppercase">
+                <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">
                   Passo 2
                 </p>
                 <p className="mt-1 text-caption font-medium text-white">
@@ -79,7 +79,7 @@ export default async function RecuperarSenhaPage({
       }
     >
       <div className="flex flex-col gap-1.5 text-center lg:text-left">
-        <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill bg-lime/20 px-3 py-1 text-[11.5px] font-semibold text-ink lg:mx-0">
+        <span className="mx-auto inline-flex w-fit items-center gap-1.5 rounded-pill bg-accent/20 px-3 py-1 text-[11.5px] font-semibold text-ink lg:mx-0">
           <span className="size-1.5 rounded-full bg-ink" />
           Recuperar acesso
         </span>

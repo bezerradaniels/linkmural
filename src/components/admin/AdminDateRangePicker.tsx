@@ -391,7 +391,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                     <span
                       className={`inline-grid size-4 shrink-0 place-items-center rounded-full border ${
                         selected
-                          ? "border-ink bg-lime"
+                          ? "border-ink bg-accent"
                           : "border-line-strong bg-surface"
                       }`}
                     >
@@ -511,7 +511,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                                 isStart || isEnd
                                   ? "rounded-full bg-ink font-semibold text-paper"
                                   : isInRange
-                                    ? "bg-lime-soft font-medium text-ink"
+                                    ? "bg-accent-soft font-medium text-ink"
                                     : !isFuture
                                       ? "rounded-full text-ink hover:bg-hover"
                                       : ""
@@ -554,7 +554,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                   <button
                     type="button"
                     onClick={handleApply}
-                    className="inline-flex min-h-9 cursor-pointer items-center rounded-pill bg-lime px-4 text-caption font-semibold text-on-lime shadow-sm transition-colors hover:bg-lime-strong"
+                    className="inline-flex min-h-9 cursor-pointer items-center rounded-pill bg-accent px-4 text-caption font-semibold text-on-accent shadow-sm transition-colors hover:bg-accent-strong"
                   >
                     Atualizar
                   </button>

@@ -382,7 +382,7 @@ export function LinksForm({
                 maxLength={80}
                 value={item.title}
                 onChange={(e) => updateTitle(item.clientKey, e.target.value)}
-                className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3.5 text-[15px] font-semibold text-ink transition-[border-color,box-shadow] duration-(--duration-fast) ease-out placeholder:font-normal placeholder:text-ink-muted hover:border-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--lime)] focus:outline-none"
+                className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3.5 text-[15px] font-semibold text-ink transition-[border-color,box-shadow] duration-(--duration-fast) ease-out placeholder:font-normal placeholder:text-ink-muted hover:border-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none"
               />
 
               {!item.isDefault && (
@@ -411,7 +411,7 @@ export function LinksForm({
               value={item.url}
               onChange={(e) => updateUrl(item.clientKey, e.target.value)}
               onBlur={() => validateUrl(item.clientKey)}
-              className="h-10 w-full rounded-md border border-line bg-paper/70 px-3.5 text-[14px] text-ink transition-[border-color,box-shadow] duration-(--duration-fast) ease-out placeholder:text-ink-muted hover:border-ink-muted focus:border-ink focus:bg-surface focus:shadow-[0_0_0_3px_var(--lime)] focus:outline-none aria-invalid:border-negative"
+              className="h-10 w-full rounded-md border border-line bg-paper/70 px-3.5 text-[14px] text-ink transition-[border-color,box-shadow] duration-(--duration-fast) ease-out placeholder:text-ink-muted hover:border-ink-muted focus:border-ink focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none aria-invalid:border-negative"
             />
 
             {item.error && (

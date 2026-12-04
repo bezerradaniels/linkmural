@@ -109,7 +109,7 @@ export function IconPicker({
                         }}
                         className={`grid size-11 cursor-pointer place-items-center rounded-md border transition-colors ${
                           selected
-                            ? "border-2 border-ink bg-lime-soft"
+                            ? "border-2 border-ink bg-accent-soft"
                             : "border-line bg-paper hover:border-ink-muted"
                         }`}
                       >

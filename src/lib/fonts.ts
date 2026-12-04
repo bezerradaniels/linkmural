@@ -1,14 +1,13 @@
-import { Inter, Stack_Sans_Headline } from "next/font/google";
+import { Onest } from "next/font/google";
 
-/** Panel and marketing fonts. Public pages load only their style's font. */
-export const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-export const stackSansHeadline = Stack_Sans_Headline({
-  subsets: ["latin"],
-  variable: "--font-stack-sans-headline",
+/**
+ * Marca v2: Onest em todo o painel e no site de marketing.
+ * Substitui Inter + Stack Sans Headline em src/lib/fonts.ts.
+ * As páginas públicas (/[slug]) continuam com a fonte do estilo.
+ */
+export const onest = Onest({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-onest",
   display: "swap",
 });

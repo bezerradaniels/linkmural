@@ -13,7 +13,7 @@ const DOCK_ITEMS: {
   key: Exclude<DockPanelKey, "widget-edit" | "stack" | null>;
   label: string;
   shortLabel: string;
-  limeHighlight?: boolean;
+  accentHighlight?: boolean;
   svgPath: string;
 }[] = [
   {
@@ -34,7 +34,7 @@ const DOCK_ITEMS: {
     key: "widgets",
     label: "Link",
     shortLabel: "Link",
-    limeHighlight: true,
+    accentHighlight: true,
     svgPath:
       "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   },
@@ -87,18 +87,18 @@ export function EditorBottomDock({
             >
               <span
                 className={`inline-grid place-items-center transition-all ${
-                  item.limeHighlight && !active
+                  item.accentHighlight && !active
                     ? "h-6 w-10 rounded-full bg-[#CDF54A] text-[#0E0E0E] shadow-[0_0_12px_rgba(205,245,74,0.35)]"
                     : "size-6"
                 }`}
               >
                 <svg
                   viewBox="0 0 24 24"
-                  width={item.limeHighlight && !active ? 17 : 20}
-                  height={item.limeHighlight && !active ? 17 : 20}
+                  width={item.accentHighlight && !active ? 17 : 20}
+                  height={item.accentHighlight && !active ? 17 : 20}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth={item.limeHighlight ? 2.1 : 1.8}
+                  strokeWidth={item.accentHighlight ? 2.1 : 1.8}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden
@@ -108,7 +108,7 @@ export function EditorBottomDock({
               </span>
               <span
                 className={`max-w-full truncate text-[11px] leading-tight ${
-                  item.limeHighlight && !active
+                  item.accentHighlight && !active
                     ? "font-semibold text-[#CDF54A]"
                     : ""
                 }`}

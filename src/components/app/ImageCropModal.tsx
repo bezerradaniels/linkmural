@@ -207,7 +207,7 @@ function ImageCropEditor({
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             style={{ width: `${viewW}px`, height: `${viewH}px` }}
-            className={`relative overflow-hidden border-2 border-lime shadow-lg select-none touch-none ${
+            className={`relative overflow-hidden border-2 border-accent shadow-lg select-none touch-none ${
               circularGuide ? "rounded-full" : "rounded-lg"
             } ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
           >

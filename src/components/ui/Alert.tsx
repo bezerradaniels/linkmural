@@ -7,7 +7,7 @@ export type AlertTone = "info" | "success" | "warning" | "error";
 
 const tones: Record<AlertTone, { box: string; icon: string; name: IconName }> =
   {
-    info: { box: "bg-lime-soft", icon: "text-ink", name: "info" },
+    info: { box: "bg-accent-soft", icon: "text-ink", name: "info" },
     success: { box: "bg-positive-soft", icon: "text-positive", name: "check" },
     warning: { box: "bg-warning-soft", icon: "text-warning", name: "warning" },
     error: { box: "bg-negative-soft", icon: "text-negative", name: "warning" },

@@ -30,8 +30,8 @@ export function EmptyState({
       <div
         aria-hidden
         className={cx(
-          "relative mb-1 grid size-[72px] place-items-center rounded-[22px] bg-ink text-lime",
-          "after:absolute after:-top-2 after:-right-2 after:size-[22px] after:rounded-full after:border-4 after:border-paper after:bg-lime after:content-['']",
+          "relative mb-1 grid size-[72px] place-items-center rounded-[22px] bg-ink text-accent",
+          "after:absolute after:-top-2 after:-right-2 after:size-[22px] after:rounded-full after:border-4 after:border-paper after:bg-accent after:content-['']",
           "after:animate-pin-drop",
         )}
       >

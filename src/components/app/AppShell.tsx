@@ -105,8 +105,8 @@ export function AppShell({
                   <Image
                     src="/brand/linkmural-logo.svg"
                     alt="Linkmural"
-                    width={122}
-                    height={19}
+                    width={126}
+                    height={28}
                     priority
                   />
                 </Link>
@@ -129,7 +129,7 @@ export function AppShell({
               {/* Primary Isolated Editor Entry Point */}
               <Link
                 href={editorHref}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-small font-semibold text-lime shadow-sm transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-small font-semibold text-accent shadow-sm transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 <Icon name="edit" size={16} />
                 <span>Editar mural</span>
@@ -145,7 +145,7 @@ export function AppShell({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-11 items-center justify-between gap-3 rounded-pill px-4 text-small transition-all ${
                         active
-                          ? "bg-lime font-semibold text-on-lime shadow-sm"
+                          ? "bg-accent font-semibold text-on-accent shadow-sm"
                           : "font-medium text-ink-muted hover:bg-hover hover:text-ink"
                       }`}
                     >
@@ -194,7 +194,7 @@ export function AppShell({
                     <span className="font-display text-small font-semibold">
                       Linkmural Pro
                     </span>
-                    <span className="rounded-pill bg-lime px-2 py-0.5 text-[10px] font-bold text-on-lime">
+                    <span className="rounded-pill bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent">
                       PRO
                     </span>
                   </div>
@@ -257,7 +257,7 @@ export function AppShell({
             </main>
           </div>
 
-          {/* Mobile Bottom Tab Bar with elevated center ink + lime button (reference inspired) */}
+          {/* Mobile Bottom Tab Bar with elevated center ink + accent button (reference inspired) */}
           <nav
             aria-label="Navegação principal"
             className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-surface/95 backdrop-blur-md lg:hidden"
@@ -288,7 +288,7 @@ export function AppShell({
                   href={editorHref}
                   aria-label="Editar mural"
                   aria-current={centerActive ? "page" : undefined}
-                  className="-mt-6 inline-grid size-13 place-items-center rounded-full bg-ink text-lime shadow-md ring-4 ring-surface transition-transform active:scale-95"
+                  className="-mt-6 inline-grid size-13 place-items-center rounded-full bg-ink text-accent shadow-md ring-4 ring-surface transition-transform active:scale-95"
                 >
                   <Icon name="edit" size={20} />
                 </Link>

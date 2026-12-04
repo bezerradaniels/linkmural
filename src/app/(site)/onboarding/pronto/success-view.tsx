@@ -85,11 +85,11 @@ export function SuccessView({
     >
       {/* Pin drop celebration (respects prefers-reduced-motion via globals.css) */}
       <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 text-center shadow-sm">
-        <div className="relative grid size-16 place-items-center rounded-[22px] bg-ink text-lime">
+        <div className="relative grid size-16 place-items-center rounded-[22px] bg-ink text-accent">
           <Icon name="pin" size={30} />
           <span
             aria-hidden
-            className="absolute -top-1.5 -right-1.5 size-5 animate-pin-drop rounded-full border-[3px] border-surface bg-lime"
+            className="absolute -top-1.5 -right-1.5 size-5 animate-pin-drop rounded-full border-[3px] border-surface bg-accent"
           />
         </div>
 
@@ -189,7 +189,7 @@ export function SuccessView({
         </h2>
         <ol className="flex flex-col gap-2.5 text-small text-ink-muted">
           <li className="flex gap-2.5">
-            <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-lime-soft text-caption font-bold text-ink">
+            <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-caption font-bold text-ink">
               1
             </span>
             <span>
@@ -198,7 +198,7 @@ export function SuccessView({
             </span>
           </li>
           <li className="flex gap-2.5">
-            <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-lime-soft text-caption font-bold text-ink">
+            <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-caption font-bold text-ink">
               2
             </span>
             <span>
@@ -208,7 +208,7 @@ export function SuccessView({
             </span>
           </li>
           <li className="flex gap-2.5">
-            <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-lime-soft text-caption font-bold text-ink">
+            <span className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-caption font-bold text-ink">
               3
             </span>
             <span>

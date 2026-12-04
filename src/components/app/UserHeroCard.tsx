@@ -88,7 +88,7 @@ export function UserHeroCard({
     <>
       <section className="animate-rise relative overflow-hidden rounded-[26px] bg-ink text-paper shadow-md">
         {/* Top Electric Lime Strip (inspired by reference card header) */}
-        <div className="flex items-center justify-between gap-3 bg-lime px-5 py-3 text-on-lime">
+        <div className="flex items-center justify-between gap-3 bg-accent px-5 py-3 text-on-accent">
           <div className="flex min-w-0 items-center gap-2">
             <span
               className={`size-2 shrink-0 rounded-full ${
@@ -104,7 +104,7 @@ export function UserHeroCard({
             href={`/${slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-ink/10 px-2.5 py-1 text-[11px] font-semibold text-on-lime transition-colors hover:bg-ink/20"
+            className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-ink/10 px-2.5 py-1 text-[11px] font-semibold text-on-accent transition-colors hover:bg-ink/20"
           >
             <span>{published ? "No ar" : "Rascunho"}</span>
             <Icon name="external" size={12} />
@@ -162,7 +162,7 @@ export function UserHeroCard({
               <span
                 className={`inline-flex items-center gap-1 rounded-pill px-3 py-1 text-caption font-semibold ${
                   deltaPositive
-                    ? "bg-lime/15 text-lime"
+                    ? "bg-accent/15 text-accent"
                     : "bg-white/10 text-paper/75"
                 }`}
               >
@@ -176,12 +176,12 @@ export function UserHeroCard({
           <div className="relative grid grid-cols-4 gap-1.5 rounded-2xl bg-white/[0.07] p-2 sm:flex sm:items-center sm:justify-between sm:gap-2">
             <Link
               href={`/editor/${pageId}`}
-              className="group flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl bg-lime/12 px-2 py-2 no-underline transition-all hover:bg-lime/20 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
+              className="group flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl bg-accent/12 px-2 py-2 no-underline transition-all hover:bg-accent/20 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
             >
-              <span className="inline-grid size-9 place-items-center rounded-full bg-lime text-on-lime shadow-sm transition-transform group-hover:scale-105">
+              <span className="inline-grid size-9 place-items-center rounded-full bg-accent text-on-accent shadow-sm transition-transform group-hover:scale-105">
                 <Icon name="edit" size={16} />
               </span>
-              <span className="text-caption font-bold text-lime">
+              <span className="text-caption font-bold text-accent">
                 Editar
               </span>
             </Link>
@@ -219,10 +219,10 @@ export function UserHeroCard({
                 onClick={handlePublish}
                 className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] disabled:opacity-50 sm:flex-1 sm:flex-row sm:gap-2.5"
               >
-                <span className="inline-grid size-9 place-items-center rounded-full bg-lime/20 text-lime transition-transform group-hover:scale-105">
+                <span className="inline-grid size-9 place-items-center rounded-full bg-accent/20 text-accent transition-transform group-hover:scale-105">
                   <Icon name="check" size={16} />
                 </span>
-                <span className="text-caption font-semibold text-lime">
+                <span className="text-caption font-semibold text-accent">
                   {publishing ? "Publicando…" : "Publicar"}
                 </span>
               </button>

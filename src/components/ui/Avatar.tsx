@@ -38,8 +38,8 @@ export function Avatar({
         "inline-grid shrink-0 place-items-center overflow-hidden font-display font-semibold tracking-[-0.03em]",
         square
           ? "rounded-[28%] bg-ink text-paper"
-          : "rounded-full bg-lime text-on-lime",
-        ring && "shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--lime)]",
+          : "rounded-full bg-accent text-on-accent",
+        ring && "shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--accent)]",
         className,
       )}
     >

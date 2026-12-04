@@ -971,7 +971,7 @@ export function AppearanceForm({
                       onClick={() => setStyle(key)}
                       className={`flex min-h-[108px] cursor-pointer flex-col justify-between rounded-lg border-2 p-3 text-left transition-[transform,border-color] active:scale-[0.98] ${
                         selected
-                          ? "border-ink ring-2 ring-lime ring-offset-2 ring-offset-surface"
+                          ? "border-ink ring-2 ring-accent ring-offset-2 ring-offset-surface"
                           : "border-line hover:border-ink-muted"
                       }`}
                       style={{
@@ -987,7 +987,7 @@ export function AppearanceForm({
                           {def.label}
                         </span>
                         {selected && (
-                          <span className="grid size-5 shrink-0 place-items-center rounded-pill bg-ink text-lime">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-pill bg-ink text-accent">
                             <Icon name="check" size={12} />
                           </span>
                         )}
@@ -1161,7 +1161,7 @@ export function AppearanceForm({
                             }
                             className={`flex h-14 cursor-pointer flex-col justify-end rounded-lg border-2 p-1.5 text-left transition-transform active:scale-[0.98] ${
                               selected
-                                ? "border-ink ring-2 ring-lime ring-offset-1"
+                                ? "border-ink ring-2 ring-accent ring-offset-1"
                                 : "border-line"
                             }`}
                             style={{ background: g.css }}
@@ -1189,7 +1189,7 @@ export function AppearanceForm({
                           }
                           className={`min-h-11 cursor-pointer rounded-lg border px-3 text-small font-medium ${
                             selected
-                              ? "border-ink bg-lime-soft font-semibold text-ink"
+                              ? "border-ink bg-accent-soft font-semibold text-ink"
                               : "border-line bg-paper text-ink-muted hover:text-ink"
                           }`}
                         >
@@ -1224,7 +1224,7 @@ export function AppearanceForm({
                             }
                             className={`flex h-14 cursor-pointer flex-col justify-end rounded-lg border-2 p-1.5 text-left ${
                               selected
-                                ? "border-ink ring-2 ring-lime ring-offset-1"
+                                ? "border-ink ring-2 ring-accent ring-offset-1"
                                 : "border-line"
                             }`}
                             style={{ background: img.css }}

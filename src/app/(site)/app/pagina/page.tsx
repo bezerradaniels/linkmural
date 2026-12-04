@@ -28,7 +28,7 @@ export default async function PaginaPage() {
         </div>
         <Link
           href={`/editor/${page.id}`}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-lime px-4 text-small font-semibold text-on-lime transition-opacity hover:opacity-90"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-4 text-small font-semibold text-on-accent transition-opacity hover:opacity-90"
         >
           <Icon name="edit" size={16} />
           <span>Editar mural</span>
