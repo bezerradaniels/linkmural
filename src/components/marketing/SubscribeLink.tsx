@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useBillingInterval } from "@/components/marketing/BillingInterval";
 import { buttonClasses } from "@/components/ui";
+import type { ButtonSize, ButtonVariant } from "@/components/ui/Button";
 import { trackGaEvent } from "@/lib/gtm";
 
 import { PLANS } from "@/lib/plans";
@@ -15,9 +16,13 @@ import { PLANS } from "@/lib/plans";
 export function SubscribeLink({
   plan = "pro",
   label,
+  variant = "secondary",
+  size = "md",
 }: {
   plan?: "pro" | "business";
   label?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
 }) {
   const interval = useBillingInterval();
   const next = `/app/plano?periodo=${interval}`;
@@ -33,8 +38,8 @@ export function SubscribeLink({
         })
       }
       className={buttonClasses({
-        variant: "secondary",
-        size: "md",
+        variant,
+        size,
         className: "w-full",
       })}
     >

@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { FeatureBentoAnimations } from "@/components/landing/FeatureBentoAnimations";
-import { HeroShowcase } from "@/components/landing/HeroShowcase";
+import {
+  BRAND_PALETTE,
+  LinkPagePreview,
+} from "@/components/home/LinkPagePreview";
+import { ModelExplorer } from "@/components/home/ModelExplorer";
+import { PlanCards, type PlanCard } from "@/components/home/PlanCards";
+import { SlugReserveForm } from "@/components/home/SlugReserveForm";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { Alert, Badge, buttonClasses, Icon } from "@/components/ui";
+import { ClosingBand, FaqSection, H2 } from "@/components/site/blocks";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { Alert, Icon, buttonClasses } from "@/components/ui";
+import type { IconName } from "@/components/ui/icons";
+import { NICHES } from "@/lib/niches";
+import { PLAN_COPY } from "@/lib/plan-copy";
 import { PLANS, formatBrl, monthlyEquivalent } from "@/lib/plans";
 import { siteUrl } from "@/lib/redirect";
 import {
@@ -13,29 +24,28 @@ import {
   buildSoftwareApplicationSchema,
 } from "@/lib/seo";
 import { isBillingEnabled } from "@/lib/stripe";
-import { STYLE_KEYS, STYLES } from "@/lib/styles";
+
+const TITLE = "linkmural | Todos os seus links, num mural só";
+const DESCRIPTION =
+  "A página de links para empresas e profissionais: WhatsApp, agenda, cardápio, Pix e redes num endereço simples. Pronta em 3 minutos e grátis para começar.";
 
 export const metadata: Metadata = {
-  title: {
-    absolute:
-      "linkmural | Sua bio transformada em uma vitrine em Bento Grid que converte",
-  },
-  description:
-    "Crie sua página em Bento Grid com logo e capa personalizados, fotos gratuitas do Unsplash, WhatsApp, galeria em carrossel, vídeo do YouTube, cards de serviços e link rastreável. Comece grátis.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: siteUrl() },
   openGraph: {
-    title: "linkmural | Sua bio em Bento Grid que converte",
+    title: TITLE,
     description:
-      "Bento Grid drag-and-drop, Logo & Capa com Unsplash, Galeria, YouTube, Serviços, WhatsApp, Pix e Link rastreável em menos de 3 minutos.",
+      "Junte WhatsApp, agenda, cardápio, Pix e redes em linkmural.com/seunegocio. Pronto em 3 minutos.",
     url: siteUrl(),
     siteName: "linkmural",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "linkmural | Sua bio em Bento Grid que converte",
+    title: TITLE,
     description:
-      "Bento Grid drag-and-drop, Logo & Capa com Unsplash, Galeria, YouTube, Serviços e Link rastreável.",
+      "A página de links para empresas e profissionais. Pronta em 3 minutos.",
   },
 };
 
@@ -43,17 +53,17 @@ const NOTICES: Record<string, { title: string; message: string }> = {
   reserva_expirada: {
     title: "Sua reserva expirou",
     message:
-      "A reserva dura 30 minutos. Crie sua conta grátis abaixo para escolher seu endereço.",
+      "A reserva dura 30 minutos. Digite o endereço de novo para reservar.",
   },
   endereco_ocupado: {
     title: "Esse endereço foi ocupado",
     message:
-      "Alguém registrou esse endereço antes de você concluir. Crie sua conta para escolher outro nome.",
+      "Alguém registrou esse endereço antes de você concluir. Escolha outro nome abaixo.",
   },
   escolha_endereco: {
-    title: "Crie sua conta primeiro",
+    title: "Escolha seu endereço primeiro",
     message:
-      "Cadastre-se em 1 toque e escolha o endereço da sua página logo em seguida.",
+      "Digite o nome do seu negócio abaixo. Depois você cria a conta em 1 toque.",
   },
   conta_excluida: {
     title: "Conta excluída",
@@ -62,553 +72,543 @@ const NOTICES: Record<string, { title: string; message: string }> = {
   },
 };
 
+const FEATURES: {
+  icon: IconName;
+  tint: string;
+  title: string;
+  text: string;
+}[] = [
+  {
+    icon: "chat",
+    tint: "bg-accent-soft",
+    title: "WhatsApp com mensagem pronta",
+    text: "O cliente toca e a conversa já abre com o texto que você escolheu.",
+  },
+  {
+    icon: "contact",
+    tint: "bg-lilac-soft",
+    title: "Salvar contato",
+    text: "Telefone, e-mail e endereço vão direto para a agenda do celular.",
+  },
+  {
+    icon: "payment",
+    tint: "bg-peach-soft",
+    title: "Pix com botão de copiar",
+    text: "Cole sua chave e o cliente copia num toque, sem erro de digitação.",
+  },
+  {
+    icon: "clock",
+    tint: "bg-accent-soft",
+    title: "Aberto agora",
+    text: "Seu horário aparece no topo da página, sempre certo para o dia.",
+  },
+  {
+    icon: "link",
+    tint: "bg-lilac-soft",
+    title: "Links que se reconhecem",
+    text: "Cole o endereço do Instagram, iFood ou da agenda e o ícone certo entra sozinho.",
+  },
+  {
+    icon: "qr",
+    tint: "bg-peach-soft",
+    title: "QR Code para imprimir",
+    text: "Coloque no balcão, no cardápio ou na embalagem e leve o cliente até a página.",
+  },
+  {
+    icon: "chart",
+    tint: "bg-accent-soft",
+    title: "Cliques sem dados pessoais",
+    text: "Veja quantas pessoas tocaram em cada botão, sem guardar quem visitou.",
+  },
+  {
+    icon: "smartphone",
+    tint: "bg-lilac-soft",
+    title: "Tudo pelo celular",
+    text: "Troque um link, o horário ou a foto em segundos, de onde estiver.",
+  },
+];
+
+const STEPS = [
+  {
+    title: "Escolha o endereço",
+    text: "Digite o nome do seu negócio e reserve linkmural.com/seunegocio.",
+  },
+  {
+    title: "Adicione seus links",
+    text: "WhatsApp, agenda, cardápio, Pix e redes. O mais importante vai para o topo.",
+  },
+  {
+    title: "Compartilhe",
+    text: "Coloque na bio do Instagram e no TikTok, ou imprima o QR Code.",
+  },
+];
+
+const WEEK = [
+  { day: "Seg", value: 132 },
+  { day: "Ter", value: 148 },
+  { day: "Qua", value: 121 },
+  { day: "Qui", value: 176 },
+  { day: "Sex", value: 238 },
+  { day: "Sáb", value: 291 },
+  { day: "Dom", value: 178 },
+];
+
+const TOP_LINKS: { icon: IconName; label: string; value: number }[] = [
+  { icon: "chat", label: "Pedir pelo WhatsApp", value: 412 },
+  { icon: "menu", label: "Cardápio da semana", value: 268 },
+  { icon: "map", label: "Como chegar", value: 131 },
+];
+
 const FAQS = [
   {
     q: "Precisa de cartão de crédito para criar minha página?",
-    a: "Não. O Grátis é gratuito para sempre, com fontes, cores, gradientes, Logo & Capa e fotos do Unsplash.",
+    a: "Não. O plano Grátis não expira e já inclui até 5 links, logo, capa, fotos gratuitas, WhatsApp, Pix e QR Code.",
   },
   {
-    q: "Qual a diferença entre Grátis, Pro e Studio?",
-    a: "No Grátis os cards ficam no formato Faixa. O Pro libera links ilimitados, cards em Bloco e Destaque no Bento Grid, efeitos Glass e Glossy, Doodles e remove a marca. O Studio adiciona Galeria em carrossel, Vídeo do YouTube, Cards de Serviços, 3 páginas e domínio próprio.",
+    q: `Qual a diferença entre ${PLANS.free.label}, ${PLANS.pro.label} e ${PLANS.business.label}?`,
+    a: `O ${PLANS.free.label} entrega sua página pronta com até 5 links. O ${PLANS.pro.label} libera links ilimitados, fontes e cores do seu jeito, cliques por link e tira o selo do Linkmural. O ${PLANS.business.label} inclui até 3 páginas, galeria em carrossel, vídeo do YouTube, cards de serviços e domínio próprio.`,
   },
   {
-    q: "Como funcionam o Unsplash e o Link rastreável?",
-    a: "Você busca fotos profissionais gratuitas do Unsplash direto no painel (Capa, Fundo e Galeria) e cria links rastreáveis em 1 clique para ver qual rede social (TikTok, Instagram, WhatsApp) traz mais visitas.",
+    q: "Funciona bem no celular?",
+    a: "Sim. A página abre leve em qualquer conexão móvel, com botões grandes para o toque e leitura confortável em telas pequenas.",
   },
   {
-    q: "Posso cancelar quando quiser?",
-    a: "Sim, em 1 clique pelo painel, sem multa. Sua página continua no ar.",
+    q: "Vocês guardam dados de quem visita a minha página?",
+    a: "Não guardamos IP nem dados pessoais dos visitantes. Contamos visitas e cliques só com a origem, o país e o tipo de aparelho.",
+  },
+  {
+    q: "Posso cancelar um plano pago quando quiser?",
+    a: "Sim, em um clique pelo painel e sem multa. Sua página continua no ar no plano Grátis.",
   },
 ];
+
+function planPrices(plan: "pro" | "business"): PlanCard["price"] {
+  const info = PLANS[plan];
+  return {
+    year: {
+      perMonth: formatBrl(monthlyEquivalent(info.price.yearly)),
+      note: `${formatBrl(info.price.yearly)} por ano`,
+      list: info.listPrice ? formatBrl(info.listPrice.yearly) : undefined,
+    },
+    month: {
+      perMonth: formatBrl(info.price.monthly),
+      note: "cobrado todo mês",
+      list: info.listPrice ? formatBrl(info.listPrice.monthly) : undefined,
+    },
+  };
+}
 
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ aviso?: string }>;
+  searchParams: Promise<{ aviso?: string; ref?: string }>;
 }) {
   const params = await searchParams;
   const notice = params.aviso ? NOTICES[params.aviso] : undefined;
+  const referralSlug = params.ref?.slice(0, 40) || undefined;
   const billingEnabled = isBillingEnabled();
-
-  const proYearlyMonthly = monthlyEquivalent(PLANS.pro.price.yearly);
-  const proYearlyTotal = formatBrl(PLANS.pro.price.yearly);
-  const proMonthly = formatBrl(PLANS.pro.price.monthly);
-
-  const studioYearlyMonthly = monthlyEquivalent(PLANS.business.price.yearly);
-  const studioYearlyTotal = formatBrl(PLANS.business.price.yearly);
-  const studioMonthly = formatBrl(PLANS.business.price.monthly);
-
   const base = siteUrl();
+
+  const promo = PLANS.pro.promo;
+  const plans: PlanCard[] = [
+    {
+      id: "free",
+      name: PLANS.free.label,
+      ...PLAN_COPY.free,
+      price: null,
+      cta: "Criar conta grátis",
+    },
+    {
+      id: "pro",
+      name: PLANS.pro.label,
+      ...PLAN_COPY.pro,
+      price: planPrices("pro"),
+      cta: billingEnabled ? `Assinar ${PLANS.pro.label}` : "Criar conta grátis",
+      highlight: true,
+    },
+    {
+      id: "business",
+      name: PLANS.business.label,
+      ...PLAN_COPY.business,
+      price: planPrices("business"),
+      cta: billingEnabled
+        ? `Assinar ${PLANS.business.label}`
+        : "Criar conta grátis",
+    },
+  ];
+
+  const weekMax = Math.max(...WEEK.map((d) => d.value));
+  const weekTotal = WEEK.reduce((sum, d) => sum + d.value, 0);
+  const linkMax = TOP_LINKS[0].value;
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <JsonLd data={buildOrganizationSchema(base)} />
       <JsonLd data={buildSoftwareApplicationSchema(base)} />
       <JsonLd data={buildFaqPageSchema(FAQS)} />
-      {/* ===================================================================== */}
-      {/* 1. 100VH FULL-BLEED HERO                                              */}
-      {/* ===================================================================== */}
-      <section className="relative flex min-h-screen min-h-dvh w-full flex-col justify-between overflow-hidden bg-[#0B0C10] text-white">
-        <picture className="pointer-events-none absolute inset-0 size-full select-none">
-          <source
-            media="(min-width: 1024px)"
-            srcSet="/images/hero-influencers-desktop.jpg"
-          />
-          <img
-            src="/images/hero-influencers-mobile.jpg"
-            alt="Influenciadores sorrindo enquanto usam o celular"
-            fetchPriority="high"
-            className="size-full object-cover object-[center_18%] lg:object-[82%_22%]"
-          />
-        </picture>
 
-        {/* Diagonal & bottom gradients */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 lg:hidden"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(11,12,16,0.55) 0%, rgba(11,12,16,0.12) 28%, rgba(11,12,16,0.78) 54%, rgba(11,12,16,0.97) 74%, #0B0C10 100%)",
-          }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 hidden lg:block"
-          style={{
-            background:
-              "linear-gradient(112deg, #0B0C10 0%, rgba(11,12,16,0.95) 34%, rgba(11,12,16,0.72) 52%, rgba(11,12,16,0.22) 74%, rgba(11,12,16,0.08) 100%), linear-gradient(180deg, rgba(11,12,16,0.6) 0%, transparent 22%, transparent 80%, rgba(11,12,16,0.85) 100%)",
-          }}
-        />
+      <SiteHeader variant="home" />
 
-        {/* Top Bar */}
-        <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pt-5 pb-3 sm:gap-4 sm:px-8 sm:pt-7">
-          <Link
-            href="/"
-            aria-label="linkmural, página inicial"
-            className="shrink-0"
-          >
-            <Image
-              src="/brand/linkmural-logo-negativo.svg"
-              alt="Linkmural"
-              width={152}
-              height={24}
-              className="h-[21px] w-auto sm:h-6"
-              priority
-            />
-          </Link>
-
-          <nav
-            aria-label="Seções da página"
-            className="hidden items-center gap-7 text-small font-medium text-white/80 md:flex"
-          >
-            <a
-              href="#funcionalidades"
-              className="transition-colors hover:text-white"
-            >
-              Funcionalidades
-            </a>
-            <a href="#modelos" className="transition-colors hover:text-white">
-              Modelos
-            </a>
-            <a href="#planos" className="transition-colors hover:text-white">
-              Planos
-            </a>
-            <a href="#duvidas" className="transition-colors hover:text-white">
-              Dúvidas
-            </a>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <Link
-              href="/entrar"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-pill px-2.5 text-small font-medium whitespace-nowrap text-white/85 no-underline transition-colors hover:bg-white/10 hover:text-white sm:h-10 sm:px-3.5"
-            >
-              Entrar
-            </Link>
-            <Link
-              href="/cadastro"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-pill border border-white/30 bg-white/10 px-3.5 text-small font-semibold whitespace-nowrap text-white no-underline backdrop-blur-md transition-colors hover:border-lime hover:bg-lime hover:text-on-lime sm:h-10 sm:px-4"
-            >
-              Cadastre-se
-            </Link>
-          </div>
-        </header>
-
-        {/* Hero Copy */}
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-end px-5 pt-36 pb-[max(2.25rem,env(safe-area-inset-bottom))] sm:px-8 sm:pt-56 sm:pb-16 lg:justify-center lg:py-16">
-          <div className="flex max-w-xl flex-col gap-3.5 sm:gap-4">
-            <span className="inline-flex items-center gap-2 self-start rounded-pill border border-white/20 bg-white/10 px-3.5 py-1.5 text-caption font-medium text-white/90 backdrop-blur-md">
-              <span className="size-2 rounded-full bg-lime" />
-              Para criadores e negócios · Grátis, sem cartão
-            </span>
-
-            <h1 className="font-display text-[36px] leading-[1.08] font-bold tracking-[-0.03em] text-white sm:text-[50px] lg:text-[56px]">
-              Sua bio transformada em uma vitrine que{" "}
-              <span
-                className="bg-clip-text text-transparent"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(95deg, #C8F547 0%, #6EE7B7 55%, #FDE047 100%)",
-                }}
-              >
-                converte.
-              </span>
+      <main className="flex flex-1 flex-col">
+        {/* Hero: Fofo on butter, headline, address field and a live page. */}
+        <section className="relative overflow-hidden bg-butter pt-28 sm:pt-36">
+          <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 text-center sm:px-8">
+            <h1 className="font-display text-[clamp(2.9rem,8.2vw,6.5rem)] leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-ink">
+              Todos os seus links. Num mural só.
             </h1>
-
-            <p className="max-w-lg text-body leading-relaxed text-white/80">
-              Bento Grid redimensionável, Logo &amp; Capa com fotos do Unsplash,
-              Galeria, YouTube, Serviços e Link rastreável, tudo no celular.
+            <p className="mt-6 max-w-[46ch] text-body-lg text-ink-muted sm:text-title sm:font-normal">
+              A página do seu negócio com WhatsApp, agenda, cardápio, Pix e
+              redes num endereço simples.
             </p>
 
             {notice && (
-              <div className="max-w-md">
+              <div className="mt-8 w-full max-w-xl text-left">
                 <Alert tone="warning" title={notice.title}>
                   {notice.message}
                 </Alert>
               </div>
             )}
 
-            <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <SlugReserveForm
+              referralSlug={referralSlug}
+              tone="butter"
+              align="center"
+              className="mt-8 sm:mt-10"
+            />
+          </div>
+
+          <div
+            className="relative mx-auto mt-10 h-[380px] w-full max-w-6xl sm:mt-14 sm:h-[470px]"
+            aria-hidden="true"
+          >
+            <LinkPagePreview
+              palette={BRAND_PALETTE}
+              template="balcao"
+              animate
+              className="absolute top-0 left-1/2 h-[640px] w-[270px] -translate-x-1/2 sm:w-[310px]"
+            />
+
+            <div className="absolute top-20 right-[calc(50%+205px)] hidden w-[270px] flex-col gap-3 rounded-[20px] border border-line bg-surface p-5 text-left lg:flex">
+              <span className="text-small text-ink-muted">
+                Bio do Instagram
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-body-lg font-semibold">
+                  PD
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-body-lg font-semibold">
+                    padariadoze
+                  </span>
+                  <span className="text-small text-ink-muted">
+                    Pão quentinho às 7h
+                  </span>
+                </span>
+              </div>
+              <span className="flex items-center gap-1.5 text-body-lg font-semibold text-accent-text">
+                <Icon name="link" size={18} />
+                linkmural.com/padariadoze
+              </span>
+            </div>
+
+            <Image
+              src="/mascote/fofo-ola.svg"
+              alt=""
+              width={210}
+              height={216}
+              priority
+              className="absolute top-40 left-[calc(50%+44px)] h-[150px] w-auto animate-float select-none sm:-top-4 sm:left-[calc(50%+176px)] sm:h-[300px]"
+            />
+          </div>
+        </section>
+
+        {/* Features: sticky intro + editorial list. */}
+        <section id="recursos" className="scroll-mt-16 bg-paper">
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-12 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+            <div className="flex flex-col gap-8 lg:sticky lg:top-28 lg:self-start">
+              <div className="flex flex-col gap-5">
+                <h2 className={H2}>Tudo o que o cliente procura, num toque</h2>
+                <p className="max-w-[46ch] text-body-lg text-ink-muted">
+                  Monte a página com os botões que o seu negócio usa de verdade.
+                  O mais importante fica no topo, em azul. Os outros vêm logo
+                  abaixo, na ordem que você quiser.
+                </p>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="flex flex-col gap-2.5 rounded-[28px] border border-line bg-surface p-5"
+              >
+                {[
+                  ["Pedir pelo WhatsApp", "bg-accent", "w-full"],
+                  ["Cardápio da semana", "bg-lilac", "w-[82%]"],
+                  ["Como chegar", "bg-peach", "w-[64%]"],
+                ].map(([label, color, width], i) => (
+                  <span
+                    key={label}
+                    style={{ animationDelay: `${i * 80}ms` }}
+                    className={`flex min-h-12 origin-left animate-grow-x items-center rounded-[14px] px-4 text-body-lg font-semibold text-ink ${color} ${width}`}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+              {FEATURES.map((f) => (
+                <li
+                  key={f.title}
+                  className="flex gap-4 border-t border-line py-7"
+                >
+                  <span
+                    className={`grid size-12 shrink-0 place-items-center rounded-[14px] text-ink ${f.tint}`}
+                  >
+                    <Icon name={f.icon} size={22} />
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-body-lg font-semibold text-ink">
+                      {f.title}
+                    </h3>
+                    <p className="text-body-lg text-ink-muted">{f.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Models × styles: ink band with a live preview. */}
+        <section id="modelos" className="scroll-mt-16 bg-ink text-paper">
+          <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-8 sm:py-28">
+            <ModelExplorer>
+              <h2 className={`${H2} text-paper`}>
+                Três modelos e oito estilos para a cara do seu negócio
+              </h2>
+              <p className="max-w-[50ch] text-body-lg text-paper/70">
+                Escolha agora e troque quando quiser. Seus links continuam no
+                lugar.
+              </p>
+            </ModelExplorer>
+          </div>
+        </section>
+
+        {/* Three real steps. */}
+        <section className="bg-paper">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-20 sm:px-8 sm:py-28">
+            <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+              <h2 className={`${H2} max-w-xl`}>
+                Sua página no ar em menos de 3 minutos
+              </h2>
               <Link
                 href="/cadastro"
-                className={buttonClasses({
-                  variant: "primary",
-                  size: "lg",
-                  className:
-                    "w-full gap-2 px-7 text-body font-bold shadow-[0_12px_32px_rgba(200,245,71,0.28)] sm:w-auto",
-                })}
+                className={buttonClasses({ variant: "primary", size: "lg" })}
               >
-                <span>Cadastre-se grátis</span>
+                Começar agora
                 <Icon name="arrow" size={18} />
               </Link>
-              <a
-                href="#funcionalidades"
-                className="inline-flex h-12 items-center justify-center rounded-pill border border-white/20 bg-white/5 px-6 text-small font-semibold text-white/90 no-underline backdrop-blur-xs transition-colors hover:border-white/45 hover:bg-white/10"
-              >
-                Ver na prática
-              </a>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* ===================================================================== */}
-      {/* COMPACT, VISUAL SECTIONS BELOW HERO                                   */}
-      {/* ===================================================================== */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-5 pt-14 pb-16 sm:gap-16 sm:px-8 sm:pt-16">
-        {/* 2. INTERACTIVE ANIMATED FEATURE BENTO (4 visual cards + CTA) */}
-        <section
-          id="funcionalidades"
-          className="scroll-mt-16 flex flex-col gap-6"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="text-caption font-bold tracking-wider text-ink-muted uppercase">
-                Veja cada recurso em ação
-              </span>
-              <h2 className="mt-1 font-display text-display-md tracking-[-0.03em] sm:text-display-lg">
-                Feito para a geração TikTok, Instagram e negócios digitais
-              </h2>
-            </div>
-            <Link
-              href="/cadastro"
-              className={buttonClasses({
-                variant: "primary",
-                size: "md",
-                className: "gap-1.5 font-bold",
-              })}
-            >
-              <span>Criar minha página grátis</span>
-              <Icon name="arrow" size={16} />
-            </Link>
+            <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {STEPS.map((step, i) => (
+                <li
+                  key={step.title}
+                  className="flex flex-col gap-6 rounded-[28px] border border-line bg-surface p-6 sm:p-7"
+                >
+                  <div
+                    aria-hidden="true"
+                    className={`grid h-40 place-items-center rounded-[20px] px-5 ${
+                      ["bg-butter", "bg-accent-soft", "bg-lilac-soft"][i]
+                    }`}
+                  >
+                    {i === 0 && (
+                      <span className="flex min-h-12 w-full max-w-[250px] items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-small font-medium">
+                        <span className="text-ink-muted">linkmural.com/</span>
+                        <span className="flex-1 truncate text-ink">
+                          padariadoze
+                        </span>
+                        <Icon
+                          name="check"
+                          size={18}
+                          className="text-positive"
+                        />
+                      </span>
+                    )}
+                    {i === 1 && (
+                      <span className="flex w-full max-w-[220px] flex-col gap-2 rounded-[18px] border border-line bg-surface p-3.5">
+                        <span className="h-3.5 w-full rounded-pill bg-accent" />
+                        <span className="h-3.5 w-[76%] rounded-pill bg-lilac" />
+                        <span className="h-3.5 w-[52%] rounded-pill bg-peach" />
+                      </span>
+                    )}
+                    {i === 2 && (
+                      <span className="flex items-center gap-4">
+                        <span className="grid size-20 place-items-center rounded-[18px] border border-line bg-surface">
+                          <Icon name="qr" size={44} />
+                        </span>
+                        <span className="grid size-12 place-items-center rounded-full bg-surface">
+                          <Icon name="share" size={22} />
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="flex items-center gap-3 text-body-lg font-semibold text-ink">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-small font-semibold text-paper tabular-nums">
+                        {i + 1}
+                      </span>
+                      {step.title}
+                    </h3>
+                    <p className="text-body-lg text-ink-muted">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-
-          <FeatureBentoAnimations />
         </section>
 
-        {/* 3. INTERACTIVE TEMPLATES & 8 STYLES (Compact + Creator Photos + CTA) */}
-        <section
-          id="modelos"
-          className="scroll-mt-16 grid grid-cols-1 items-center gap-8 rounded-3xl border border-line bg-surface p-6 sm:p-8 lg:grid-cols-[1.08fr_0.92fr]"
-        >
-          <div className="flex flex-col gap-5">
-            <div>
-              <span className="text-caption font-bold tracking-wider text-ink-muted uppercase">
-                3 Modelos × 8 Estilos
-              </span>
-              <h2 className="mt-1 font-display text-display-md tracking-[-0.03em]">
-                Edite Logo &amp; Capa separado dos Cards, tudo guiado pelo modelo
-              </h2>
-              <p className="mt-1.5 text-small text-ink-muted">
-                Alterne entre <strong>Mosaico</strong>, <strong>Balcão</strong>{" "}
-                e <strong>Cartão</strong> ao lado. Cada modelo adapta o
-                cabeçalho e o Bento Grid automaticamente.
+        {/* Metrics: an example report next to the promise. */}
+        <section className="border-y border-line bg-surface">
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:gap-20">
+            <div className="flex flex-col gap-5 lg:order-2">
+              <h2 className={H2}>Saiba o que traz cliente até você</h2>
+              <p className="max-w-[46ch] text-body-lg text-ink-muted">
+                Acompanhe as visitas da semana e quais botões recebem mais
+                toques. Não guardamos IP nem dados pessoais de quem visita.
               </p>
             </div>
 
-            {/* 8 styles compact pills */}
-            <div className="flex flex-wrap gap-2">
-              {STYLE_KEYS.map((key) => {
-                const st = STYLES[key];
-                return (
-                  <div
-                    key={key}
-                    className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-paper px-3 py-1.5"
+            <figure className="flex flex-col gap-7 rounded-[28px] border border-line bg-paper p-6 sm:p-8 lg:order-1">
+              <figcaption className="flex flex-col gap-1">
+                <span className="text-small text-ink-muted">
+                  Exemplo: Padaria Doze, últimos 7 dias
+                </span>
+                <span className="font-display text-[clamp(2rem,4.2vw,2.5rem)] leading-[1.1] font-bold tracking-[-0.03em] tabular-nums">
+                  {weekTotal.toLocaleString("pt-BR")} visitas
+                </span>
+              </figcaption>
+
+              <div
+                className="grid h-40 grid-cols-7 items-end gap-2 sm:gap-3"
+                role="img"
+                aria-label={`Visitas por dia: ${WEEK.map((d) => `${d.day} ${d.value}`).join(", ")}`}
+              >
+                {WEEK.map((d) => (
+                  <span
+                    key={d.day}
+                    className="flex h-full flex-col items-center justify-end gap-2"
                   >
                     <span
-                      aria-hidden
-                      className="size-3.5 shrink-0 rounded-full border"
-                      style={{
-                        backgroundColor: st.palette.accent,
-                        borderColor: st.palette.line,
-                      }}
+                      className="w-full rounded-t-[8px] rounded-b-[4px] bg-accent"
+                      style={{ height: `${(d.value / weekMax) * 100}%` }}
                     />
-                    <span className="text-[11px] font-semibold whitespace-nowrap text-ink">
-                      {st.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/cadastro"
-                className={buttonClasses({
-                  variant: "primary",
-                  size: "lg",
-                  className: "gap-2 font-bold",
-                })}
-              >
-                <span>Testar nos meus links grátis</span>
-                <Icon name="arrow" size={16} />
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex justify-center lg:justify-end">
-            <HeroShowcase />
-          </div>
-        </section>
-
-        {/* 4. COMPACT 3-PLAN GRID (Grátis, Pro, Studio — all with direct CTAs) */}
-        <section id="planos" className="scroll-mt-16 flex flex-col gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <Badge variant="neutral" dot="positive">
-                50% off de lançamento no Pro e Studio
-              </Badge>
-              <h2 className="mt-1.5 font-display text-display-md tracking-[-0.03em]">
-                Comece grátis. Evolua quando quiser.
-              </h2>
-            </div>
-            <Link
-              href="/planos"
-              className="text-small font-semibold text-ink underline underline-offset-4"
-            >
-              Ver comparativo completo →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {/* Grátis */}
-            <div className="flex flex-col justify-between gap-5 rounded-2xl border border-line bg-surface p-5">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-title">Grátis</h3>
-                  <Badge variant="neutral" dot="positive">
-                    Para sempre
-                  </Badge>
-                </div>
-                <p className="font-display text-display-md">R$ 0</p>
-                <ul className="flex flex-col gap-1.5 text-small text-ink-muted">
-                  {[
-                    "Até 5 links (formato Faixa)",
-                    "Fontes, cores e fundo gradiente",
-                    "Logo & Capa + fotos do Unsplash",
-                    "WhatsApp, Pix, QR Code e Link rastreável",
-                  ].map((item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <Icon
-                        name="check"
-                        size={15}
-                        className="shrink-0 text-positive"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <Link
-                href="/cadastro"
-                className={buttonClasses({
-                  variant: "primary",
-                  size: "md",
-                  className: "w-full font-bold",
-                })}
-              >
-                Cadastre-se grátis
-              </Link>
-            </div>
-
-            {/* Pro */}
-            <div className="relative flex flex-col justify-between gap-5 rounded-2xl border-2 border-ink bg-surface p-5 shadow-sm">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-title">Pro</h3>
-                  <Badge variant="pro">Popular · 50% off</Badge>
-                </div>
-                <div>
-                  <p className="font-display text-display-md">
-                    {formatBrl(proYearlyMonthly)}
-                    <span className="font-sans text-caption font-normal text-ink-muted">
-                      /mês no anual
-                    </span>
-                  </p>
-                  <p className="text-[11px] text-ink-muted">
-                    {proYearlyTotal}/ano ou {proMonthly}/mês
-                  </p>
-                </div>
-                <ul className="flex flex-col gap-1.5 text-small text-ink-muted">
-                  {[
-                    "Links ilimitados + cards Bloco e Destaque",
-                    "Efeitos Glass (Transparência) e Glossy",
-                    "Fundos com Doodles e Fotos",
-                    "Sem marca no rodapé + cliques por link",
-                  ].map((item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <Icon
-                        name="check"
-                        size={15}
-                        className="shrink-0 text-positive"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <Link
-                href="/cadastro"
-                className={buttonClasses({
-                  variant: "secondary",
-                  size: "md",
-                  className: "w-full font-bold",
-                })}
-              >
-                {billingEnabled ? "Começar no Pro" : "Criar conta grátis"}
-              </Link>
-            </div>
-
-            {/* Studio */}
-            <div className="flex flex-col justify-between gap-5 rounded-2xl border border-ink bg-[#0E1015] p-5 text-white">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-title text-white">Studio</h3>
-                  <span className="rounded-pill bg-lime px-2.5 py-0.5 text-[11px] font-bold text-on-lime">
-                    Criadores & Marcas
+                    <span className="text-small text-ink-muted">{d.day}</span>
                   </span>
-                </div>
-                <div>
-                  <p className="font-display text-display-md text-white">
-                    {formatBrl(studioYearlyMonthly)}
-                    <span className="font-sans text-caption font-normal text-white/70">
-                      /mês no anual
-                    </span>
-                  </p>
-                  <p className="text-[11px] text-white/65">
-                    {studioYearlyTotal}/ano ou {studioMonthly}/mês
-                  </p>
-                </div>
-                <ul className="flex flex-col gap-1.5 text-small text-white/80">
-                  {[
-                    "Tudo do Pro + até 3 páginas",
-                    "Galeria de fotos em carrossel",
-                    "Vídeo do YouTube 16:9 no grid",
-                    "Cards de Serviços + Domínio próprio",
-                  ].map((item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <Icon
-                        name="check"
-                        size={15}
-                        className="shrink-0 text-lime"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                ))}
               </div>
-              <Link
-                href="/cadastro"
-                className={buttonClasses({
-                  variant: "primary",
-                  size: "md",
-                  className: "w-full font-bold",
-                })}
-              >
-                {billingEnabled ? "Começar no Studio" : "Criar conta grátis"}
-              </Link>
-            </div>
+
+              <ul className="flex flex-col divide-y divide-line border-t border-line">
+                {TOP_LINKS.map((l) => (
+                  <li key={l.label} className="flex items-center gap-3 py-3">
+                    <Icon name={l.icon} size={20} className="shrink-0" />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span className="text-body-lg font-medium">
+                        {l.label}
+                      </span>
+                      <span className="h-1.5 rounded-pill bg-line">
+                        <span
+                          className="block h-full rounded-pill bg-ink"
+                          style={{ width: `${(l.value / linkMax) * 100}%` }}
+                        />
+                      </span>
+                    </span>
+                    <span className="w-12 text-right text-body-lg font-semibold tabular-nums">
+                      {l.value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </figure>
           </div>
         </section>
 
-        {/* 5. COMPACT FAQ + INTEGRATED CTA BANNER */}
-        <section
-          id="duvidas"
-          className="scroll-mt-16 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]"
-        >
-          <div className="flex flex-col gap-2.5">
-            <h2 className="mb-1 font-display text-title tracking-[-0.02em]">
-              Dúvidas rápidas
-            </h2>
-            {FAQS.map((f) => (
-              <details
-                key={f.q}
-                className="group rounded-xl border border-line bg-surface px-4 py-3.5 open:border-ink/30"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-small font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                  <span>{f.q}</span>
-                  <Icon
-                    name="plus"
-                    size={16}
-                    className="shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-45"
-                  />
-                </summary>
-                <p className="mt-2 text-caption leading-relaxed text-ink-muted">
-                  {f.a}
+        {/* Niches: internal links to /para pages. */}
+        <section className="bg-lilac-soft">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-20 sm:px-8 sm:py-24">
+            <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
+              <div className="flex max-w-xl flex-col gap-5">
+                <h2 className={H2}>Feito para quem atende cliente todo dia</h2>
+                <p className="text-body-lg text-ink-muted">
+                  Veja exemplos de página e de links para o seu ramo.
                 </p>
-              </details>
-            ))}
-          </div>
-
-          <div className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border border-ink bg-[#0E1015] p-6 text-white sm:p-7">
-            <div className="flex items-center gap-3">
-              <img
-                src="/images/creator-bento.jpg"
-                alt="Criadora"
-                className="size-12 rounded-full border-2 border-lime object-cover"
-              />
-              <img
-                src="/images/creator-studio.jpg"
-                alt="Criador"
-                className="-ml-5 size-12 rounded-full border-2 border-[#0E1015] object-cover"
-              />
-              <span className="text-caption font-semibold text-white/85">
-                Pronta em menos de 3 minutos
-              </span>
+              </div>
+              <Link
+                href="/para"
+                className="inline-flex min-h-11 items-center gap-1.5 text-body-lg font-semibold text-accent-text underline-offset-4 hover:underline"
+              >
+                Ver todos os ramos
+                <Icon name="arrow" size={18} />
+              </Link>
             </div>
-            <div>
-              <h3 className="font-display text-display-md leading-tight tracking-[-0.03em]">
-                Coloque sua vitrine no ar agora.
-              </h3>
-              <p className="mt-1.5 text-small text-white/75">
-                Garanta seu endereço antes que alguém pegue. Grátis e sem
-                cartão.
+
+            <ul className="grid grid-cols-1 gap-x-8 border-t border-ink/10 sm:grid-cols-2 lg:grid-cols-4">
+              {NICHES.map((n) => (
+                <li key={n.slug} className="border-b border-ink/10">
+                  <Link
+                    href={`/para/${n.slug}`}
+                    className="group flex min-h-14 items-center justify-between gap-3 text-body-lg font-medium text-ink"
+                  >
+                    {n.name}
+                    <Icon
+                      name="arrow"
+                      size={18}
+                      className="shrink-0 text-ink-muted transition-transform duration-(--duration-base) ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Plans. */}
+        <section id="planos" className="scroll-mt-16 bg-paper">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-20 sm:px-8 sm:py-28">
+            <div className="flex max-w-2xl flex-col gap-5">
+              <h2 className={H2}>
+                Comece grátis. Mude de plano quando quiser.
+              </h2>
+              <p className="text-body-lg text-ink-muted">
+                Sem fidelidade: cancele em um clique e sua página continua no ar
+                no {PLANS.free.label}.
               </p>
             </div>
+
+            <PlanCards
+              plans={plans}
+              promoNote={
+                promo
+                  ? `Preço de lançamento: ${promo.percentOff}% de desconto nos primeiros ${promo.months} meses.`
+                  : undefined
+              }
+            />
+
             <Link
-              href="/cadastro"
-              className={buttonClasses({
-                variant: "primary",
-                size: "lg",
-                className: "w-full gap-2 font-bold",
-              })}
+              href="/planos"
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 text-body-lg font-semibold text-accent-text underline-offset-4 hover:underline"
             >
-              <span>Cadastre-se grátis</span>
+              Comparar os planos em detalhe
               <Icon name="arrow" size={18} />
             </Link>
           </div>
         </section>
+
+        <FaqSection faqs={FAQS} />
+
+        <ClosingBand referralSlug={referralSlug} />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-line px-5 py-5 text-caption text-ink-muted sm:px-8">
-        <span>© {new Date().getFullYear()} linkmural</span>
-        <div className="flex flex-wrap items-center gap-5">
-          <a href="#funcionalidades" className="hover:text-ink">
-            Funcionalidades
-          </a>
-          <a href="#modelos" className="hover:text-ink">
-            Modelos
-          </a>
-          <Link href="/planos" className="hover:text-ink">
-            Planos
-          </Link>
-          <Link href="/comparar" className="hover:text-ink">
-            Comparar
-          </Link>
-          <Link href="/para" className="hover:text-ink">
-            Nichos
-          </Link>
-          <Link href="/ferramentas/gerador-de-utm" className="hover:text-ink">
-            Gerador de UTM
-          </Link>
-          <Link href="/termos" className="hover:text-ink">
-            Termos
-          </Link>
-          <Link href="/privacidade" className="hover:text-ink">
-            Privacidade
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingChrome } from "@/components/marketing/MarketingChrome";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { Badge, buttonClasses, Icon } from "@/components/ui";
+import { ClosingBand, PageIntro, Section } from "@/components/site/blocks";
+import { Icon } from "@/components/ui";
 import { siteUrl } from "@/lib/redirect";
 import { buildBreadcrumbSchema } from "@/lib/seo";
 
@@ -12,6 +13,13 @@ export const metadata: Metadata = {
     "Ferramentas gratuitas do linkmural sem cadastro: gerador de links UTM com planilha editável, exportação CSV/Google Sheets e QR Code.",
   alternates: { canonical: `${siteUrl()}/ferramentas` },
 };
+
+const UTM_POINTS = [
+  "Campos guiados e presets de Instagram, WhatsApp, Meta Ads e Google Ads",
+  "Planilha editável com vários links de uma vez",
+  "QR Code para cada link",
+  "Exportação para CSV ou Google Sheets",
+];
 
 export default function FerramentasIndexPage() {
   const base = siteUrl();
@@ -25,78 +33,64 @@ export default function FerramentasIndexPage() {
         ])}
       />
 
-      <section className="flex flex-col items-start gap-4">
-        <Badge variant="neutral" dot="positive">
-          100% grátis · Sem login
-        </Badge>
-        <h1 className="max-w-3xl font-display text-display-md tracking-[-0.03em] sm:text-display-lg">
-          Ferramentas gratuitas para rastrear e divulgar seus links
-        </h1>
-        <p className="max-w-2xl text-body text-ink-muted">
-          Utilitários práticos criados pelo linkmural para negócios, criadores e
-          times de marketing usarem direto no navegador, sem precisar criar
-          conta.
-        </p>
-      </section>
+      <PageIntro
+        crumbs={[{ href: "/", label: "Início" }, { label: "Ferramentas" }]}
+        title="Ferramentas grátis para rastrear e divulgar seus links"
+        lead="Utilitários para negócios, criadores e times de marketing usarem direto no navegador, sem criar conta."
+        fofo={{
+          pose: "metricas",
+          alt: "Fofo, o mascote do Linkmural, mostrando um gráfico",
+        }}
+      />
 
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <Section>
         <Link
           href="/ferramentas/gerador-de-utm"
-          className="group flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 no-underline transition-colors hover:border-ink"
+          className="group grid grid-cols-1 gap-8 rounded-[28px] border border-line bg-surface p-7 transition-[border-color] duration-(--duration-base) ease-out hover:border-ink sm:p-10 lg:grid-cols-2 lg:gap-16"
         >
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-ink text-lime">
-                <Icon name="chart" size={18} />
-              </span>
-              <Badge variant="neutral" dot="positive">
-                Disponível
-              </Badge>
-            </div>
-            <h2 className="font-display text-title tracking-[-0.02em] text-ink">
-              Gerador de UTM com Planilha
-            </h2>
-            <p className="text-small text-ink-muted">
-              Monte vários links rastreáveis com campos guiados, presets de
-              canais, edição inline na tabela, QR Code por linha e exportação
-              para CSV ou Google Sheets.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-small font-semibold text-ink">
-            Abrir gerador de UTM
-            <Icon
-              name="arrow"
-              size={16}
-              className="transition-transform group-hover:translate-x-0.5"
-            />
-          </span>
-        </Link>
-
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-ink bg-[#0E1015] p-6 text-white">
-          <div className="flex flex-col gap-2">
-            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-lime text-on-lime">
-              <Icon name="link" size={18} />
+          <div className="flex flex-col items-start gap-5">
+            <span className="grid size-12 place-items-center rounded-[12px] bg-accent-soft text-ink">
+              <Icon name="chart" size={24} />
             </span>
-            <h2 className="font-display text-title tracking-[-0.02em] text-white">
-              Página de links em Bento Grid
+            <h2 className="font-display text-[clamp(2rem,4.2vw,2.5rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-ink">
+              Gerador de UTM com planilha
             </h2>
-            <p className="text-small text-white/75">
-              Centralize WhatsApp, Pix, serviços, YouTube e links rastreáveis em
-              uma página rápida com métricas prontas.
+            <p className="max-w-[46ch] text-body-lg text-ink-muted">
+              Monte vários links rastreáveis de uma vez e descubra qual rede,
+              anúncio ou botão trouxe cada visita.
             </p>
+            <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 text-body-lg font-semibold text-accent-text">
+              Abrir o gerador de UTM
+              <Icon
+                name="arrow"
+                size={18}
+                className="transition-transform duration-(--duration-base) ease-out group-hover:translate-x-0.5"
+              />
+            </span>
           </div>
-          <Link
-            href="/cadastro"
-            className={buttonClasses({
-              variant: "primary",
-              size: "md",
-              className: "w-fit font-bold",
-            })}
-          >
-            Criar conta grátis
-          </Link>
-        </div>
-      </section>
+          <ul className="flex flex-col self-center border-t border-line">
+            {UTM_POINTS.map((point) => (
+              <li
+                key={point}
+                className="flex items-start gap-3 border-b border-line py-4 text-body-lg text-ink"
+              >
+                <Icon
+                  name="check"
+                  size={20}
+                  className="mt-[3px] shrink-0 text-ink"
+                />
+                {point}
+              </li>
+            ))}
+          </ul>
+        </Link>
+      </Section>
+
+      <ClosingBand
+        title="Junte todos os seus links numa página só"
+        text="WhatsApp, Pix, serviços e links rastreáveis numa página rápida, com cliques prontos para ver no painel."
+        source="ferramentas"
+      />
     </MarketingChrome>
   );
 }

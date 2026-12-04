@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Alert, Button, Dialog, Icon, Input } from "@/components/ui";
-import type { ButtonVariant } from "@/components/ui/Button";
+import type { ButtonSize, ButtonVariant } from "@/components/ui/Button";
 import { trackGaEvent } from "@/lib/gtm";
 
 export function WaitlistButton({
@@ -11,12 +11,14 @@ export function WaitlistButton({
   source = "planos",
   defaultEmail = "",
   variant = "primary",
+  size = "md",
 }: {
   plan: "pro" | "business";
   label?: string;
   source?: string;
   defaultEmail?: string;
   variant?: ButtonVariant;
+  size?: ButtonSize;
 }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(defaultEmail);
@@ -57,7 +59,7 @@ export function WaitlistButton({
     <>
       <Button
         variant={variant}
-        size="md"
+        size={size}
         className="w-full"
         onClick={() => {
           trackGaEvent("lista_espera_aberta", { plano: plan, origem: source });

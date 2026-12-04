@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Segmented } from "@/components/ui";
+import { Segmented, cx } from "@/components/ui";
 import { PLANS, yearlySavingsPercent, type BillingInterval } from "@/lib/plans";
 
 type Ctx = {
@@ -53,5 +53,53 @@ export function BillingToggle({ className }: { className?: string }) {
         { value: "month", label: "Mensal" },
       ]}
     />
+  );
+}
+
+/**
+ * Site version of the switch (MIV v2): two pill radios, as on the home.
+ * The savings note sits beside it, not inside the label.
+ */
+export function BillingRadio({ note }: { note?: string }) {
+  const { interval, setInterval } = useContext(BillingIntervalContext);
+  const savings = yearlySavingsPercent(PLANS.pro.price);
+  const options: [BillingInterval, string][] = [
+    ["year", "Anual"],
+    ["month", "Mensal"],
+  ];
+
+  return (
+    <fieldset className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+      <legend className="sr-only">Periodicidade da cobrança</legend>
+      <div className="inline-flex rounded-pill border border-line bg-surface p-1">
+        {options.map(([value, label]) => (
+          <label
+            key={value}
+            className={cx(
+              "flex min-h-11 cursor-pointer items-center rounded-pill px-5 text-body-lg font-medium",
+              "transition-[background-color,color] duration-(--duration-base) ease-out",
+              "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink",
+              interval === value
+                ? "bg-ink text-paper"
+                : "text-ink-muted hover:text-ink",
+            )}
+          >
+            <input
+              type="radio"
+              name="periodo"
+              value={value}
+              checked={interval === value}
+              onChange={() => setInterval(value)}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="text-small text-ink-muted">
+        {note ??
+          (savings > 0 ? `No anual você economiza ${savings}%.` : undefined)}
+      </p>
+    </fieldset>
   );
 }

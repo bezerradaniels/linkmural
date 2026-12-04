@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { MarketingChrome } from "@/components/marketing/MarketingChrome";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { UtmGeneratorTool } from "@/components/tools/UtmGeneratorTool";
-import { Badge, buttonClasses, Icon } from "@/components/ui";
+import {
+  AnswerBlock,
+  ClosingBand,
+  DataTable,
+  FaqSection,
+  H2,
+  LinkList,
+  PageIntro,
+  Section,
+} from "@/components/site/blocks";
 import { siteUrl } from "@/lib/redirect";
 import { buildBreadcrumbSchema, buildFaqPageSchema } from "@/lib/seo";
 
@@ -46,7 +54,8 @@ const UTM_PARAMS_GUIDE = [
   {
     param: "utm_content",
     required: "Opcional",
-    meaning: "Diferencia botões, criativos ou posições dentro da mesma campanha.",
+    meaning:
+      "Diferencia botões, criativos ou posições dentro da mesma campanha.",
     examples: "botao_topo, criativo_video_01, banner_lateral",
   },
   {
@@ -83,7 +92,7 @@ export default function GeradorDeUtmPage() {
   const toolSchema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "Gerador de UTM com Planilha — linkmural",
+    name: "Gerador de UTM com Planilha (linkmural)",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     inLanguage: "pt-BR",
@@ -110,189 +119,78 @@ export default function GeradorDeUtmPage() {
       <JsonLd data={toolSchema} />
       <JsonLd data={buildFaqPageSchema(FAQS)} />
 
-      {/* Hero */}
-      <section className="flex flex-col items-start gap-3">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 text-caption text-ink-muted"
-        >
-          <Link href="/" className="hover:text-ink">
-            Início
-          </Link>
-          <span aria-hidden>/</span>
-          <Link href="/ferramentas" className="hover:text-ink">
-            Ferramentas
-          </Link>
-          <span aria-hidden>/</span>
-          <span className="text-ink">Gerador de UTM</span>
-        </nav>
+      <PageIntro
+        tone="accent-soft"
+        crumbs={[
+          { href: "/", label: "Início" },
+          { href: "/ferramentas", label: "Ferramentas" },
+          { label: "Gerador de UTM" },
+        ]}
+        title="Gerador de UTM grátis com planilha"
+        lead="Crie vários links rastreáveis para Instagram, WhatsApp, Meta Ads e Google Analytics. Monte a planilha aqui mesmo, gere QR Codes e exporte para CSV ou Google Sheets."
+      />
 
-        <Badge variant="neutral" dot="positive">
-          Ferramenta grátis · Sem cadastro
-        </Badge>
-        <h1 className="max-w-3xl font-display text-display-md tracking-[-0.03em] sm:text-display-lg">
-          Gerador de UTM grátis com planilha
-        </h1>
-        <p className="max-w-2xl text-body text-ink-muted">
-          Crie vários links rastreáveis para Instagram, WhatsApp, Meta Ads e
-          Google Analytics em segundos. Monte sua planilha direto na página,
-          gere QR Codes e exporte para CSV ou Google Sheets.
-        </p>
-      </section>
+      <Section compact>
+        <UtmGeneratorTool />
+      </Section>
 
-      {/* Interactive Tool + Live Spreadsheet */}
-      <UtmGeneratorTool />
-
-      {/* Subtle contextual CTA to Linkmural */}
-      <section className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-ink bg-[#0E1015] p-7 text-white sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-caption font-semibold text-lime">
-            Dica para sua bio
-          </span>
-          <h2 className="font-display text-title text-white">
-            Rastreie cliques da sua bio sem montar UTMs na mão toda semana
-          </h2>
-          <p className="max-w-xl text-small text-white/75">
-            No linkmural você cria sua página de links em Bento Grid grátis, com
-            construtor de links rastreáveis integrado e métricas por canal
-            respeitando a LGPD.
-          </p>
-        </div>
-        <Link
-          href="/cadastro"
-          className={buttonClasses({
-            variant: "primary",
-            size: "lg",
-            className: "shrink-0 font-bold",
-          })}
-        >
-          Criar página grátis
-        </Link>
-      </section>
-
-      {/* AEO Direct Answer Block */}
-      <section className="rounded-2xl border border-line bg-surface p-6 sm:p-7">
-        <h2 className="font-display text-title tracking-[-0.02em]">
-          Como criar links com UTM corretamente?
-        </h2>
-        <p className="mt-2.5 text-body leading-relaxed text-ink-muted">
+      <Section divider>
+        <AnswerBlock question="Como criar links com UTM corretamente?">
           Para criar um link com UTM corretamente, informe a URL de destino e
           defina ao menos a origem (<code>utm_source</code>), a mídia (
           <code>utm_medium</code>) e a campanha (<code>utm_campaign</code>)
           usando letras minúsculas, sem acentos e separando palavras com
           underscore. Mantenha todos os links padronizados em uma planilha para
           evitar dados duplicados no Google Analytics.
-        </p>
-      </section>
+        </AnswerBlock>
+      </Section>
 
-      {/* 5 UTM Parameters Reference Table */}
-      <section className="flex flex-col gap-4">
-        <h2 className="font-display text-title tracking-[-0.02em]">
-          Guia rápido dos 5 parâmetros UTM
-        </h2>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-          <table className="w-full min-w-[580px] border-collapse text-left text-small">
-            <thead>
-              <tr className="border-b border-line bg-paper/70">
-                <th scope="col" className="px-5 py-3.5 font-semibold text-ink">
-                  Parâmetro
-                </th>
-                <th scope="col" className="px-5 py-3.5 font-semibold text-ink">
-                  Uso
-                </th>
-                <th scope="col" className="px-5 py-3.5 font-semibold text-ink">
-                  Para que serve
-                </th>
-                <th scope="col" className="px-5 py-3.5 font-semibold text-ink">
-                  Exemplos
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {UTM_PARAMS_GUIDE.map((item) => (
-                <tr
-                  key={item.param}
-                  className="border-b border-line last:border-b-0"
-                >
-                  <th
-                    scope="row"
-                    className="px-5 py-3.5 font-mono text-caption font-semibold text-ink"
-                  >
-                    {item.param}
-                  </th>
-                  <td className="px-5 py-3.5 text-caption text-ink-muted">
-                    {item.required}
-                  </td>
-                  <td className="px-5 py-3.5 text-ink-muted">{item.meaning}</td>
-                  <td className="px-5 py-3.5 font-mono text-caption text-ink">
-                    {item.examples}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <Section tone="surface" divider>
+        <h2 className={`${H2} max-w-2xl`}>Guia rápido dos 5 parâmetros UTM</h2>
+        <DataTable
+          caption="Parâmetros UTM, uso e exemplos"
+          head={["Parâmetro", "Uso", "Para que serve", "Exemplos"]}
+          highlight={-1}
+          minWidth={680}
+          rows={UTM_PARAMS_GUIDE.map((item) => [
+            <code key="p" className="font-mono">
+              {item.param}
+            </code>,
+            item.required,
+            item.meaning,
+            <code key="e" className="font-mono text-ink">
+              {item.examples}
+            </code>,
+          ])}
+        />
+      </Section>
 
-      {/* FAQ */}
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-title tracking-[-0.02em]">
-          Perguntas frequentes sobre UTMs
-        </h2>
-        <div className="flex flex-col gap-2.5">
-          {FAQS.map((faq) => (
-            <details
-              key={faq.q}
-              className="group rounded-xl border border-line bg-surface px-4 py-3.5 open:border-ink/30"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-small font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                <span>{faq.q}</span>
-                <Icon
-                  name="plus"
-                  size={16}
-                  className="shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-45"
-                />
-              </summary>
-              <p className="mt-2 text-small leading-relaxed text-ink-muted">
-                {faq.a}
-              </p>
-            </details>
-          ))}
-        </div>
-      </section>
+      <FaqSection title="Perguntas frequentes sobre UTMs" faqs={FAQS} />
 
-      {/* Links internos para produto e nichos */}
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-body font-bold text-ink">
-            Use suas UTMs em uma vitrine rápida na bio
-          </h2>
-          <p className="text-small text-ink-muted">
-            Veja os planos em reais, modelos por profissão ou compare com
+      <Section tone="lilac-soft">
+        <div className="flex max-w-2xl flex-col gap-5">
+          <h2 className={H2}>Use suas UTMs numa página rápida na bio</h2>
+          <p className="text-body-lg text-ink-muted">
+            Veja os planos em reais, exemplos por profissão ou compare com
             outras plataformas.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/para"
-            className={buttonClasses({ variant: "outline", size: "md" })}
-          >
-            Modelos por nicho
-          </Link>
-          <Link
-            href="/comparar"
-            className={buttonClasses({ variant: "outline", size: "md" })}
-          >
-            Comparar ferramentas
-          </Link>
-          <Link
-            href="/planos"
-            className={buttonClasses({ variant: "primary", size: "md" })}
-          >
-            Ver planos
-          </Link>
-        </div>
-      </section>
+        <LinkList
+          columns={3}
+          items={[
+            { href: "/planos", label: "Planos em reais" },
+            { href: "/para", label: "Exemplos por nicho" },
+            { href: "/comparar", label: "Comparar ferramentas" },
+          ]}
+        />
+      </Section>
+
+      <ClosingBand
+        title="Rastreie os cliques da sua bio sem montar UTM toda semana"
+        text="No linkmural você cria sua página grátis, com links rastreáveis e cliques por canal, sem guardar dados pessoais de quem visita."
+        pose="metricas"
+        source="ferramentas"
+      />
     </MarketingChrome>
   );
 }
