@@ -50,10 +50,24 @@ export async function signInWithEmail(
 
   const { email } = parsed.data;
   const next = safeNext(parsed.data.next);
+  // Only the sign-up form asks for e-mail marketing consent. Supabase stores
+  // `data` in the user metadata when the account is created; existing users
+  // keep theirs.
+  const consent =
+    formData.get("marketing_asked") === "1"
+      ? {
+          marketing_opt_in: formData.get("marketing_opt_in") === "1",
+          marketing_opt_in_at: new Date().toISOString(),
+        }
+      : undefined;
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: callbackUrl(next), shouldCreateUser: true },
+    options: {
+      emailRedirectTo: callbackUrl(next),
+      shouldCreateUser: true,
+      ...(consent ? { data: consent } : {}),
+    },
   });
 
   if (error) {

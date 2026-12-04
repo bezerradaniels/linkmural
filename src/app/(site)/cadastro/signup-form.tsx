@@ -50,7 +50,8 @@ const initial: EmailState = { status: "idle" };
 export function SignupForm({ next }: { next: string }) {
   const [state, formAction] = useActionState(signInWithEmail, initial);
   const [email, setEmail] = useState("");
-  const [marketingOptIn, setMarketingOptIn] = useState(true);
+  // Consent must be an active choice (LGPD): unchecked until the visitor opts in.
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [editing, setEditing] = useState(false);
 
   if (state.status === "sent" && !editing) {
@@ -106,15 +107,19 @@ export function SignupForm({ next }: { next: string }) {
           error={state.status === "error" ? state.message : undefined}
         />
 
+        <input type="hidden" name="marketing_asked" value="1" />
         <label className="flex cursor-pointer items-start gap-2.5 text-small text-ink-muted">
           <input
             type="checkbox"
+            name="marketing_opt_in"
+            value="1"
             checked={marketingOptIn}
             onChange={(e) => setMarketingOptIn(e.target.checked)}
             className="mt-px size-4 shrink-0 rounded border-line-strong accent-ink"
           />
           <span>
-            Concordo em receber dicas, novidades e atualizações do Linkmural.
+            Quero receber dicas, novidades e atualizações do linkmural por
+            e-mail.
           </span>
         </label>
 
