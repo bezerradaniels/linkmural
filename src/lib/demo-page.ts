@@ -84,3 +84,73 @@ export function demoPage(
     links: DEMO_LINKS.map((l, i) => ({ ...l, id: `demo-${i}`, position: i })),
   };
 }
+
+/*
+ * Fictional clinic shown in the home hero, rendered by the real public page
+ * templates. Links point nowhere real: the hero preview is inert.
+ */
+const CLINIC_LINKS = [
+  {
+    kind: "link",
+    title: "Agendar consulta",
+    subtitle: "Escolha o dia e o horário",
+    icon: "lm:calendar",
+    featured: true,
+  },
+  { kind: "whatsapp", title: "WhatsApp", subtitle: null, icon: "si:whatsapp" },
+  {
+    kind: "link",
+    title: "Convênios aceitos",
+    subtitle: "Confira antes da consulta",
+    icon: "lm:payment",
+  },
+  {
+    kind: "link",
+    title: "Tratamentos",
+    subtitle: "Pele, rosto e corpo",
+    icon: "lm:catalog",
+  },
+  {
+    kind: "link",
+    title: "Instagram",
+    subtitle: "@clinicaaurora",
+    icon: "si:instagram",
+  },
+  {
+    kind: "link",
+    title: "Avaliações",
+    subtitle: "Google",
+    icon: "lm:reviews",
+  },
+] as const;
+
+export function clinicDemoPage(): PublicPage {
+  return {
+    id: "00000000-0000-0000-0000-00000000c11c",
+    slug: "clinicaaurora",
+    template: "balcao",
+    style: "calm",
+    theme: {},
+    plan: "free",
+    business_name: "Clínica Aurora",
+    kind: "Dermatologia e estética",
+    bio: "Consultas, tratamentos faciais e cuidados com a pele. Atendemos convênios.",
+    city: "Pinheiros, São Paulo",
+    address: null,
+    whatsapp: "11999990000",
+    email: null,
+    // A fixed status instead of hours: the hero always shows the clinic open.
+    hours: null,
+    status_text: "Aberto agora · até 19h",
+    show_branding: true,
+    avatarUrl: "/images/home/clinica-aurora-logo.svg",
+    coverUrl: "/images/home/clinica-aurora-capa.jpg",
+    links: CLINIC_LINKS.map((l, i) => ({
+      featured: false,
+      ...l,
+      url: "#",
+      id: `clinica-${i}`,
+      position: i,
+    })),
+  };
+}

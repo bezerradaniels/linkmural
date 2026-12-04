@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Clínica Aurora">
+  <rect width="120" height="120" fill="#E8EEF8"/>
+  <g fill="none" stroke="#2563EB" stroke-width="5" stroke-linecap="round">
+    <path d="M38 74a22 22 0 0 1 44 0"/>
+    <path d="M60 36v10M34 47l7 7M86 47l-7 7M24 66h9M96 66h-9"/>
+    <path d="M30 82h60"/>
+    <path d="M44 91h32"/>
+  </g>
+</svg>

@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import {
-  BRAND_PALETTE,
-  LinkPagePreview,
-} from "@/components/home/LinkPagePreview";
+import { HeroShowcase } from "@/components/home/HeroShowcase";
 import { ModelExplorer } from "@/components/home/ModelExplorer";
 import { PlanCards, type PlanCard } from "@/components/home/PlanCards";
 import { SlugReserveForm } from "@/components/home/SlugReserveForm";
@@ -154,9 +150,9 @@ const WEEK = [
 ];
 
 const TOP_LINKS: { icon: IconName; label: string; value: number }[] = [
-  { icon: "chat", label: "Pedir pelo WhatsApp", value: 412 },
-  { icon: "menu", label: "Cardápio da semana", value: 268 },
-  { icon: "map", label: "Como chegar", value: 131 },
+  { icon: "calendar", label: "Agendar consulta", value: 412 },
+  { icon: "chat", label: "WhatsApp", value: 268 },
+  { icon: "pin", label: "Como chegar", value: 131 },
 ];
 
 const FAQS = [
@@ -250,13 +246,13 @@ export default async function Home({
       <SiteHeader variant="home" />
 
       <main className="flex flex-1 flex-col">
-        {/* Hero: Fofo on butter, headline, address field and a live page. */}
-        <section className="relative overflow-hidden bg-butter pt-28 sm:pt-36">
+        {/* Hero: headline, address field and a real page for a clinic. */}
+        <section className="relative overflow-hidden bg-butter pt-28 sm:pt-32">
           <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 text-center sm:px-8">
-            <h1 className="font-display text-[clamp(2.9rem,8.2vw,6.5rem)] leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-ink">
+            <h1 className="font-display text-[clamp(2.5rem,5.4vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance text-ink">
               Todos os seus links. Num mural só.
             </h1>
-            <p className="mt-6 max-w-[46ch] text-body-lg text-ink-muted sm:text-title sm:font-normal">
+            <p className="mt-5 max-w-[46ch] text-body-lg text-ink-muted sm:text-title sm:font-normal lg:max-w-none">
               A página do seu negócio com WhatsApp, agenda, cardápio, Pix e
               redes num endereço simples.
             </p>
@@ -273,53 +269,11 @@ export default async function Home({
               referralSlug={referralSlug}
               tone="butter"
               align="center"
-              className="mt-8 sm:mt-10"
+              className="mt-8"
             />
           </div>
 
-          <div
-            className="relative mx-auto mt-10 h-[380px] w-full max-w-6xl sm:mt-14 sm:h-[470px]"
-            aria-hidden="true"
-          >
-            <LinkPagePreview
-              palette={BRAND_PALETTE}
-              template="balcao"
-              animate
-              className="absolute top-0 left-1/2 h-[640px] w-[270px] -translate-x-1/2 sm:w-[310px]"
-            />
-
-            <div className="absolute top-20 right-[calc(50%+205px)] hidden w-[270px] flex-col gap-3 rounded-[20px] border border-line bg-surface p-5 text-left lg:flex">
-              <span className="text-small text-ink-muted">
-                Bio do Instagram
-              </span>
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-body-lg font-semibold">
-                  PD
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-body-lg font-semibold">
-                    padariadoze
-                  </span>
-                  <span className="text-small text-ink-muted">
-                    Pão quentinho às 7h
-                  </span>
-                </span>
-              </div>
-              <span className="flex items-center gap-1.5 text-body-lg font-semibold text-accent-text">
-                <Icon name="link" size={18} />
-                linkmural.com/padariadoze
-              </span>
-            </div>
-
-            <Image
-              src="/mascote/fofo-ola.svg"
-              alt=""
-              width={210}
-              height={216}
-              priority
-              className="absolute top-40 left-[calc(50%+44px)] h-[150px] w-auto animate-float select-none sm:-top-4 sm:left-[calc(50%+176px)] sm:h-[300px]"
-            />
-          </div>
+          <HeroShowcase />
         </section>
 
         {/* Features: sticky intro + editorial list. */}
@@ -340,14 +294,14 @@ export default async function Home({
                 className="flex flex-col gap-2.5 rounded-[28px] border border-line bg-surface p-5"
               >
                 {[
-                  ["Pedir pelo WhatsApp", "bg-accent", "w-full"],
-                  ["Cardápio da semana", "bg-lilac", "w-[82%]"],
-                  ["Como chegar", "bg-peach", "w-[64%]"],
+                  ["Agendar consulta", "bg-action text-on-action", "w-full"],
+                  ["Convênios aceitos", "bg-lilac text-ink", "w-[82%]"],
+                  ["Como chegar", "bg-peach text-ink", "w-[64%]"],
                 ].map(([label, color, width], i) => (
                   <span
                     key={label}
                     style={{ animationDelay: `${i * 80}ms` }}
-                    className={`flex min-h-12 origin-left animate-grow-x items-center rounded-[14px] px-4 text-body-lg font-semibold text-ink ${color} ${width}`}
+                    className={`flex min-h-12 origin-left animate-grow-x items-center rounded-[14px] px-4 text-body-lg font-semibold ${color} ${width}`}
                   >
                     {label}
                   </span>
