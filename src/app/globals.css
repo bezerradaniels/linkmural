@@ -23,6 +23,9 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-action-strong: var(--action-strong);
   --color-lilac: var(--lilac);
   --color-lilac-soft: var(--lilac-soft);
   --color-peach: var(--peach);

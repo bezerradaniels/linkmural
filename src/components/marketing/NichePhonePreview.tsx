@@ -52,7 +52,7 @@ export function NichePhonePreview({ niche }: { niche: NicheItem }) {
                 "flex flex-col justify-between gap-1 rounded-[16px] p-3",
                 link.size === "full" ? "col-span-2" : "col-span-1",
                 link.accent
-                  ? "bg-accent text-on-accent"
+                  ? "bg-action text-on-action"
                   : "border border-line bg-surface text-ink",
               )}
             >

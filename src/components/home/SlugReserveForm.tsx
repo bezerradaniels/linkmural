@@ -241,7 +241,7 @@ export function SlugReserveForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-13 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-pill bg-accent px-6 text-body-lg font-semibold text-on-accent transition-[background-color,transform] duration-(--duration-fast) ease-out hover:bg-accent-strong active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:min-h-12"
+          className="inline-flex min-h-13 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-pill bg-action px-6 text-body-lg font-semibold text-on-action transition-[background-color,transform] duration-(--duration-fast) ease-out hover:bg-action-strong active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:min-h-12"
         >
           {submitting ? <Spinner /> : null}
           {slug && !taken ? "Reservar endereço" : "Criar página grátis"}

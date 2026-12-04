@@ -20,8 +20,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .lm-btn--sm { --h: 32px; padding: 0 14px; font-size: 13px; }
 .lm-btn--lg { --h: 52px; padding: 0 26px; font-size: 16px; }
 .lm-btn--icon { width: var(--h); padding: 0; }
-.lm-btn--primary { background: var(--accent); color: var(--on-accent); }
-.lm-btn--primary:hover { background: var(--accent-strong); box-shadow: var(--shadow-md); }
+.lm-btn--primary { background: var(--action); color: var(--on-action); }
+.lm-btn--primary:hover { background: var(--action-strong); box-shadow: var(--shadow-md); }
 .lm-btn--secondary { background: var(--ink); color: var(--paper); }
 .lm-btn--secondary:hover { background: var(--ink-soft); }
 .lm-btn--outline { background: transparent; color: var(--ink); border-color: var(--line-strong); }

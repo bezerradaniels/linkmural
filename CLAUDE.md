@@ -31,7 +31,7 @@ supabase gen types typescript --linked > src/lib/supabase/types.ts
 - Mudança de banco = nova migração em `supabase/migrations/` (nunca editar uma já aplicada). Depois, regenerar os tipos.
 - **Design:** usar os tokens de `design/tokens.json` (variáveis CSS + Tailwind) e o comportamento das classes de `design/bundle.css`. Nada de cores soltas no painel. Na página pública, as cores vêm do estilo (`design/styles.json`).
 - **Marca v2 (dez/2026):** azul `accent` (`#38BDF8`) + neutros + pastéis, fonte **Onest**, logo do Muralzinho 3D em `design/assets/logos/v2/`. Detalhes em `design/brand-book.md`.
-- `accent` é fundo de botão primário, nunca cor de texto em fundo claro. Botão primário: fundo accent, texto ink. Link em texto usa `accent-text`.
+- `accent` é preenchimento (selos, ícones, gráficos), nunca cor de texto em fundo claro. Botão primário (dez/2026): fundo `action` (#0277B6), texto `on-action` (branco), hover `action-strong`. Link em texto usa `accent-text`.
 - Os tokens `lime`, `on-lime`, `lime-soft` e `lime-strong` são nomes antigos: no código, migrar para `accent`, `on-accent`, `accent-soft` e `accent-strong` (aliases temporários em `tokens.json`).
 - Área de toque mínima de 44px, foco visível, `prefers-reduced-motion` respeitado.
 - Ícones: `si:<slug>` = logo oficial (Simple Icons), `lm:<nome>` = traço da marca (`design/lm-icons.json`). Não redesenhar logos de outras marcas.
