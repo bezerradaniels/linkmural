@@ -22,7 +22,7 @@ async function asset(path: string) {
 export default async function OpenGraphImage() {
   const [logo, fofo] = await Promise.all([
     asset("design/assets/logos/v2/linkmural-logo-principal.png"),
-    asset("design/assets/mascote/fofo-ola.png"),
+    asset("design/assets/mascote/fofo-base.png"),
   ]);
 
   return new ImageResponse(

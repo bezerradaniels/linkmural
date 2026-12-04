@@ -1,9 +1,10 @@
 # Mascote Fofo (marca v2)
 
-Pelúcia azul com visor e orelhas de elo, que segura o Muralzinho. 12 poses, cada uma para uma situação do produto. SVG para a web, PNG de 1024px com fundo transparente para redes e vídeos.
+Pelúcia azul com visor e orelhas de elo, que segura o Muralzinho. A pose base (oficial) e mais 12 poses, cada uma para uma situação do produto. SVG para a web, PNG de 1024px com fundo transparente para redes e vídeos.
 
 | Arquivo | Pose | Onde usar |
 |---|---|---|
+| `fofo-base` | Base (oficial) | Homepage, materiais da marca, OG image. É o Fofo do manual: as duas mãos seguram o Muralzinho |
 | `fofo-ola` | Olá | Boas-vindas, cadastro, primeiro acesso |
 | `fofo-publicado` | Página no ar | Sucesso: página publicada, plano assinado |
 | `fofo-carregando` | Carregando | Esperas e telas em processamento |
