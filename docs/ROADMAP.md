@@ -133,19 +133,23 @@ Ideias para tornar o Linkmural mais relevante que o Linktree mantendo o produto 
 Canal editorial para capturar tráfego de topo e meio de funil no Brasil (arquitetura Hub & Spoke) e direcionar autoridade e cliques para `/para/[nicho]`, `/comparar/[slug]`, `/ferramentas/*` e `/cadastro`, sem adicionar CMS pesado.
 
 **Base técnica**
-- [ ] **Reserva de slug:** garantir `blog` em `reserved_slugs` no Supabase.
-- [ ] **Estrutura de conteúdo no repositório:** artigos em Markdown/MDX (`content/blog/*.mdx` ou módulo tipado) com frontmatter (`title`, `description`, `slug`, `category`, `publishedAt`, `updatedAt`, `aeoQuestion`, `aeoAnswer`, `faqs`, `relatedNiches`, `relatedComparisons`).
-- [ ] **Rotas e layout:** `/blog` (listagem com filtro por pilar/categoria) e `/blog/[slug]` em `src/app/(site)/(marketing)/blog/`, usando `MarketingChrome`, índice de seções e artigos relacionados.
-- [ ] **SEO, AEO e OG automáticos:** incluir `/blog` e `/blog/[slug]` em `src/app/sitemap.ts` e em `buildLlmsTxt` / `buildLlmsFullTxt` (`src/lib/seo.ts`); schemas `BlogPosting`, `BreadcrumbList` e `FAQPage` via `JsonLd`; capa OG dinâmica em `/blog/[slug]/opengraph-image.tsx`.
-- [ ] **Navegação e conversão:** adicionar link `Blog` no header e footer (`MarketingChrome.tsx`), card contextual para `/para/[nicho]` ou `/comparar/[slug]` no meio do artigo e `SlugClaimForm` no rodapé do post.
+- [x] **Reserva de slug:** garantir `blog` em `reserved_slugs` no Supabase.
+- [x] **Estrutura de conteúdo no repositório:** artigos em Markdown/MDX (`content/blog/*.mdx` ou módulo tipado) com frontmatter (`title`, `description`, `slug`, `category`, `publishedAt`, `updatedAt`, `aeoQuestion`, `aeoAnswer`, `faqs`, `relatedNiches`, `relatedComparisons`).
+- [x] **Rotas e layout:** `/blog` (listagem com filtro por pilar/categoria) e `/blog/[slug]` em `src/app/(site)/(marketing)/blog/`, usando `MarketingChrome`, índice de seções e artigos relacionados.
+- [x] **SEO, AEO e OG automáticos:** incluir `/blog` e `/blog/[slug]` em `src/app/sitemap.ts` e em `buildLlmsTxt` / `buildLlmsFullTxt` (`src/lib/seo.ts`); schemas `BlogPosting`, `BreadcrumbList` e `FAQPage` via `JsonLd`; capa OG dinâmica em `/blog/[slug]/opengraph-image.tsx`.
+- [x] **Navegação e conversão:** adicionar link `Blog` no header e footer (`MarketingChrome.tsx`), card contextual para `/para/[nicho]` ou `/comparar/[slug]` no meio do artigo e `SlugClaimForm` no rodapé do post.
 
-**Primeiro lote editorial (6 artigos pilares · depois 1 por semana)**
-- [ ] *Quanto custa o Linktree em reais (e 5 alternativas brasileiras sem IOF)* → linka para `/comparar/linkmural-vs-linktree` e `/planos`.
-- [ ] *Como colocar link do WhatsApp com mensagem pronta na bio do Instagram* → linka para `/cadastro`.
-- [ ] *O que colocar no link na bio de médicos, dentistas e clínicas* → linka para `/para/medicos` e nichos de saúde.
-- [ ] *Bento Grid na bio: por que substituir a lista de links tradicional* → linka para `/comparar/linkmural-vs-linktree`.
-- [ ] *Como medir de onde vêm os cliques da sua bio usando UTM (guia prático)* → linka para `/ferramentas/gerador-de-utm`.
-- [ ] *QR Code no balcão: como transformar visitas presenciais em seguidores e contatos no WhatsApp* → linka para `/para` e `/cadastro`.
+**Como publicar:** um arquivo por artigo em `src/lib/blog/posts/`, listado em `ALL_POSTS` (`src/lib/blog/index.ts`). Ele entra no ar sozinho no dia de `publishedAt` (horário de São Paulo); fora de linkmural.com os agendados aparecem marcados, para revisão.
+
+**Calendário:** 7 posts no lançamento e depois 3 por semana até 12/03/2027, em `docs/editorial/pauta-blog-dez26-mar27.md`.
+
+**Primeiro lote editorial (6 artigos pilares)**
+- [x] *Quanto custa o Linktree em reais (e 5 alternativas brasileiras sem IOF)* → linka para `/comparar/linkmural-vs-linktree` e `/planos`.
+- [x] *Como colocar link do WhatsApp com mensagem pronta na bio do Instagram* → linka para `/cadastro`.
+- [x] *O que colocar no link na bio de médicos, dentistas e clínicas* → linka para `/para/medicos` e nichos de saúde.
+- [x] *Bento Grid na bio: por que substituir a lista de links tradicional* → linka para `/comparar/linkmural-vs-linktree`.
+- [x] *Como medir de onde vêm os cliques da sua bio usando UTM (guia prático)* → linka para `/ferramentas/gerador-de-utm`.
+- [x] *QR Code no balcão: como transformar visitas presenciais em seguidores e contatos no WhatsApp* → linka para `/para` e `/cadastro`.
 
 ---
 
