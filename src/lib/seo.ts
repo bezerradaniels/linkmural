@@ -1,3 +1,5 @@
+import { coverSrc } from "@/lib/blog/cover";
+import type { BlogPost } from "@/lib/blog/types";
 import { COMPARISONS, comparisonLabel } from "@/lib/comparisons";
 import { NICHES } from "@/lib/niches";
 import { formatBrl, monthlyEquivalent, PLANS, type Plan } from "@/lib/plans";
@@ -170,6 +172,36 @@ export function buildBreadcrumbSchema(
   };
 }
 
+export function buildBlogPostingSchema(baseUrl: string, post: BlogPost) {
+  const url = `${baseUrl}/blog/${post.slug}`;
+  const publisher = {
+    "@type": "Organization",
+    name: "linkmural",
+    url: baseUrl,
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.description,
+    inLanguage: "pt-BR",
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt ?? post.publishedAt,
+    mainEntityOfPage: url,
+    url,
+    image: coverSrc(post.cover, 1200, 675),
+    author: publisher,
+    publisher,
+  };
+}
+
+/** Markdown list of the published articles, for the llms files. */
+function llmsBlogList(baseUrl: string, posts: BlogPost[]): string {
+  return posts
+    .map((p) => `- [${p.title}](${baseUrl}/blog/${p.slug}): ${p.description}`)
+    .join("\n");
+}
+
 export function buildLlmsTxt(baseUrl: string): string {
   const proMonthly = formatBrl(PLANS.pro.price.monthly);
   const proYearly = formatBrl(PLANS.pro.price.yearly);
@@ -198,6 +230,7 @@ linkmural permite criar uma página mobile-first em \`linkmural.com/<endereco>\`
 - [Planos e preços](${baseUrl}/planos): Comparativo completo dos planos Grátis, Pro e Studio.
 - [Comparativos](${baseUrl}/comparar): linkmural vs Linktree, Beacons.ai, Bio.site e Canva, e alternativa ao Bento.me (encerrado em 2026).
 - [Modelos por nicho](${baseUrl}/para): Páginas de link na bio para médicos, advogados, restaurantes, lojas, criadores e outros segmentos.
+- [Blog](${baseUrl}/blog): Guias práticos para divulgar e vender pelo celular.
 - [Gerador de UTM grátis](${baseUrl}/ferramentas/gerador-de-utm): Ferramenta gratuita sem login com campos guiados, planilha editável, QR Code e exportação CSV/Google Sheets.
 - [Criar conta grátis](${baseUrl}/cadastro): Cadastro rápido sem cartão de crédito.
 - [Entrar](${baseUrl}/entrar): Acesso ao painel de edição e métricas.
@@ -207,7 +240,10 @@ linkmural permite criar uma página mobile-first em \`linkmural.com/<endereco>\`
 `;
 }
 
-export function buildLlmsFullTxt(baseUrl: string): string {
+export function buildLlmsFullTxt(
+  baseUrl: string,
+  posts: BlogPost[] = [],
+): string {
   const proMonthly = formatBrl(PLANS.pro.price.monthly);
   const proYearly = formatBrl(PLANS.pro.price.yearly);
   const proListMonthly = PLANS.pro.listPrice
@@ -288,6 +324,10 @@ O linkmural é uma plataforma SaaS brasileira para criação de páginas de link
 ## Comparativos Publicados
 
 ${COMPARISONS.map((c) => `- [${comparisonLabel(c, c.competitor)}](${baseUrl}/comparar/${c.slug}): ${c.subtitle}`).join("\n")}
+
+## Artigos do Blog
+
+${llmsBlogList(baseUrl, posts)}
 
 ## Casos de Uso por Nicho
 

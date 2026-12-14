@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { getPosts } from "@/lib/blog";
 import { COMPARISON_SLUGS } from "@/lib/comparisons";
 import { NICHE_SLUGS } from "@/lib/niches";
 import { siteUrl } from "@/lib/redirect";
@@ -24,6 +25,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${base}/para/${slug}`,
       changeFrequency: "monthly" as const,
       priority: 0.8,
+    })),
+    { url: `${base}/blog`, changeFrequency: "daily", priority: 0.8 },
+    ...getPosts().map((post) => ({
+      url: `${base}/blog/${post.slug}`,
+      lastModified: post.updatedAt ?? post.publishedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
     })),
     { url: `${base}/ferramentas`, changeFrequency: "weekly", priority: 0.8 },
     {

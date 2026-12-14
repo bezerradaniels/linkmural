@@ -18,6 +18,8 @@ const PAGE_NAV = [
   { href: "/planos", label: "Planos" },
   { href: "/para", label: "Para seu ramo" },
   { href: "/comparar", label: "Comparar" },
+  // The bar has no room for a fifth item on tablets: it shows from lg up.
+  { href: "/blog", label: "Blog", wideOnly: true },
 ];
 
 /**
@@ -83,6 +85,7 @@ export function SiteHeader({
                 className={cx(
                   "rounded-pill px-3.5 py-2 text-body font-medium transition-colors duration-(--duration-fast) ease-out hover:text-ink",
                   current ? "text-ink" : "text-ink-muted",
+                  "wideOnly" in item && "hidden lg:block",
                 )}
               >
                 {item.label}

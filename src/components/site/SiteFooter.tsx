@@ -18,6 +18,7 @@ const COLUMNS = [
       ["/para/restaurantes", "Restaurantes"],
       ["/para/clinicas-de-estetica", "Clínicas de estética"],
       ["/ferramentas", "Ferramentas grátis"],
+      ["/blog", "Blog"],
     ],
   },
   {
