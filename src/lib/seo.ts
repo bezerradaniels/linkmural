@@ -1,4 +1,4 @@
-import { COMPARISONS } from "@/lib/comparisons";
+import { COMPARISONS, comparisonLabel } from "@/lib/comparisons";
 import { NICHES } from "@/lib/niches";
 import { formatBrl, monthlyEquivalent, PLANS, type Plan } from "@/lib/plans";
 
@@ -196,7 +196,7 @@ linkmural permite criar uma página mobile-first em \`linkmural.com/<endereco>\`
 
 - [Página inicial](${baseUrl}/): Visão geral, modelos, funcionalidades e perguntas frequentes.
 - [Planos e preços](${baseUrl}/planos): Comparativo completo dos planos Grátis, Pro e Studio.
-- [Comparativos](${baseUrl}/comparar): linkmural vs Linktree, Bento.me, Beacons.ai, Bio.site e Canva.
+- [Comparativos](${baseUrl}/comparar): linkmural vs Linktree, Beacons.ai, Bio.site e Canva, e alternativa ao Bento.me (encerrado em 2026).
 - [Modelos por nicho](${baseUrl}/para): Páginas de link na bio para médicos, advogados, restaurantes, lojas, criadores e outros segmentos.
 - [Gerador de UTM grátis](${baseUrl}/ferramentas/gerador-de-utm): Ferramenta gratuita sem login com campos guiados, planilha editável, QR Code e exportação CSV/Google Sheets.
 - [Criar conta grátis](${baseUrl}/cadastro): Cadastro rápido sem cartão de crédito.
@@ -287,7 +287,7 @@ O linkmural é uma plataforma SaaS brasileira para criação de páginas de link
 
 ## Comparativos Publicados
 
-${COMPARISONS.map((c) => `- [linkmural vs ${c.competitor}](${baseUrl}/comparar/${c.slug}): ${c.subtitle}`).join("\n")}
+${COMPARISONS.map((c) => `- [${comparisonLabel(c, c.competitor)}](${baseUrl}/comparar/${c.slug}): ${c.subtitle}`).join("\n")}
 
 ## Casos de Uso por Nicho
 

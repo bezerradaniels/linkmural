@@ -14,9 +14,11 @@ import {
   PageIntro,
   Section,
 } from "@/components/site/blocks";
+import { SourceNote } from "@/components/site/SourceNote";
 import { buttonClasses, cx, Icon } from "@/components/ui";
 import {
   COMPARISON_SLUGS,
+  comparisonLabel,
   COMPARISONS,
   getComparisonBySlug,
 } from "@/lib/comparisons";
@@ -74,7 +76,7 @@ export default async function ComparisonDetailPage({ params }: Props) {
         data={buildBreadcrumbSchema([
           { name: "Início", url: base },
           { name: "Comparar", url: `${base}/comparar` },
-          { name: `linkmural vs ${item.shortName}`, url: pageUrl },
+          { name: comparisonLabel(item), url: pageUrl },
         ])}
       />
       <JsonLd data={buildSoftwareApplicationSchema(base)} />
@@ -85,7 +87,7 @@ export default async function ComparisonDetailPage({ params }: Props) {
         crumbs={[
           { href: "/", label: "Início" },
           { href: "/comparar", label: "Comparar" },
-          { label: `linkmural vs ${item.shortName}` },
+          { label: comparisonLabel(item) },
         ]}
         title={item.h1}
         lead={item.subtitle}
@@ -108,18 +110,29 @@ export default async function ComparisonDetailPage({ params }: Props) {
 
       <Section tone="surface" divider>
         <h2 className={cx(H2, "max-w-2xl")}>
-          Comparativo de recursos: linkmural vs {item.competitor}
+          {item.discontinued
+            ? "O que você precisa e como fica no linkmural"
+            : `Comparativo de recursos: linkmural vs ${item.competitor}`}
         </h2>
         <DataTable
-          caption={`Recursos do linkmural comparados aos do ${item.competitor}`}
-          head={["Critério", "linkmural", item.competitor]}
-          rows={item.table.map((row) => [
-            row.feature,
-            row.linkmural,
-            row.competitor,
-          ])}
-          minWidth={560}
+          caption={
+            item.discontinued
+              ? `Recursos do linkmural para quem usava o ${item.competitor}`
+              : `Recursos do linkmural comparados aos do ${item.competitor}`
+          }
+          head={
+            item.discontinued
+              ? ["O que você precisa", "linkmural"]
+              : ["Critério", "linkmural", item.competitor]
+          }
+          rows={item.table.map((row) =>
+            item.discontinued
+              ? [row.feature, row.linkmural]
+              : [row.feature, row.linkmural, row.competitor ?? ""],
+          )}
+          minWidth={item.discontinued ? 320 : 560}
         />
+        {item.checked && <SourceNote {...item.checked} />}
       </Section>
 
       <Section divider>
@@ -136,7 +149,12 @@ export default async function ComparisonDetailPage({ params }: Props) {
           ))}
         </ul>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div
+          className={cx(
+            "grid grid-cols-1 gap-4",
+            item.whenToChooseCompetitor.length > 0 && "md:grid-cols-2",
+          )}
+        >
           {[
             {
               title: "Quando escolher o linkmural",
@@ -148,42 +166,48 @@ export default async function ComparisonDetailPage({ params }: Props) {
               points: item.whenToChooseCompetitor,
               ours: false,
             },
-          ].map((col) => (
-            <div
-              key={col.title}
-              className={cx(
-                "flex flex-col gap-5 rounded-[28px] border p-7 sm:p-8",
-                col.ours
-                  ? "border-ink bg-surface shadow-[0_0_0_1px_var(--ink)]"
-                  : "border-line bg-surface",
-              )}
-            >
-              <h3 className={H3}>{col.title}</h3>
-              <ul className="flex flex-col gap-3">
-                {col.points.map((point) => (
-                  <li
-                    key={point}
-                    className="flex items-start gap-3 text-body-lg text-ink"
-                  >
-                    <Icon
-                      name={col.ours ? "check" : "arrow"}
-                      size={20}
-                      className={cx(
-                        "mt-[3px] shrink-0",
-                        col.ours ? "text-ink" : "text-ink-muted",
-                      )}
-                    />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          ]
+            .filter((col) => col.points.length > 0)
+            .map((col) => (
+              <div
+                key={col.title}
+                className={cx(
+                  "flex flex-col gap-5 rounded-[28px] border p-7 sm:p-8",
+                  col.ours
+                    ? "border-ink bg-surface shadow-[0_0_0_1px_var(--ink)]"
+                    : "border-line bg-surface",
+                )}
+              >
+                <h3 className={H3}>{col.title}</h3>
+                <ul className="flex flex-col gap-3">
+                  {col.points.map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-3 text-body-lg text-ink"
+                    >
+                      <Icon
+                        name={col.ours ? "check" : "arrow"}
+                        size={20}
+                        className={cx(
+                          "mt-[3px] shrink-0",
+                          col.ours ? "text-ink" : "text-ink-muted",
+                        )}
+                      />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
         </div>
       </Section>
 
       <FaqSection
-        title={`Perguntas frequentes sobre linkmural vs ${item.shortName}`}
+        title={
+          item.discontinued
+            ? `Perguntas frequentes sobre o ${item.shortName}`
+            : `Perguntas frequentes sobre linkmural vs ${item.shortName}`
+        }
         faqs={item.faqs}
       />
 
@@ -195,7 +219,7 @@ export default async function ComparisonDetailPage({ params }: Props) {
               columns={1}
               items={otherComparisons.map((other) => ({
                 href: `/comparar/${other.slug}`,
-                label: `linkmural vs ${other.shortName}`,
+                label: comparisonLabel(other),
               }))}
             />
           </div>

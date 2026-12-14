@@ -14,8 +14,9 @@ import {
   PageIntro,
   Section,
 } from "@/components/site/blocks";
+import { SourceNote } from "@/components/site/SourceNote";
 import { buttonClasses, Icon } from "@/components/ui";
-import { COMPARISONS } from "@/lib/comparisons";
+import { comparisonLabel, COMPARISONS } from "@/lib/comparisons";
 import { NICHES } from "@/lib/niches";
 import { formatBrl, monthlyEquivalent, PLANS } from "@/lib/plans";
 import { siteUrl } from "@/lib/redirect";
@@ -75,43 +76,52 @@ const OVERVIEW_TABLE = [
     linkmural:
       "Grátis para sempre (R$ 0): 1 página, até 5 links, 3 modelos com logo e capa e métricas de 7 ou 30 dias.",
     traditional:
-      "Plano gratuito limitado a lista simples de botões e pouca liberdade visual.",
+      "Há planos grátis. No Linktree e no Bio Sites, sem limite de quantidade de links.",
   },
   {
-    criterion: "Moeda de cobrança (Real vs. Dólar)",
+    criterion: "Preço e moeda",
     linkmural: `Cobrança 100% em reais (BRL): Pro a partir de ${proYearlyEq}/mês no anual (${proMonthly}/mês no mensal) e Studio a partir de ${studioYearlyEq}/mês no anual.`,
     traditional:
-      "Linktree, Beacons, Bento e Bio.site cobram em dólar (USD), sujeitos a variação cambial e IOF.",
+      "Varia: o Linktree mostra preços em reais (Starter a R$ 17,50/mês no anual), o Beacons cobra em dólar (a partir de US$ 10/mês) e o Bio Sites é gratuito.",
   },
   {
     criterion: "Personalização visual (grade e marca)",
     linkmural:
       "Bento Grid com cards 2×1, 1×1 e 2×2, 3 modelos × 8 estilos visuais, efeitos Glass/Glossy e busca integrada no Unsplash.",
     traditional:
-      "Predominantemente lista vertical de botões com personalização restrita nos planos de entrada.",
+      "Varia: de lista de botões a editor de arrastar e soltar com templates.",
   },
   {
     criterion: "Captura de contatos na bio",
     linkmural:
       "Botões nativos para WhatsApp, salvamento de contato em vCard (.vcf) e QR Code automático para material impresso.",
     traditional:
-      "Depende de links externos ou recursos pagos em planos avançados.",
+      "O plano grátis do Linktree já coleta e-mail e telefone; o Bio Sites também captura contatos.",
   },
   {
     criterion: "Monetização (vendas, afiliados e Pix)",
     linkmural:
       "Cards de serviços com preço e duração, cópia de chave Pix em um toque e links para loja, checkout ou afiliados.",
     traditional:
-      "Recursos comerciais geralmente atrelados a taxas sobre vendas ou planos em dólar.",
+      "Há lojas próprias. A taxa sobre vendas varia: 9% nos planos Grátis e Creator do Beacons; 0% no Linktree Pro, fora taxas de processamento.",
   },
   {
     criterion: "Medição de cliques por link e LGPD",
     linkmural:
       "Métricas por link, origem/UTM, país e tipo de aparelho sem cookies invasivos, IP ou user-agent completo (LGPD).",
     traditional:
-      "Métricas detalhadas restritas a planos pagos e baseadas em rastreadores de terceiros.",
+      "Varia: o Bio Sites inclui análises no grátis; no Linktree, o histórico completo fica no Premium.",
   },
 ] as const;
+
+const OVERVIEW_SOURCES = {
+  on: "14 de dezembro de 2026",
+  sources: [
+    { label: "preços do Linktree", url: "https://linktr.ee/s/pricing" },
+    { label: "preços do Beacons", url: "https://beacons.ai/i/pricing" },
+    { label: "página do Bio Sites", url: "https://biosites.com/" },
+  ],
+} as const;
 
 const TRUST_SIGNALS = [
   {
@@ -156,12 +166,12 @@ const COMPARAR_FAQS = [
 export const metadata: Metadata = {
   title: "Comparar ferramentas de link na bio (alternativas ao Linktree)",
   description:
-    "Compare o linkmural com Linktree, Bento.me, Beacons.ai, Bio.site e Canva em preço em reais (BRL), Bento Grid, WhatsApp, Pix, métricas por link e domínio próprio.",
+    "Compare o linkmural com Linktree, Beacons.ai, Bio.site e Canva em preço, visual, WhatsApp e domínio próprio. E veja uma alternativa ao Bento.me.",
   alternates: { canonical: `${siteUrl()}/comparar` },
   openGraph: {
     title: "Comparar ferramentas de link na bio · linkmural",
     description:
-      "Compare o linkmural com Linktree, Bento.me, Beacons.ai, Bio.site e Canva em preço em reais (BRL), Bento Grid, velocidade mobile e domínio próprio.",
+      "Compare o linkmural com Linktree, Beacons.ai, Bio.site e Canva em preço, visual, velocidade no celular e domínio próprio.",
     url: `${siteUrl()}/comparar`,
     siteName: "linkmural",
     type: "website",
@@ -195,7 +205,7 @@ export default function CompararIndexPage() {
         tone="accent-soft"
         crumbs={[{ href: "/", label: "Início" }, { label: "Comparar" }]}
         title="Compare o linkmural com outras ferramentas de link na bio"
-        lead="Uma página com a cara do seu negócio, cobrada em reais, com WhatsApp, Pix e cliques por link, em vez de uma lista simples cobrada em dólar."
+        lead="Uma página com a cara do seu negócio, cobrada em reais, com WhatsApp, Pix e cliques por link, em vez de uma lista simples de botões."
         fofo={{
           pose: "dica",
           alt: "Fofo, o mascote do Linkmural, dando uma dica",
@@ -261,25 +271,24 @@ export default function CompararIndexPage() {
 
       <Section tone="surface" divider>
         <div className="flex max-w-2xl flex-col gap-5">
-          <h2 className={H2}>Lista tradicional na bio vs. vitrine linkmural</h2>
+          <h2 className={H2}>
+            O que muda entre o linkmural e outras ferramentas
+          </h2>
           <p className="text-body-lg text-ink-muted">
             Critérios que pesam no custo, na conversão e na experiência no
             celular no Brasil.
           </p>
         </div>
         <DataTable
-          caption="Lista tradicional na bio comparada à vitrine linkmural"
-          head={[
-            "Critério",
-            "linkmural",
-            "Ferramentas tradicionais (Linktree e similares)",
-          ]}
+          caption="linkmural comparado a outras ferramentas de link na bio"
+          head={["Critério", "linkmural", "Outras ferramentas"]}
           rows={OVERVIEW_TABLE.map((row) => [
             row.criterion,
             row.linkmural,
             row.traditional,
           ])}
         />
+        <SourceNote {...OVERVIEW_SOURCES} />
       </Section>
 
       <Section divider>
@@ -298,7 +307,7 @@ export default function CompararIndexPage() {
               className="group flex flex-col justify-between gap-6 rounded-[28px] border border-line bg-surface p-7 transition-[border-color] duration-(--duration-base) ease-out hover:border-ink sm:p-8"
             >
               <div className="flex flex-col gap-2">
-                <h3 className={H3}>linkmural vs {item.competitor}</h3>
+                <h3 className={H3}>{comparisonLabel(item, item.competitor)}</h3>
                 <p className="text-body text-ink-muted">{item.subtitle}</p>
               </div>
               <span className="inline-flex items-center gap-1.5 text-body font-semibold text-accent-text">

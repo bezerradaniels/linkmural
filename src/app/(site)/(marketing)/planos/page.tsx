@@ -20,7 +20,7 @@ import {
   Section,
 } from "@/components/site/blocks";
 import { Icon, buttonClasses, cx } from "@/components/ui";
-import { COMPARISONS } from "@/lib/comparisons";
+import { COMPARISONS, comparisonLabel } from "@/lib/comparisons";
 import { NICHES } from "@/lib/niches";
 import { PLAN_COPY } from "@/lib/plan-copy";
 import { PLANS, SALE_PLANS, formatBrl } from "@/lib/plans";
@@ -233,7 +233,7 @@ export default function PlanosPage() {
               items={[
                 ...COMPARISONS.map((c) => ({
                   href: `/comparar/${c.slug}`,
-                  label: `linkmural vs ${c.shortName}`,
+                  label: comparisonLabel(c),
                 })),
                 { href: "/comparar", label: "Ver o comparativo completo" },
               ]}

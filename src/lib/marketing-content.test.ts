@@ -18,6 +18,12 @@ describe("comparisons dataset", () => {
       expect(item.aeoAnswer.length).toBeGreaterThan(80);
       expect(item.table.length).toBeGreaterThanOrEqual(5);
       expect(item.faqs.length).toBeGreaterThanOrEqual(3);
+      // Every row compares both sides, unless the service was shut down.
+      expect(item.table.every((r) => Boolean(r.competitor))).toBe(
+        !item.discontinued,
+      );
+      for (const source of item.checked?.sources ?? [])
+        expect(source.url).toMatch(/^https:\/\//);
       for (const nicheSlug of item.relatedNiches) {
         expect(getNicheBySlug(nicheSlug)).toBeDefined();
       }

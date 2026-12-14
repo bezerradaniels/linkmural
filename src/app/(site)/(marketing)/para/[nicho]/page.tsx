@@ -15,7 +15,7 @@ import {
   Section,
 } from "@/components/site/blocks";
 import { buttonClasses } from "@/components/ui";
-import { getComparisonBySlug } from "@/lib/comparisons";
+import { comparisonLabel, getComparisonBySlug } from "@/lib/comparisons";
 import { getNicheBySlug, NICHE_SLUGS } from "@/lib/niches";
 import { siteUrl } from "@/lib/redirect";
 import {
@@ -167,7 +167,7 @@ export default async function NicheDetailPage({ params }: Props) {
               columns={1}
               items={comparisons.map((comp) => ({
                 href: `/comparar/${comp.slug}`,
-                label: `linkmural vs ${comp.shortName}`,
+                label: comparisonLabel(comp),
               }))}
             />
           </div>
