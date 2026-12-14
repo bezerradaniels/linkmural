@@ -232,7 +232,7 @@ export default function CompararIndexPage() {
         <figure className="overflow-hidden rounded-[28px] border border-line bg-surface">
           <Image
             src="/images/comparativo-lista-simples-vs-vitrine-linkmural.png"
-            alt="Infográfico comparando uma lista simples de links na bio com a vitrine em Bento Grid do Linkmural, destacando centralização de links em uma URL, WhatsApp, loja, chave Pix, serviços e métricas de cliques com início grátis em reais."
+            alt="Infográfico comparando uma lista simples de links na bio com a vitrine em Bento Grid do Linkmural, destacando links, loja e WhatsApp num só lugar, chave Pix, serviços e cliques por link, com início em R$ 0."
             width={1200}
             height={628}
             sizes="(min-width: 1280px) 1216px, 100vw"
@@ -241,9 +241,9 @@ export default function CompararIndexPage() {
           <figcaption className="border-t border-line px-6 py-5 text-small text-ink-muted">
             Comparação entre uma lista simples na bio e a vitrine do linkmural:
             em vez de botões empilhados sem hierarquia, você centraliza site,
-            loja e WhatsApp em uma única URL, facilita contatos e vendas com
-            chave Pix e serviços, e acompanha cliques por link com início grátis
-            em reais.
+            loja e WhatsApp num só lugar, facilita contatos e vendas com chave
+            Pix e serviços, e acompanha cliques por link com início grátis em
+            reais.
           </figcaption>
         </figure>
       </Section>
