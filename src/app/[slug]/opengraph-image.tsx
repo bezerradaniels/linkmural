@@ -106,7 +106,7 @@ export default async function OpengraphImage({
               width: 22,
               height: 22,
               borderRadius: 11,
-              background: "#CDF54A",
+              background: "#38BDF8",
             }}
           />
           linkmural

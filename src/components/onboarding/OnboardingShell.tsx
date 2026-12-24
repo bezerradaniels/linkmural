@@ -68,7 +68,7 @@ export function OnboardingShell({
 
       <main className="mx-auto flex w-full max-w-[520px] flex-1 flex-col gap-6 px-4 pt-6 pb-32 sm:px-6">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-display text-display-md tracking-[-0.03em]">
+          <h1 className="font-display text-display-md font-semibold tracking-[-0.03em]">
             {title}
           </h1>
           {subtitle && <p className="text-body text-ink-muted">{subtitle}</p>}

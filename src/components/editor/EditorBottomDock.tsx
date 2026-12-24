@@ -60,14 +60,14 @@ export function EditorBottomDock({
     <nav
       aria-label="Personalização global do mural"
       onPointerDown={(e) => e.stopPropagation()}
-      className={`fixed inset-x-0 bottom-0 z-30 mx-auto w-full px-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-all duration-300 sm:max-w-[500px] sm:px-4 ${
+      className={`fixed inset-x-0 bottom-0 z-30 mx-auto w-full px-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-transform duration-300 sm:max-w-[500px] sm:px-4 ${
         isZoomOut ? "scale-[1.02]" : ""
       }`}
     >
       <div
-        className={`grid grid-cols-4 items-center gap-1 rounded-[26px] border px-2 py-1.5 backdrop-blur-xl transition-all ${
+        className={`grid grid-cols-4 items-center gap-1 rounded-[26px] border px-2 py-1.5 backdrop-blur-md transition-colors ${
           isZoomOut
-            ? "border-[#CDF54A]/45 bg-[#0E0E0E]/96 shadow-[0_20px_50px_rgba(0,0,0,0.65)]"
+            ? "border-accent/45 bg-[#17171A]/96 shadow-[0_20px_50px_rgba(0,0,0,0.65)]"
             : "border-white/12 bg-[#141416]/94 shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
         }`}
       >
@@ -79,16 +79,16 @@ export function EditorBottomDock({
               type="button"
               aria-pressed={active}
               onClick={() => onSelectPanel(active ? null : item.key)}
-              className={`flex min-h-[54px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[18px] border-0 px-1.5 py-1.5 transition-all ${
+              className={`flex min-h-[54px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[18px] border-0 px-1.5 py-1.5 transition-colors ${
                 active
-                  ? "bg-[#CDF54A] font-semibold text-[#0E0E0E] shadow-sm"
+                  ? "bg-accent font-semibold text-on-accent shadow-sm"
                   : "bg-transparent text-white/85 hover:bg-white/10 hover:text-white"
               }`}
             >
               <span
-                className={`inline-grid place-items-center transition-all ${
+                className={`inline-grid place-items-center transition-colors ${
                   item.accentHighlight && !active
-                    ? "h-6 w-10 rounded-full bg-[#CDF54A] text-[#0E0E0E] shadow-[0_0_12px_rgba(205,245,74,0.35)]"
+                    ? "h-6 w-10 rounded-full bg-accent text-on-accent shadow-[0_0_12px_color-mix(in_srgb,var(--accent)_35%,transparent)]"
                     : "size-6"
                 }`}
               >
@@ -109,7 +109,7 @@ export function EditorBottomDock({
               <span
                 className={`max-w-full truncate text-[11px] leading-tight ${
                   item.accentHighlight && !active
-                    ? "font-semibold text-[#CDF54A]"
+                    ? "font-semibold text-accent"
                     : ""
                 }`}
               >

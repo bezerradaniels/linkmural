@@ -86,31 +86,7 @@ export function UserHeroCard({
 
   return (
     <>
-      <section className="animate-rise relative overflow-hidden rounded-[26px] bg-ink text-paper shadow-md">
-        {/* Top Electric Lime Strip (inspired by reference card header) */}
-        <div className="flex items-center justify-between gap-3 bg-accent px-5 py-3 text-on-accent">
-          <div className="flex min-w-0 items-center gap-2">
-            <span
-              className={`size-2 shrink-0 rounded-full ${
-                published ? "bg-ink" : "bg-warning"
-              }`}
-            />
-            <span className="truncate font-display text-small font-semibold tracking-[-0.01em]">
-              linkmural.com/{slug}
-            </span>
-          </div>
-
-          <Link
-            href={`/${slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-ink/10 px-2.5 py-1 text-[11px] font-semibold text-on-accent transition-colors hover:bg-ink/20"
-          >
-            <span>{published ? "No ar" : "Rascunho"}</span>
-            <Icon name="external" size={12} />
-          </Link>
-        </div>
-
+      <section className="animate-rise relative overflow-hidden rounded-[16px] bg-ink text-paper shadow-md">
         {/* Main Dark Card Body with subtle concentric ring decoration */}
         <div className="relative flex flex-col gap-5 px-5 pt-5 pb-5 sm:px-6">
           {/* Decorative concentric rings (matching reference) */}
@@ -173,10 +149,10 @@ export function UserHeroCard({
           </div>
 
           {/* Translucent Action Dock with primary "Editar" entry point */}
-          <div className="relative grid grid-cols-4 gap-1.5 rounded-2xl bg-white/[0.07] p-2 sm:flex sm:items-center sm:justify-between sm:gap-2">
+          <div className="relative grid grid-cols-4 gap-1.5 rounded-[12px] bg-white/[0.07] p-2 sm:flex sm:items-center sm:justify-between sm:gap-2">
             <Link
               href={`/editor/${pageId}`}
-              className="group flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl bg-accent/12 px-2 py-2 no-underline transition-all hover:bg-accent/20 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
+              className="group flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-[10px] bg-accent/12 px-2 py-2 no-underline transition-all hover:bg-accent/20 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
             >
               <span className="inline-grid size-9 place-items-center rounded-full bg-accent text-on-accent shadow-sm transition-transform group-hover:scale-105">
                 <Icon name="edit" size={16} />
@@ -189,7 +165,7 @@ export function UserHeroCard({
             <button
               type="button"
               onClick={handleCopy}
-              className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
+              className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
             >
               <span className="inline-grid size-9 place-items-center rounded-full bg-white/14 text-paper shadow-sm transition-transform group-hover:scale-105">
                 <Icon name="copy" size={16} />
@@ -202,7 +178,7 @@ export function UserHeroCard({
             <button
               type="button"
               onClick={() => setQrOpen(true)}
-              className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
+              className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
             >
               <span className="inline-grid size-9 place-items-center rounded-full bg-white/12 text-paper transition-transform group-hover:scale-105">
                 <Icon name="qr" size={16} />
@@ -217,7 +193,7 @@ export function UserHeroCard({
                 type="button"
                 disabled={publishing}
                 onClick={handlePublish}
-                className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] disabled:opacity-50 sm:flex-1 sm:flex-row sm:gap-2.5"
+                className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] disabled:opacity-50 sm:flex-1 sm:flex-row sm:gap-2.5"
               >
                 <span className="inline-grid size-9 place-items-center rounded-full bg-accent/20 text-accent transition-transform group-hover:scale-105">
                   <Icon name="check" size={16} />
@@ -230,7 +206,7 @@ export function UserHeroCard({
               <button
                 type="button"
                 onClick={() => setUtmOpen(true)}
-                className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
+                className="group flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] px-2 py-2 transition-all hover:bg-white/10 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
               >
                 <span className="inline-grid size-9 place-items-center rounded-full bg-white/12 text-paper transition-transform group-hover:scale-105">
                   <Icon name="link" size={16} />

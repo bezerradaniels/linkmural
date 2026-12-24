@@ -72,7 +72,7 @@ export function FloatingWidgetPopover({
       <div
         role="toolbar"
         aria-label={`Opções de ${activeItem.title}`}
-        className="animate-pop-in overflow-hidden rounded-[22px] border border-white/12 bg-[#1A1A1D]/95 text-white shadow-[0_20px_48px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+        className="animate-pop-in overflow-hidden rounded-[22px] border border-white/12 bg-[#1A1A1D]/95 text-white shadow-[0_20px_48px_rgba(0,0,0,0.5)] backdrop-blur-md"
       >
         {/* Header Row: Title + Stack Badge + Featured Toggle */}
         <div className="flex min-h-12 items-center justify-between gap-2 px-4 py-2">
@@ -81,7 +81,7 @@ export function FloatingWidgetPopover({
               {activeItem.title}
             </span>
             {isStack && (
-              <span className="shrink-0 rounded-full bg-[#CDF54A]/20 px-2 py-0.5 text-[11px] font-bold text-[#CDF54A]">
+              <span className="shrink-0 rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold text-accent">
                 Pilha ({node.items.length})
               </span>
             )}
@@ -89,13 +89,14 @@ export function FloatingWidgetPopover({
 
           <button
             type="button"
+            aria-pressed={Boolean(node.featured)}
             onClick={onToggleFeatured}
             aria-label={
               node.featured ? "Remover destaque do bloco" : "Destacar este bloco"
             }
             title={node.featured ? "Bloco em destaque" : "Destacar bloco"}
             className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent transition-colors hover:bg-white/10 ${
-              node.featured ? "text-[#CDF54A]" : "text-white/70"
+              node.featured ? "text-accent" : "text-white/70"
             }`}
           >
             <svg

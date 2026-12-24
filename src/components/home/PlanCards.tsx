@@ -124,7 +124,7 @@ export function PlanCards({
               </ul>
 
               <Link
-                href="/cadastro"
+                href={`/cadastro?plano=${encodeURIComponent(plan.id)}&periodo=${interval}`}
                 className={buttonClasses({
                   variant: plan.highlight ? "primary" : "outline",
                   size: "lg",

@@ -42,14 +42,14 @@ export async function notifyAdminNewUser(params: {
   const adminUrl = `${siteUrl()}/admin/empresas`;
 
   const html = `
-    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;background:#F4F4EF;padding:24px 16px;color:#0E0E0E;">
+    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;background:#F4F4EF;padding:24px 16px;color:#17171A;">
       <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:16px;padding:24px;border:1px solid #E2E2DC;">
         <p style="margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B6B66;">linkmural · admin</p>
         <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;">Novo usuário cadastrado</h1>
         <p style="margin:0 0 8px;font-size:14px;"><strong>E-mail:</strong> ${escapeHtml(emailText)}</p>
         <p style="margin:0 0 8px;font-size:14px;"><strong>Provedor:</strong> ${escapeHtml(providerText)}</p>
         <p style="margin:0 0 16px;font-size:12px;color:#6B6B66;"><strong>ID:</strong> ${escapeHtml(params.userId)}</p>
-        <a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#CDF54A;color:#0E0E0E;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;text-decoration:none;">
+        <a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#0277B6;color:#FFFFFF;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;text-decoration:none;">
           Ver empresas no admin
         </a>
       </div>
@@ -104,7 +104,7 @@ export async function notifyAdminNewSubscriber(params: {
   const adminUrl = `${siteUrl()}/admin`;
 
   const html = `
-    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;background:#F4F4EF;padding:24px 16px;color:#0E0E0E;">
+    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;background:#F4F4EF;padding:24px 16px;color:#17171A;">
       <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:16px;padding:24px;border:1px solid #E2E2DC;">
         <p style="margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B6B66;">linkmural · admin</p>
         <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;">Novo pagante no Linkmural!</h1>
@@ -113,7 +113,7 @@ export async function notifyAdminNewSubscriber(params: {
         <p style="margin:0 0 8px;font-size:14px;"><strong>E-mail:</strong> ${escapeHtml(emailText)}</p>
         <p style="margin:0 0 4px;font-size:12px;color:#6B6B66;"><strong>Usuário:</strong> ${escapeHtml(params.userId)}</p>
         <p style="margin:0 0 16px;font-size:12px;color:#6B6B66;"><strong>Assinatura:</strong> ${escapeHtml(params.subscriptionId)}</p>
-        <a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#CDF54A;color:#0E0E0E;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;text-decoration:none;">
+        <a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#0277B6;color:#FFFFFF;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;text-decoration:none;">
           Abrir painel admin
         </a>
       </div>

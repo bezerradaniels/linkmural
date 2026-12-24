@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Figtree } from "next/font/google";
+import { TikTok_Sans } from "next/font/google";
 import { TikTokConversionLp } from "@/components/landing/TikTokConversionLp";
 import { resolveHeroVariant } from "@/lib/hero-variants";
 import { siteUrl } from "@/lib/redirect";
 
-const figtree = Figtree({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+const tiktokSans = TikTok_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -48,7 +48,7 @@ export default async function ComecarLpPage({
   }
 
   return (
-    <div className={`${figtree.className} font-medium`}>
+    <div className={`${tiktokSans.className} font-medium`}>
       <TikTokConversionLp
         variantKey={key}
         variant={content}

@@ -34,12 +34,14 @@ export function EmailSentCard({
   description,
   onChangeEmail,
   bordered = false,
+  hideHeader = false,
 }: {
   email: string;
   next: string;
   description: string;
   onChangeEmail: () => void;
   bordered?: boolean;
+  hideHeader?: boolean;
 }) {
   const [otpState, otpAction] = useActionState(verifyEmailOtp, initialOtpState);
   const [token, setToken] = useState("");
@@ -105,15 +107,17 @@ export function EmailSentCard({
         <Icon name="mail" size={26} />
       </span>
 
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-title font-semibold tracking-[-0.02em]">
-          Confira seu e-mail
-        </h2>
-        <p className="text-body text-ink-muted">
-          Enviamos um link e um código para{" "}
-          <strong className="text-ink">{email}</strong>. {description}
-        </p>
-      </div>
+      {!hideHeader && (
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-title font-semibold tracking-[-0.02em]">
+            Confira seu e-mail
+          </h2>
+          <p className="text-body text-ink-muted">
+            Enviamos um link e um código para{" "}
+            <strong className="text-ink">{email}</strong>. {description}
+          </p>
+        </div>
+      )}
 
       <form
         action={(fd) => {

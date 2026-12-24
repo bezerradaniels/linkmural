@@ -34,7 +34,7 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       className={cx(
-        "inline-flex w-fit gap-0.5 rounded-pill bg-hover p-[3px]",
+        "inline-flex max-w-full flex-wrap gap-0.5 rounded-pill bg-hover p-[3px]",
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function Segmented<T extends string>({
               onChange?.(option.value);
             }}
             className={cx(
-              "h-[34px] cursor-pointer rounded-pill px-4 text-small font-medium text-ink-muted",
+              "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-pill px-3 text-small font-medium text-ink-muted sm:min-h-9 sm:px-3.5",
               "transition-[background-color,color] duration-(--duration-base) ease-out hover:text-ink",
               "aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-sm",
             )}

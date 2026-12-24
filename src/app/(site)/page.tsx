@@ -11,7 +11,11 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Alert, Icon } from "@/components/ui";
 import type { IconName } from "@/components/ui/icons";
-import { NICHES } from "@/lib/niches";
+import {
+  NICHES,
+  VERTICAL_LABELS,
+  type NicheVertical,
+} from "@/lib/niches";
 import { PLAN_COPY } from "@/lib/plan-copy";
 import { PLANS, formatBrl, monthlyEquivalent } from "@/lib/plans";
 import { siteUrl } from "@/lib/redirect";
@@ -136,9 +140,20 @@ const WEEK = [
 ];
 
 const TOP_LINKS: { icon: IconName; label: string; value: number }[] = [
-  { icon: "calendar", label: "Agendar consulta", value: 412 },
-  { icon: "chat", label: "WhatsApp", value: 268 },
+  { icon: "chat", label: "Pedir pelo WhatsApp", value: 412 },
+  { icon: "link", label: "Cardápio da semana", value: 268 },
   { icon: "pin", label: "Como chegar", value: 131 },
+];
+
+const FEATURE_GROUPS = [
+  { title: "Atendimento e pagamento", items: FEATURES.slice(0, 4) },
+  { title: "Página e gestão", items: FEATURES.slice(4) },
+];
+
+const NICHE_VERTICALS: NicheVertical[] = [
+  "profissionais",
+  "negocios-locais",
+  "criadores-b2b",
 ];
 
 const FAQS = [
@@ -298,26 +313,35 @@ export default async function Home({
               </div>
             </div>
 
-            <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
-              {FEATURES.map((f) => (
-                <li
-                  key={f.title}
-                  className="flex gap-4 border-t border-line py-7"
-                >
-                  <span
-                    className={`grid size-12 shrink-0 place-items-center rounded-[14px] text-ink ${f.tint}`}
-                  >
-                    <Icon name={f.icon} size={22} />
-                  </span>
-                  <div className="flex flex-col gap-1.5">
-                    <h3 className="text-body-lg font-semibold text-ink">
-                      {f.title}
-                    </h3>
-                    <p className="text-body-lg text-ink-muted">{f.text}</p>
-                  </div>
-                </li>
+            <div className="flex flex-col gap-12">
+              {FEATURE_GROUPS.map((group) => (
+                <div key={group.title} className="flex flex-col gap-4">
+                  <h3 className="text-small font-semibold text-ink-muted">
+                    {group.title}
+                  </h3>
+                  <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+                    {group.items.map((f) => (
+                      <li
+                        key={f.title}
+                        className="flex gap-4 border-t border-line py-7"
+                      >
+                        <span
+                          className={`grid size-12 shrink-0 place-items-center rounded-[14px] text-ink ${f.tint}`}
+                        >
+                          <Icon name={f.icon} size={22} />
+                        </span>
+                        <div className="flex flex-col gap-1.5">
+                          <h4 className="text-body-lg font-semibold text-ink">
+                            {f.title}
+                          </h4>
+                          <p className="text-body-lg text-ink-muted">{f.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 
@@ -420,23 +444,32 @@ export default async function Home({
               </Link>
             </div>
 
-            <ul className="grid grid-cols-1 gap-x-8 border-t border-ink/10 sm:grid-cols-2 lg:grid-cols-4">
-              {NICHES.map((n) => (
-                <li key={n.slug} className="border-b border-ink/10">
-                  <Link
-                    href={`/para/${n.slug}`}
-                    className="group flex min-h-14 items-center justify-between gap-3 text-body-lg font-medium text-ink"
-                  >
-                    {n.name}
-                    <Icon
-                      name="arrow"
-                      size={18}
-                      className="shrink-0 text-ink-muted transition-transform duration-(--duration-base) ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
-                    />
-                  </Link>
-                </li>
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
+              {NICHE_VERTICALS.map((vertical) => (
+                <div key={vertical} className="flex flex-col gap-3">
+                  <h3 className="text-small font-semibold text-ink-muted">
+                    {VERTICAL_LABELS[vertical]}
+                  </h3>
+                  <ul className="flex flex-col border-t border-ink/10">
+                    {NICHES.filter((n) => n.vertical === vertical).map((n) => (
+                      <li key={n.slug} className="border-b border-ink/10">
+                        <Link
+                          href={`/para/${n.slug}`}
+                          className="group flex min-h-14 items-center justify-between gap-3 text-body-lg font-medium text-ink"
+                        >
+                          {n.name}
+                          <Icon
+                            name="arrow"
+                            size={18}
+                            className="shrink-0 text-ink-muted transition-transform duration-(--duration-base) ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 

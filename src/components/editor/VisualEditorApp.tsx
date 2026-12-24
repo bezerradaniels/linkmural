@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
@@ -179,10 +180,45 @@ export default function VisualEditorApp({
   );
   const dragOriginSnapshotRef = useRef<Snapshot | null>(null);
   const resizeStartGeoRef = useRef<BlockGeometry | null>(null);
+  const gridRectRef = useRef<DOMRect | null>(null);
+  const siblingRectsRef = useRef<{ id: string; rect: DOMRect }[]>([]);
   const lastPointerClientRef = useRef<{ x: number; y: number } | null>(null);
   const undoToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isInitialMountRef = useRef(true);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const presentRef = useRef(present);
+  const resizePreviewRef = useRef(resizePreview);
+
+  useEffect(() => {
+    presentRef.current = present;
+  }, [present]);
+
+  useEffect(() => {
+    resizePreviewRef.current = resizePreview;
+  }, [resizePreview]);
+
+  const measureSiblingRects = useCallback((excludeId: string) => {
+    const rects: { id: string; rect: DOMRect }[] = [];
+    for (const [otherId, el] of cardElsRef.current.entries()) {
+      if (otherId === excludeId) continue;
+      rects.push({ id: otherId, rect: el.getBoundingClientRect() });
+    }
+    siblingRectsRef.current = rects;
+  }, []);
+
+  // Auto-fallback viewport to "mobile" on narrow screens (< 768px)
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 767px)");
+    const syncViewport = () => {
+      if (mql.matches) {
+        setViewport("mobile");
+      }
+    };
+    syncViewport();
+    mql.addEventListener("change", syncViewport);
+    return () => mql.removeEventListener("change", syncViewport);
+  }, []);
 
   const registerCardElement = useCallback(
     (nodeId: string, el: HTMLDivElement | null) => {
@@ -255,46 +291,56 @@ export default function VisualEditorApp({
 
   // 800ms Debounced Auto-Save
   const triggerSaveNow = useCallback(
-    async (snap: Snapshot) => {
+    async (snap: Snapshot): Promise<boolean> => {
       setSaveState("saving");
       setSaveError(null);
-      const res = await saveMuralDocumentAction({
-        muralId: initialDoc.id,
-        header: {
-          businessName: snap.header.businessName.trim() || initialDoc.slug,
-          bio: snap.header.bio,
-          avatarPath: snap.header.avatarPath,
-          coverPath: snap.header.coverPath,
-        },
-        settings: snap.settings,
-        nodes: snap.nodes,
-      });
-
-      if (!res.ok) {
-        setSaveState("error");
-        setSaveError(res.error);
-        return;
-      }
-
-      setSaveState("saved");
-      const mapKeys = Object.keys(res.createdIdMap);
-      if (mapKeys.length > 0) {
-        const replaceIds = (s: Snapshot): Snapshot => ({
-          ...s,
-          nodes: s.nodes.map((n) =>
-            res.createdIdMap[n.id] ? { ...n, id: res.createdIdMap[n.id] } : n,
-          ),
+      try {
+        const res = await saveMuralDocumentAction({
+          muralId: initialDoc.id,
+          header: {
+            businessName: snap.header.businessName.trim() || initialDoc.slug,
+            bio: snap.header.bio,
+            avatarPath: snap.header.avatarPath,
+            coverPath: snap.header.coverPath,
+          },
+          settings: snap.settings,
+          nodes: snap.nodes,
         });
-        setPresent((cur) => replaceIds(cur));
-        setPast((p) => p.map(replaceIds));
-        setFsmSync((cur) =>
-          cur.activeNodeId && res.createdIdMap[cur.activeNodeId]
-            ? { ...cur, activeNodeId: res.createdIdMap[cur.activeNodeId] }
-            : cur,
-        );
+
+        if (!res.ok) {
+          setSaveState("error");
+          setSaveError(res.error);
+          return false;
+        }
+
+        setSaveState("saved");
+        const mapKeys = Object.keys(res.createdIdMap);
+        if (mapKeys.length > 0) {
+          const replaceIds = (s: Snapshot): Snapshot => ({
+            ...s,
+            nodes: s.nodes.map((n) =>
+              res.createdIdMap[n.id]
+                ? { ...n, id: res.createdIdMap[n.id] }
+                : n,
+            ),
+          });
+          setPresent((cur) => replaceIds(cur));
+          setPast((p) => p.map(replaceIds));
+          setFuture((f) => f.map(replaceIds));
+          setFsmSync((cur) =>
+            cur.activeNodeId && res.createdIdMap[cur.activeNodeId]
+              ? { ...cur, activeNodeId: res.createdIdMap[cur.activeNodeId] }
+              : cur,
+          );
+        }
+        return true;
+      } catch {
+        setSaveState("error");
+        setSaveError("Erro de conexão ao salvar. Tente novamente.");
+        return false;
       }
     },
-    [initialDoc.id, setFsmSync],
+    [initialDoc.id, initialDoc.slug, setFsmSync],
   );
 
   useEffect(() => {
@@ -343,14 +389,18 @@ export default function VisualEditorApp({
   }, [fsm.mode, fsm.activeNodeId]);
 
   useEffect(() => {
-    const raf = requestAnimationFrame(updatePopoverAnchor);
+    let raf = requestAnimationFrame(updatePopoverAnchor);
+    const onScrollOrResize = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(updatePopoverAnchor);
+    };
     const scroller = scrollContainerRef.current;
-    scroller?.addEventListener("scroll", updatePopoverAnchor, { passive: true });
-    window.addEventListener("resize", updatePopoverAnchor);
+    scroller?.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize);
     return () => {
       cancelAnimationFrame(raf);
-      scroller?.removeEventListener("scroll", updatePopoverAnchor);
-      window.removeEventListener("resize", updatePopoverAnchor);
+      scroller?.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
     };
   }, [updatePopoverAnchor, present, viewport]);
 
@@ -540,11 +590,12 @@ export default function VisualEditorApp({
       }, GESTURE_TIMINGS.PRE_LOCK_FEEDBACK_MS);
 
       holdTimerRef.current = setTimeout(() => {
-        setFsmSync((s) => {
-          const next = transitionGestureFsm(s, {
-            type: "LONG_PRESS_TIMER",
-            pointerId,
-          });
+        const next = transitionGestureFsm(fsmRef.current, {
+          type: "LONG_PRESS_TIMER",
+          pointerId,
+        });
+        if (next !== fsmRef.current) {
+          setFsmSync(next);
           if (next.mode === "SELECTED" && next.dragReady) {
             vibrate(18);
             try {
@@ -553,8 +604,7 @@ export default function VisualEditorApp({
               // Ignore if pointer already released
             }
           }
-          return next;
-        });
+        }
       }, GESTURE_TIMINGS.LONG_PRESS_MS);
     },
     [clearBgHoldTimer, clearHoldTimers, setFsmSync],
@@ -585,6 +635,7 @@ export default function VisualEditorApp({
 
       const startGeo = node.layout[viewport];
       resizeStartGeoRef.current = startGeo;
+      gridRectRef.current = gridRef.current?.getBoundingClientRect() ?? null;
       setResizePreview({
         colSpan: startGeo.colSpan,
         rowSpan: startGeo.rowSpan,
@@ -663,7 +714,8 @@ export default function VisualEditorApp({
         cur.activeNodeId &&
         dist > GESTURE_THRESHOLDS.DRAG_START_PX
       ) {
-        dragOriginSnapshotRef.current = present;
+        dragOriginSnapshotRef.current = presentRef.current;
+        measureSiblingRects(cur.activeNodeId);
         setFsmSync((s) =>
           transitionGestureFsm(s, {
             type: "POINTER_MOVE",
@@ -679,15 +731,13 @@ export default function VisualEditorApp({
       // 4. Active DRAGGING: update GPU offset + live closest-center reorder
       if (cur.mode === "DRAGGING" && cur.activeNodeId) {
         if (!dragOriginSnapshotRef.current) {
-          dragOriginSnapshotRef.current = present;
+          dragOriginSnapshotRef.current = presentRef.current;
         }
         setDragOffset({ x: e.clientX - cur.startX, y: e.clientY - cur.startY });
 
-        // Bounding-box center hit-testing against sibling cards (never triggers sibling selection!)
+        // Cached bounding-box hit-testing against sibling cards
         let swapTargetId: string | null = null;
-        for (const [otherId, el] of cardElsRef.current.entries()) {
-          if (otherId === cur.activeNodeId) continue;
-          const r = el.getBoundingClientRect();
+        for (const { id: otherId, rect: r } of siblingRectsRef.current) {
           if (
             e.clientX >= r.left &&
             e.clientX <= r.right &&
@@ -700,21 +750,25 @@ export default function VisualEditorApp({
         }
 
         if (swapTargetId) {
-          setPresent((snap) => {
-            const fromIdx = snap.nodes.findIndex(
-              (n) => n.id === cur.activeNodeId,
-            );
-            const toIdx = snap.nodes.findIndex((n) => n.id === swapTargetId);
-            if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return snap;
-            const reordered = [...snap.nodes];
-            const [moved] = reordered.splice(fromIdx, 1);
-            reordered.splice(toIdx, 0, moved);
+          const activeId = cur.activeNodeId;
+          const curNodes = presentRef.current.nodes;
+          const fromIdx = curNodes.findIndex((n) => n.id === activeId);
+          const toIdx = curNodes.findIndex((n) => n.id === swapTargetId);
+          if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+            setPresent((snap) => {
+              const fIdx = snap.nodes.findIndex((n) => n.id === activeId);
+              const tIdx = snap.nodes.findIndex((n) => n.id === swapTargetId);
+              if (fIdx < 0 || tIdx < 0 || fIdx === tIdx) return snap;
+              const reordered = [...snap.nodes];
+              const [moved] = reordered.splice(fIdx, 1);
+              reordered.splice(tIdx, 0, moved);
+              return { ...snap, nodes: reordered };
+            });
             vibrate(6);
-            // Reset drag start to current pointer so offset stays smooth after slot swap
             setFsmSync((s) => ({ ...s, startX: e.clientX, startY: e.clientY }));
             setDragOffset({ x: 0, y: 0 });
-            return { ...snap, nodes: reordered };
-          });
+            requestAnimationFrame(() => measureSiblingRects(activeId));
+          }
         }
         return;
       }
@@ -726,8 +780,7 @@ export default function VisualEditorApp({
         cur.resizeCorner &&
         resizeStartGeoRef.current
       ) {
-        const gridEl = gridRef.current;
-        const gridRect = gridEl?.getBoundingClientRect();
+        const gridRect = gridRectRef.current;
         const colW = gridRect ? gridRect.width / gridColumns : 140;
         const snapped = snapCornerResize({
           corner: cur.resizeCorner,
@@ -759,6 +812,8 @@ export default function VisualEditorApp({
       const cur = fsmRef.current;
       if (cur.activePointerId !== e.pointerId) return;
       clearHoldTimers();
+      siblingRectsRef.current = [];
+      gridRectRef.current = null;
 
       const now = Date.now();
 
@@ -781,9 +836,10 @@ export default function VisualEditorApp({
       }
 
       // Commit 4-corner resize span to history
-      if (cur.mode === "RESIZING" && cur.activeNodeId && resizePreview) {
+      const activeResizePreview = resizePreviewRef.current;
+      if (cur.mode === "RESIZING" && cur.activeNodeId && activeResizePreview) {
         const nodeId = cur.activeNodeId;
-        const targetSpan = resizePreview;
+        const targetSpan = activeResizePreview;
         setResizePreview(null);
         resizeStartGeoRef.current = null;
         commitChange((snap) => ({
@@ -828,6 +884,8 @@ export default function VisualEditorApp({
       clearHoldTimers();
       dragOriginSnapshotRef.current = null;
       resizeStartGeoRef.current = null;
+      siblingRectsRef.current = [];
+      gridRectRef.current = null;
       setDragOffset(null);
       setResizePreview(null);
       setFsmSync((s) =>
@@ -844,18 +902,19 @@ export default function VisualEditorApp({
     });
     window.addEventListener("pointerup", onWindowPointerUp);
     window.addEventListener("pointercancel", onWindowPointerCancel);
+    window.addEventListener("lostpointercapture", onWindowPointerCancel);
     return () => {
       window.removeEventListener("pointermove", onWindowPointerMove);
       window.removeEventListener("pointerup", onWindowPointerUp);
       window.removeEventListener("pointercancel", onWindowPointerCancel);
+      window.removeEventListener("lostpointercapture", onWindowPointerCancel);
     };
   }, [
     clearBgHoldTimer,
     clearHoldTimers,
     commitChange,
     gridColumns,
-    present,
-    resizePreview,
+    measureSiblingRects,
     setFsmSync,
     viewport,
   ]);
@@ -1118,16 +1177,128 @@ export default function VisualEditorApp({
     [commitChange],
   );
 
+  const handleCardKeyDown = useCallback(
+    (nodeId: string, e: ReactKeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setFsmSync((cur) =>
+          transitionGestureFsm(cur, { type: "SELECT_NODE", nodeId }),
+        );
+        return;
+      }
+
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        handleRemoveNode(nodeId);
+        return;
+      }
+
+      const isPrev = e.key === "ArrowLeft" || e.key === "ArrowUp";
+      const isNext = e.key === "ArrowRight" || e.key === "ArrowDown";
+      if (!isPrev && !isNext) return;
+
+      e.preventDefault();
+      const delta = isPrev ? -1 : 1;
+
+      if (e.altKey) {
+        commitChange((cur) => {
+          const idx = cur.nodes.findIndex((n) => n.id === nodeId);
+          const targetIdx = idx + delta;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= cur.nodes.length) {
+            return cur;
+          }
+          const nextNodes = [...cur.nodes];
+          const [moved] = nextNodes.splice(idx, 1);
+          nextNodes.splice(targetIdx, 0, moved);
+          return { ...cur, nodes: nextNodes };
+        });
+        return;
+      }
+
+      const nodes = presentRef.current.nodes;
+      const idx = nodes.findIndex((n) => n.id === nodeId);
+      const target = nodes[idx + delta];
+      if (!target) return;
+      setFsmSync((cur) =>
+        transitionGestureFsm(cur, { type: "SELECT_NODE", nodeId: target.id }),
+      );
+      cardElsRef.current.get(target.id)?.focus();
+    },
+    [commitChange, handleRemoveNode, setFsmSync],
+  );
+
+  const handleCornerKeyDown = useCallback(
+    (
+      nodeId: string,
+      corner: CornerDirection,
+      e: ReactKeyboardEvent,
+    ) => {
+      const node = presentRef.current.nodes.find((n) => n.id === nodeId);
+      if (!node) return;
+      const curGeo = node.layout[viewport];
+      const allowedCols: (1 | 2 | 4)[] =
+        gridColumns === 2 ? [1, 2] : [1, 2, 4];
+
+      let colIdx = allowedCols.indexOf(curGeo.colSpan);
+      if (colIdx < 0) colIdx = allowedCols.length - 1;
+      let nextCol = curGeo.colSpan;
+      let nextRow = curGeo.rowSpan;
+
+      const isLeft = corner === "nw" || corner === "sw";
+      const isTop = corner === "nw" || corner === "ne";
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        const step = isLeft ? -1 : 1;
+        nextCol =
+          allowedCols[
+            Math.max(0, Math.min(allowedCols.length - 1, colIdx + step))
+          ];
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        const step = isLeft ? 1 : -1;
+        nextCol =
+          allowedCols[
+            Math.max(0, Math.min(allowedCols.length - 1, colIdx + step))
+          ];
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        nextRow = isTop ? 1 : 2;
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        nextRow = isTop ? 2 : 1;
+      } else {
+        return;
+      }
+
+      if (nextCol !== curGeo.colSpan || nextRow !== curGeo.rowSpan) {
+        handleResizeSelected(nodeId, { colSpan: nextCol, rowSpan: nextRow });
+      }
+    },
+    [gridColumns, handleResizeSelected, viewport],
+  );
+
   const handlePublish = useCallback(async () => {
     setPublishing(true);
-    await triggerSaveNow(present);
-    const res = await publishMuralFromEditorAction(initialDoc.id);
-    setPublishing(false);
-    if (res.ok) {
-      setPublished(true);
-    } else {
+    try {
+      const saved = await triggerSaveNow(present);
+      if (!saved) return;
+      const res = await publishMuralFromEditorAction(initialDoc.id);
+      if (res.ok) {
+        setPublished(true);
+      } else {
+        setSaveState("error");
+        setSaveError(res.error);
+      }
+    } catch {
       setSaveState("error");
-      setSaveError(res.error);
+      setSaveError("Erro ao publicar o mural. Tente novamente.");
+    } finally {
+      setPublishing(false);
     }
   }, [initialDoc.id, present, triggerSaveNow]);
 
@@ -1210,11 +1381,11 @@ export default function VisualEditorApp({
 
   return (
     <div
-      className="relative flex h-dvh w-screen flex-col overflow-hidden bg-[#0E0E0E] text-white select-none"
+      className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#17171A] text-white select-none"
       style={{ WebkitTouchCallout: "none" }}
     >
       {/* Minimal Isolated Top Bar (Spec §1.4 & §9) */}
-      <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-white/12 bg-[#0E0E0E]/95 px-3 backdrop-blur-xl sm:px-5">
+      <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-white/12 bg-[#17171A]/95 px-3 backdrop-blur-md sm:px-5">
         {/* Left: Back to Panel + Auto-save Status + Undo/Redo */}
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <Link
@@ -1293,12 +1464,13 @@ export default function VisualEditorApp({
             className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white/70"
           >
             <span
+              aria-hidden="true"
               className={`size-1.5 rounded-full ${
                 saveState === "saving"
-                  ? "animate-pulse bg-[#CDF54A]"
+                  ? "animate-pulse bg-accent"
                   : saveState === "error"
-                    ? "bg-[#FF6B6B]"
-                    : "bg-[#4ADE80]"
+                    ? "bg-negative"
+                    : "bg-positive"
               }`}
             />
             <span>
@@ -1321,9 +1493,9 @@ export default function VisualEditorApp({
             type="button"
             onClick={() => setViewport("mobile")}
             aria-pressed={viewport === "mobile"}
-            className={`min-h-8 cursor-pointer rounded-full border-0 px-3 text-caption font-semibold transition-all ${
+            className={`min-h-11 cursor-pointer rounded-full border-0 px-3 text-caption font-semibold transition-colors ${
               viewport === "mobile"
-                ? "bg-[#CDF54A] text-[#0E0E0E]"
+                ? "bg-accent text-on-accent"
                 : "bg-transparent text-white/70 hover:text-white"
             }`}
           >
@@ -1333,9 +1505,9 @@ export default function VisualEditorApp({
             type="button"
             onClick={() => setViewport("desktop")}
             aria-pressed={viewport === "desktop"}
-            className={`min-h-8 cursor-pointer rounded-full border-0 px-3 text-caption font-semibold transition-all ${
+            className={`min-h-11 cursor-pointer rounded-full border-0 px-3 text-caption font-semibold transition-colors ${
               viewport === "desktop"
-                ? "bg-[#CDF54A] text-[#0E0E0E]"
+                ? "bg-accent text-on-accent"
                 : "bg-transparent text-white/70 hover:text-white"
             }`}
           >
@@ -1355,9 +1527,9 @@ export default function VisualEditorApp({
               )
             }
             aria-pressed={isZoomOut}
-            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-caption font-semibold transition-all ${
+            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-caption font-semibold transition-colors ${
               isZoomOut
-                ? "border-[#CDF54A] bg-[#CDF54A]/15 text-[#CDF54A]"
+                ? "border-accent bg-accent/15 text-accent"
                 : "border-white/14 bg-white/[0.05] text-white/85 hover:bg-white/10"
             }`}
           >
@@ -1381,7 +1553,7 @@ export default function VisualEditorApp({
               type="button"
               disabled={publishing}
               onClick={handlePublish}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-[#CDF54A] px-4 text-small font-bold text-[#0E0E0E] transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-accent px-4 text-small font-bold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {publishing ? "Publicando..." : "Publicar"}
             </button>
@@ -1390,7 +1562,7 @@ export default function VisualEditorApp({
               href={pageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#CDF54A] px-4 text-small font-bold text-[#0E0E0E] no-underline transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-small font-bold text-on-accent no-underline transition-opacity hover:opacity-90"
             >
               <span>Ver página</span>
               <svg
@@ -1415,13 +1587,13 @@ export default function VisualEditorApp({
       {saveError && (
         <div
           role="alert"
-          className="z-30 flex items-center justify-between gap-3 bg-[#C42B30] px-4 py-2 text-caption font-medium text-white"
+          className="z-30 flex items-center justify-between gap-3 bg-negative px-4 py-2 text-caption font-medium text-white"
         >
           <span>{saveError}</span>
           <button
             type="button"
             onClick={() => void triggerSaveNow(present)}
-            className="cursor-pointer rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[11px] font-bold text-white"
+            className="min-h-11 cursor-pointer rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[11px] font-bold text-white"
           >
             Tentar novamente
           </button>
@@ -1433,7 +1605,7 @@ export default function VisualEditorApp({
         ref={scrollContainerRef}
         style={{ touchAction: "pan-y" }}
         onDoubleClick={(e) => {
-          if (e.target === e.currentTarget) {
+          if ((e.target as HTMLElement).dataset.canvasBg) {
             setFsmSync((cur) =>
               transitionGestureFsm(cur, {
                 type:
@@ -1483,13 +1655,13 @@ export default function VisualEditorApp({
               transform: isZoomOut ? "scale(0.84)" : "scale(1)",
               transformOrigin: "top center",
             }}
-            className={`${font.className} relative w-full text-(--ink) antialiased transition-all duration-300 ease-out ${
+            className={`${font.className} relative w-full text-(--ink) antialiased transition-transform duration-300 ease-out ${
               viewport === "mobile"
                 ? "max-w-full md:max-w-[412px] md:rounded-[34px] md:border md:border-white/15 md:shadow-[0_24px_70px_rgba(0,0,0,0.55)]"
                 : "max-w-[780px] rounded-[30px] border border-white/15 shadow-[0_24px_70px_rgba(0,0,0,0.55)]"
             } ${
               isZoomOut
-                ? "mt-4 rounded-[32px] border border-white/25 shadow-[0_32px_80px_rgba(0,0,0,0.75)] ring-2 ring-[#CDF54A]/40"
+                ? "mt-4 rounded-[32px] border border-white/25 shadow-[0_32px_80px_rgba(0,0,0,0.75)] ring-2 ring-accent/40"
                 : "min-h-[calc(100dvh-56px)] md:min-h-[720px]"
             }`}
           >
@@ -1506,7 +1678,8 @@ export default function VisualEditorApp({
               {present.header.coverUrl && (
                 <img
                   src={present.header.coverUrl}
-                  alt={present.header.businessName}
+                  alt={`Capa de ${present.header.businessName || initialDoc.slug}`}
+                  decoding="async"
                   className="pointer-events-none absolute inset-0 size-full object-cover"
                 />
               )}
@@ -1520,7 +1693,7 @@ export default function VisualEditorApp({
                   coverInputRef.current?.click();
                 }}
                 aria-label="Alterar imagem de capa"
-                className="absolute top-3 right-3 z-10 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3 text-[11px] font-semibold text-white/90 backdrop-blur-md transition-all hover:bg-black/70 hover:text-white disabled:opacity-50"
+                className="absolute top-3 right-3 z-10 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-3 text-[11px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/90 disabled:opacity-50"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -1567,7 +1740,8 @@ export default function VisualEditorApp({
                     {present.header.avatarUrl ? (
                       <img
                         src={present.header.avatarUrl}
-                        alt={present.header.businessName}
+                        alt={`Logo de ${present.header.businessName || initialDoc.slug}`}
+                        decoding="async"
                         className="pointer-events-none size-full object-cover"
                       />
                     ) : (
@@ -1586,7 +1760,7 @@ export default function VisualEditorApp({
                     }}
                     aria-label="Alterar logo"
                     title="Alterar logo"
-                    className="absolute -right-2 -bottom-2 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-(--bg) bg-[#141416]/90 text-white shadow-md backdrop-blur-sm transition-colors hover:bg-[#0E0E0E] hover:text-[#CDF54A] disabled:opacity-50"
+                    className="absolute -right-2 -bottom-2 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-(--bg) bg-[#141416]/90 text-white shadow-md backdrop-blur-sm transition-colors hover:bg-[#17171A] hover:text-accent disabled:opacity-50"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -1610,6 +1784,7 @@ export default function VisualEditorApp({
                   ref={logoInputRef}
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  aria-label="Selecionar logo do mural"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -1621,6 +1796,7 @@ export default function VisualEditorApp({
                   ref={coverInputRef}
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  aria-label="Selecionar imagem de capa"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -1633,7 +1809,7 @@ export default function VisualEditorApp({
                 {editingIdentity ? (
                   <div
                     onPointerDown={(e) => e.stopPropagation()}
-                    className="mt-1 flex w-full max-w-sm flex-col gap-2 rounded-2xl border border-white/15 bg-[#141416]/95 p-3 text-left text-white shadow-xl backdrop-blur-xl"
+                    className="mt-1 flex w-full max-w-sm flex-col gap-2 rounded-2xl border border-white/15 bg-[#141416]/95 p-3 text-left text-white shadow-xl backdrop-blur-md"
                   >
                     <label className="flex flex-col gap-1 text-[11px] font-semibold text-white/70">
                       Nome no mural
@@ -1654,7 +1830,7 @@ export default function VisualEditorApp({
                         onKeyDown={(e) => {
                           if (e.key === "Enter") setEditingIdentity(false);
                         }}
-                        className="min-h-10 rounded-xl border border-white/15 bg-white/8 px-3 text-small font-semibold text-white focus:border-[#CDF54A] focus:outline-none"
+                        className="min-h-11 rounded-xl border border-white/15 bg-white/8 px-3 text-small font-semibold text-white focus:border-accent focus:outline-none"
                       />
                     </label>
 
@@ -1677,7 +1853,7 @@ export default function VisualEditorApp({
                           if (e.key === "Enter") setEditingIdentity(false);
                         }}
                         placeholder="Ex.: Atendimento e links oficiais"
-                        className="min-h-10 rounded-xl border border-white/15 bg-white/8 px-3 text-caption text-white placeholder:text-white/35 focus:border-[#CDF54A] focus:outline-none"
+                        className="min-h-11 rounded-xl border border-white/15 bg-white/8 px-3 text-caption text-white placeholder:text-white/35 focus:border-accent focus:outline-none"
                       />
                     </label>
 
@@ -1685,7 +1861,7 @@ export default function VisualEditorApp({
                       <button
                         type="button"
                         onClick={() => setEditingIdentity(false)}
-                        className="min-h-9 cursor-pointer rounded-full border-0 bg-[#CDF54A] px-4 text-caption font-bold text-[#0E0E0E]"
+                        className="min-h-11 cursor-pointer rounded-full border-0 bg-accent px-4 text-caption font-bold text-on-accent"
                       >
                         Concluir
                       </button>
@@ -1711,7 +1887,7 @@ export default function VisualEditorApp({
                           setEditingIdentity(true);
                         }}
                         aria-label="Editar nome e descrição"
-                        className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-(--line) bg-(--soft) px-2.5 py-1 text-[11px] font-semibold text-(--muted) transition-colors hover:text-(--ink)"
+                        className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-(--line) bg-(--soft) px-3 py-1 text-[11px] font-semibold text-(--muted) transition-colors hover:text-(--ink)"
                       >
                         <svg
                           viewBox="0 0 24 24"
@@ -1755,7 +1931,7 @@ export default function VisualEditorApp({
                   <button
                     type="button"
                     onClick={() => setActivePanel("widgets")}
-                    className="mt-1 min-h-11 cursor-pointer rounded-full border-0 bg-[#CDF54A] px-5 text-small font-bold text-[#0E0E0E]"
+                    className="mt-1 min-h-11 cursor-pointer rounded-full border-0 bg-accent px-5 text-small font-bold text-on-accent"
                   >
                     + Adicionar link
                   </button>
@@ -1797,9 +1973,11 @@ export default function VisualEditorApp({
                             ? resizePreview
                             : null
                         }
-                        stackPickMode={activePanel === "stack"}
+                        stackPickMode={false}
                         onCardPointerDown={handleCardPointerDown}
                         onCornerPointerDown={handleCornerPointerDown}
+                        onCardKeyDown={handleCardKeyDown}
+                        onCornerKeyDown={handleCornerKeyDown}
                         onCycleStackItem={handleCycleStackItem}
                         registerCardElement={registerCardElement}
                       />
@@ -1813,7 +1991,7 @@ export default function VisualEditorApp({
           {/* Overview Indicator Pill when in ZOOM_OUT (One UI Screenshot 2) */}
           {isZoomOut && (
             <div className="-mt-6 mb-4 flex items-center gap-2 rounded-full border border-white/15 bg-[#141416]/90 px-4 py-1.5 text-caption font-semibold text-white/85 backdrop-blur-md">
-              <span className="size-2 rounded-full bg-[#CDF54A]" />
+              <span className="size-2 rounded-full bg-accent" />
               <span>Modo Visão geral · Toque no mural para voltar</span>
             </div>
           )}
@@ -1837,13 +2015,13 @@ export default function VisualEditorApp({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-0 bottom-24 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-full border border-white/15 bg-[#1A1A1D]/96 px-4 py-2.5 text-small text-white shadow-2xl backdrop-blur-xl animate-pop-in"
+          className="fixed inset-x-0 bottom-24 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-full border border-white/15 bg-[#1A1A1D]/96 px-4 py-2.5 text-small text-white shadow-2xl backdrop-blur-md animate-pop-in"
         >
           <span className="truncate">{undoToast}</span>
           <button
             type="button"
             onClick={handleUndo}
-            className="shrink-0 cursor-pointer rounded-full border-0 bg-[#CDF54A] px-3 py-1 text-caption font-bold text-[#0E0E0E]"
+            className="min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-accent px-3 py-1 text-caption font-bold text-on-accent"
           >
             Desfazer
           </button>

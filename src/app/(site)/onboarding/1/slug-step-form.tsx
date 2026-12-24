@@ -171,7 +171,7 @@ export function SlugStepForm({ initialSlug = "" }: { initialSlug?: string }) {
           prefix="linkmural.com/"
           value={value}
           onChange={(e) => setValue(normalizeSlugInput(e.target.value))}
-          placeholder="seunome"
+          placeholder="escolha-seu-nome"
           autoCapitalize="none"
           autoCorrect="off"
           autoComplete="off"

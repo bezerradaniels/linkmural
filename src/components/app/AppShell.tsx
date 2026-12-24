@@ -87,7 +87,8 @@ export function AppShell({
     return <ToastProvider>{children}</ToastProvider>;
   }
 
-  const centerActive = isActivePath(pathname, "/app/pagina");
+  const centerActive =
+    isActivePath(pathname, "/editor") || isActivePath(pathname, editorHref);
 
   return (
     <div className="[--toast-offset:88px] lg:[--toast-offset:24px]">
@@ -234,14 +235,14 @@ export function AppShell({
 
               <Link
                 href="/app/previa"
-                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill border border-line bg-surface px-3.5 text-caption font-semibold text-ink shadow-sm"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-caption font-semibold text-accent-text underline underline-offset-4 hover:text-action-strong"
               >
                 <Icon name="external" size={14} />
                 <span>Prévia</span>
               </Link>
             </header>
 
-            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 sm:px-6 lg:px-8 lg:py-8">
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8">
               {suspended && (
                 <div className="mb-5">
                   <Alert tone="error" title="Conta suspensa">

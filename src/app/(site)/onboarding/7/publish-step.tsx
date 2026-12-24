@@ -4,7 +4,7 @@ import { useActionState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Icon } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
 import { publishPageAction, type StepActionState } from "../actions";
 
@@ -66,18 +66,54 @@ export function PublishStep({
         }
       />
 
-      <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
-        <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-caption text-ink-muted">
-          <span className="truncate font-medium text-ink">
-            linkmural.com/{slug}
-          </span>
-          <span>Prévia</span>
-        </div>
+      <div className="mx-auto flex w-full max-w-[330px] flex-col overflow-hidden rounded-[44px] border-[9px] border-ink bg-surface shadow-lg">
         <div
-          aria-label="Prévia da página pública"
-          className="pointer-events-none max-h-[420px] overflow-hidden select-none"
+          aria-hidden="true"
+          className="flex h-9 shrink-0 items-center justify-between bg-surface px-6 pt-1 text-[11px] font-semibold text-ink tabular-nums"
         >
-          {preview}
+          <span>9:41</span>
+          <span className="h-4.5 w-[72px] rounded-full bg-ink" />
+          <span className="text-[10px] tracking-tight text-ink-muted">
+            5G · 100%
+          </span>
+        </div>
+
+        {/* Instagram in-app browser bar */}
+        <div
+          aria-hidden="true"
+          className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3.5 py-2 text-ink"
+        >
+          <Icon name="close" size={16} className="shrink-0 text-ink" />
+          <div className="flex min-w-0 flex-1 flex-col items-center text-center leading-tight">
+            <span className="flex max-w-full items-center gap-1 truncate text-caption font-semibold text-ink">
+              <Icon name="lock" size={11} className="shrink-0 text-ink-muted" />
+              <span className="truncate">linkmural.com/{slug}</span>
+            </span>
+            <span className="text-[10px] text-ink-muted">
+              Navegador do Instagram
+            </span>
+          </div>
+          <span className="flex shrink-0 items-center gap-0.5 text-ink-muted">
+            <span className="size-1 rounded-full bg-current" />
+            <span className="size-1 rounded-full bg-current" />
+            <span className="size-1 rounded-full bg-current" />
+          </span>
+        </div>
+
+        <div
+          aria-label="Prévia da página pública no navegador do Instagram"
+          className="h-[540px] overflow-x-hidden overflow-y-auto overscroll-contain bg-surface"
+        >
+          <div className="pointer-events-none mx-auto w-[390px] origin-top-left scale-[0.8] select-none">
+            {preview}
+          </div>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="flex shrink-0 justify-center bg-surface py-2"
+        >
+          <span className="h-1 w-24 rounded-full bg-ink/20" />
         </div>
       </div>
 
@@ -93,12 +129,6 @@ export function PublishStep({
           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink"
         >
           Editar links
-        </Link>
-        <Link
-          href="/onboarding/5"
-          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-ink"
-        >
-          Trocar modelo
         </Link>
         <Link
           href="/onboarding/6"

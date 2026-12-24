@@ -64,26 +64,26 @@ export function AdminFunnelAreaCard({
       : "";
 
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-[#EAECF0] bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-[17px] font-semibold text-[#101828]">
+            <h2 className="text-[17px] font-semibold text-ink">
               Funil de ativação
             </h2>
-            <span className="inline-flex h-5 items-center rounded-md bg-[#EEF0FF] px-2 text-[12px] leading-none font-semibold text-[#5B4FE9]">
+            <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
               Principal
             </span>
           </div>
-          <p className="mt-0.5 text-[14px] font-medium text-[#667085]">
+          <p className="mt-0.5 text-[14px] font-medium text-ink-muted">
             {steps.length} etapas · {rangeLabel}
           </p>
         </div>
 
         <Link
           href="/admin/atividades"
-          className="inline-flex h-7 items-center rounded-lg border border-[#D0D5DD] bg-white px-2.5 text-[14px] font-medium text-[#344054] transition-colors hover:bg-[#F9FAFB]"
+          className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
         >
           Ver atividades
         </Link>
@@ -99,15 +99,15 @@ export function AdminFunnelAreaCard({
         {steps.map((step, i) => (
           <div
             key={step.key}
-            className={`min-w-0 ${i > 0 ? "border-l border-[#F2F4F7] pl-2" : ""}`}
+            className={`min-w-0 ${i > 0 ? "border-l border-line pl-2" : ""}`}
           >
-            <p className="truncate text-[14px] font-medium text-[#667085]">
+            <p className="truncate text-[14px] font-medium text-ink-muted">
               {step.shortLabel}
             </p>
-            <p className="mt-0.5 text-[20px] font-bold tracking-tight text-[#101828] tabular-nums sm:text-[22px]">
+            <p className="mt-0.5 text-[20px] font-bold tracking-tight text-ink tabular-nums sm:text-[22px]">
               {step.count.toLocaleString("pt-BR")}
             </p>
-            <p className="text-[13px] font-medium text-[#98A2B3] tabular-nums">
+            <p className="text-[13px] font-medium text-ink-muted tabular-nums">
               {step.pctOfTop}%
             </p>
           </div>
@@ -157,43 +157,43 @@ export function AdminFunnelAreaCard({
       </div>
 
       {/* Summary footer */}
-      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-[#F2F4F7] pt-2.5 sm:grid-cols-4">
+      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2.5 sm:grid-cols-4">
         <div>
-          <p className="text-[14px] font-medium text-[#667085]">
+          <p className="text-[14px] font-medium text-ink-muted">
             Conversão geral
           </p>
-          <p className="mt-0.5 text-[17px] font-bold text-[#5B4FE9] tabular-nums">
+          <p className="mt-0.5 text-[17px] font-bold text-accent-text tabular-nums">
             {overallConversionPct.toFixed(1)}%
           </p>
         </div>
-        <div className="sm:border-l sm:border-[#F2F4F7] sm:pl-2.5">
-          <p className="text-[14px] font-medium text-[#667085]">
+        <div className="sm:border-l sm:border-line sm:pl-2.5">
+          <p className="text-[14px] font-medium text-ink-muted">
             Total de abandonos
           </p>
-          <p className="mt-0.5 text-[17px] font-bold text-[#101828] tabular-nums">
+          <p className="mt-0.5 text-[17px] font-bold text-ink tabular-nums">
             {totalDropOffs.toLocaleString("pt-BR")}
           </p>
         </div>
-        <div className="sm:border-l sm:border-[#F2F4F7] sm:pl-2.5">
-          <p className="text-[14px] font-medium text-[#667085]">
+        <div className="sm:border-l sm:border-line sm:pl-2.5">
+          <p className="text-[14px] font-medium text-ink-muted">
             Maior queda
           </p>
-          <p className="mt-0.5 truncate text-[14px] font-semibold text-[#EF4444]">
+          <p className="mt-0.5 truncate text-[14px] font-semibold text-negative">
             {biggestDropLabel}
           </p>
         </div>
-        <div className="flex items-center justify-between gap-2 sm:border-l sm:border-[#F2F4F7] sm:pl-2.5">
+        <div className="flex items-center justify-between gap-2 sm:border-l sm:border-line sm:pl-2.5">
           <div className="min-w-0">
-            <p className="text-[14px] font-medium text-[#667085]">
+            <p className="text-[14px] font-medium text-ink-muted">
               Oportunidade
             </p>
-            <p className="mt-0.5 truncate text-[14px] font-semibold text-[#101828]">
+            <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">
               {opportunityStep}
             </p>
           </div>
           <Link
             href="/admin/atividades"
-            className="inline-flex h-5 shrink-0 items-center rounded-md bg-[#EEF0FF] px-2 text-[12px] leading-none font-semibold text-[#5B4FE9] hover:bg-[#E0E4FF]"
+            className="inline-flex h-5 shrink-0 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text hover:bg-accent/20"
           >
             Detalhes
           </Link>

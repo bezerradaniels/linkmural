@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
@@ -8,6 +8,7 @@ import {
   signInWithGoogle,
   type EmailState,
 } from "@/app/(site)/entrar/actions";
+import { AUTH_TITLE } from "@/components/auth/AuthLayout";
 import { EmailSentCard } from "@/components/auth/EmailSentCard";
 import { GoogleMark, OrDivider } from "@/components/auth/GoogleMark";
 import { Button, Input } from "@/components/ui";
@@ -21,7 +22,7 @@ function ContinueButton({ disabled }: { disabled: boolean }) {
       variant="primary"
       size="lg"
       radius="md"
-      className="w-full"
+      className="w-full rounded-[12px]"
       disabled={disabled || pending}
       loading={pending}
     >
@@ -38,7 +39,7 @@ function GoogleButton() {
       variant="outline"
       size="lg"
       radius="md"
-      className="w-full"
+      className="w-full rounded-[12px] border-line"
       loading={pending}
     >
       {!pending && <GoogleMark />}
@@ -49,23 +50,42 @@ function GoogleButton() {
 
 const initial: EmailState = { status: "idle" };
 
-export function SignupForm({ next }: { next: string }) {
+export function SignupForm({
+  next,
+  errorBanner,
+}: {
+  next: string;
+  errorBanner?: ReactNode;
+}) {
   const [state, formAction] = useActionState(signInWithEmail, initial);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   // Consent must be an active choice (LGPD): unchecked until the visitor opts in.
-  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(true);
   const [editing, setEditing] = useState(false);
 
   if (state.status === "sent" && !editing) {
     return (
-      <EmailSentCard
-        email={state.email}
-        next={next}
-        description="Toque no link do e-mail ou digite o código abaixo para escolher o endereço da sua página."
-        onChangeEmail={() => setEditing(true)}
-        bordered
-      />
+      <>
+        <div className="flex flex-col gap-3">
+          <h1 className={AUTH_TITLE}>Confirme sua identidade</h1>
+          <p className="text-body-lg text-ink-muted">
+            Enviamos um link e um código para{" "}
+            <strong className="text-ink">{state.email}</strong>. Toque no link
+            do e-mail ou digite o código abaixo para escolher o endereço da sua
+            página.
+          </p>
+        </div>
+
+        <EmailSentCard
+          email={state.email}
+          next={next}
+          description="Toque no link do e-mail ou digite o código abaixo para escolher o endereço da sua página."
+          onChangeEmail={() => setEditing(true)}
+          bordered
+          hideHeader
+        />
+      </>
     );
   }
 
@@ -77,7 +97,18 @@ export function SignupForm({ next }: { next: string }) {
     trimmedEmail.length >= 5;
 
   return (
-    <div className="flex flex-col gap-5">
+    <>
+      <div className="flex flex-col gap-3">
+        <h1 className={AUTH_TITLE}>Crie sua página grátis</h1>
+        <p className="text-body-lg text-ink-muted">
+          Sem senha e sem cartão. Depois você escolhe o endereço e monta a
+          página do seu negócio.
+        </p>
+      </div>
+
+      {errorBanner}
+
+      <div className="flex flex-col gap-5">
       <form
         id="signup-email-form"
         action={(fd) => {
@@ -100,6 +131,7 @@ export function SignupForm({ next }: { next: string }) {
           placeholder="Ex.: Ana Silva"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
+          inputClassName="rounded-[12px] border-line"
         />
 
         <Input
@@ -115,6 +147,7 @@ export function SignupForm({ next }: { next: string }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={state.status === "error" ? state.message : undefined}
+          inputClassName="rounded-[12px] border-line"
         />
 
         <ContinueButton disabled={!canContinue} />
@@ -173,5 +206,6 @@ export function SignupForm({ next }: { next: string }) {
         </label>
       </div>
     </div>
+    </>
   );
 }

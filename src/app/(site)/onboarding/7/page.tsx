@@ -13,12 +13,22 @@ export default async function OnboardingStep7Page() {
   const { page } = await requireOnboardingPage("/onboarding/7");
   const pageUrl = `${siteUrl()}/${page.slug}`;
 
+  const basePreview = toPreviewPage(page, { template: "mosaico" });
+  const previewPage = {
+    ...basePreview,
+    links: basePreview.links.map((l) => ({
+      ...l,
+      size: "2x1" as const,
+      data: undefined,
+    })),
+  };
+
   return (
     <PublishStep
       slug={page.slug}
       businessName={page.business_name || page.slug}
       preview={
-        <PublicPageView page={toPreviewPage(page)} pageUrl={pageUrl} preview />
+        <PublicPageView page={previewPage} pageUrl={pageUrl} preview />
       }
     />
   );

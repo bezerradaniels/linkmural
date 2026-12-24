@@ -84,27 +84,18 @@ export function SuccessView({
         </Link>
       }
     >
-      {/* Pin drop celebration (respects prefers-reduced-motion via globals.css) */}
       <div className="flex flex-col items-center gap-4 rounded-[10px] border border-line bg-surface p-6 text-center">
-        <div className="relative grid size-14 place-items-center rounded-[12px] bg-ink text-accent">
-          <Icon name="pin" size={26} />
-          <span
-            aria-hidden
-            className="absolute -top-1.5 -right-1.5 size-4 animate-pin-drop rounded-full border-[3px] border-surface bg-accent"
-          />
-        </div>
-
         <div className="w-full rounded-[8px] border border-line bg-paper px-4 py-3">
           <p className="truncate text-body font-semibold text-ink">{pageUrl}</p>
         </div>
 
-        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+        <div className="grid w-full grid-cols-2 gap-2.5">
           <Button
             type="button"
             variant="secondary"
             size="lg"
             radius="sm"
-            className="flex-1"
+            className="w-full px-3"
             onClick={handleCopy}
           >
             <Icon name={copied ? "check" : "copy"} size={18} />
@@ -118,7 +109,7 @@ export function SuccessView({
               variant: "outline",
               size: "lg",
               radius: "sm",
-              className: "flex-1",
+              className: "w-full px-3",
             })}
           >
             <Icon name="external" size={18} />

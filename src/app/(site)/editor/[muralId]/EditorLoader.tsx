@@ -9,9 +9,9 @@ const LazyVisualEditorApp = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="grid h-dvh w-screen place-items-center bg-[#0E0E0E] text-white">
+      <div className="grid h-dvh w-full place-items-center bg-[#17171A] text-white">
         <div className="flex flex-col items-center gap-3">
-          <span className="size-8 animate-spin rounded-full border-2 border-white/20 border-t-[#CDF54A]" />
+          <span className="size-8 animate-spin rounded-full border-2 border-white/20 border-t-accent" />
           <span className="text-small text-white/70">
             Carregando editor visual...
           </span>

@@ -20,6 +20,7 @@ import {
   Avatar,
   Badge,
   Button,
+  Dialog,
   DraftNotice,
   Icon,
   Segmented,
@@ -48,7 +49,6 @@ import {
   STYLE_KEYS,
   STYLES,
   TEMPLATE_DEFAULTS,
-  TEMPLATES,
   type BgDoodleKey,
   type BgGradientKey,
   type BgImagePresetKey,
@@ -134,14 +134,44 @@ export function AppearanceForm({
   const [unsplashTarget, setUnsplashTarget] = useState<
     "cover" | "background" | null
   >(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    JSON.stringify({
+      template: initialTemplate,
+      style: initialStyle,
+      theme: initialTheme,
+      showBranding: initialShowBranding,
+      avatarPath: initialAvatarPath,
+      coverPath: initialCoverPath,
+    }),
+  );
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
 
-  const tplDefaults = TEMPLATE_DEFAULTS[template];
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify({
+        template,
+        style,
+        theme,
+        showBranding,
+        avatarPath,
+        coverPath,
+      }) !== savedSnapshot,
+    [
+      template,
+      style,
+      theme,
+      showBranding,
+      avatarPath,
+      coverPath,
+      savedSnapshot,
+    ],
+  );
 
   const appearanceDraft = useMemo(
     () => ({
@@ -266,6 +296,8 @@ export function AppearanceForm({
     }
   }
 
+  const tplDefaults = TEMPLATE_DEFAULTS[template];
+
   function resetHeaderToTemplate() {
     setTheme((prev) => {
       const next = { ...prev };
@@ -276,7 +308,7 @@ export function AppearanceForm({
       delete next.headerAlign;
       return next;
     });
-    toast(`Padrão do modelo ${TEMPLATES[template]} aplicado ao cabeçalho`);
+    toast("Padrão aplicado ao cabeçalho");
   }
 
   function resetCardsToTemplate() {
@@ -288,7 +320,7 @@ export function AppearanceForm({
       delete next.radius;
       return next;
     });
-    toast(`Padrão do modelo ${TEMPLATES[template]} aplicado aos cards`);
+    toast("Padrão aplicado aos cards");
   }
 
   const hasHeaderOverrides = Boolean(
@@ -322,10 +354,21 @@ export function AppearanceForm({
           estilo: style,
           plano: plan,
         });
+        setSavedSnapshot(
+          JSON.stringify({
+            template,
+            style,
+            theme,
+            showBranding,
+            avatarPath,
+            coverPath,
+          }),
+        );
         clearDraft();
         toast("Salvo");
       } else {
         setError(res.error);
+        toast(res.error);
       }
     });
   }
@@ -343,24 +386,42 @@ export function AppearanceForm({
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="min-w-0 flex-1">
             <h1 className="font-display text-display-md tracking-[-0.03em]">
               Aparência
             </h1>
             <p className="text-small text-ink-muted">
-              Personalize o modelo, o cabeçalho (logo e capa), os cards de links
-              e o fundo da sua página.
+              Personalize o cabeçalho (logo e capa), os cards de links e o fundo
+              da sua página.
             </p>
           </div>
-          <Button
-            size="md"
-            loading={saving}
-            disabled={uploadingLogo || uploadingCover}
-            onClick={handleSave}
-          >
-            {saving ? "Salvando…" : "Salvar aparência"}
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink transition-colors hover:border-ink xl:hidden"
+            >
+              <Icon name="eye" size={15} />
+              Ver prévia
+            </button>
+            <button
+              type="button"
+              disabled={saving || uploadingLogo || uploadingCover || uploadingBg}
+              onClick={handleSave}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm bg-positive px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#1e7a43] dark:hover:bg-[#196839]"
+            >
+              <Icon name="check" size={15} />
+              {saving ? "Salvando…" : "Salvar aparência"}
+              {isDirty && !saving && (
+                <span
+                  aria-hidden
+                  title="Alterações não salvas"
+                  className="size-1.5 rounded-full bg-white/95"
+                />
+              )}
+            </button>
+          </div>
         </div>
 
         {draftRestored && <DraftNotice onDiscard={discardDraft} />}
@@ -371,45 +432,23 @@ export function AppearanceForm({
           </Alert>
         )}
 
-        {/* 1. Template Base Selector (always visible at top) */}
-        <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-small font-semibold">Modelo base</h2>
-              <p className="text-caption text-ink-muted">
-                {tplDefaults.description}
-              </p>
-            </div>
-            <Badge variant="neutral">Base: {TEMPLATES[template]}</Badge>
-          </div>
-          <Segmented<TemplateKey>
-            label="Modelo da página"
-            value={template}
-            onChange={setTemplate}
-            options={(Object.keys(TEMPLATES) as TemplateKey[]).map((key) => ({
-              value: key,
-              label: TEMPLATES[key],
-            }))}
-          />
-        </section>
-
-        {/* 2. Section Tabs: Logo & Capa | Cards dos Links | Estilo & Fundo */}
+        {/* Section Tabs: Logo & Capa | Cards dos Links | Estilo & Fundo */}
         <div
           role="tablist"
           aria-label="Áreas de edição da aparência"
-          className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-surface p-1.5"
+          className="grid grid-cols-3 gap-1.5 rounded-[12px] border border-line bg-surface p-1"
         >
           {(
             [
               {
                 id: "cabecalho",
                 label: "Logo & Capa",
-                sub: "Cabeçalho do modelo",
+                sub: "Logo, capa e alinhamento",
               },
               {
                 id: "cards",
                 label: "Cards dos Links",
-                sub: "Bento, efeitos e cantos",
+                sub: "Grade, efeitos e cantos",
               },
               {
                 id: "estilo",
@@ -422,11 +461,13 @@ export function AppearanceForm({
             return (
               <button
                 key={tab.id}
+                id={`tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={`panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-lg px-3 py-2 text-center transition-colors ${
+                className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[8px] px-3 py-1.5 text-center transition-colors ${
                   active
                     ? "bg-ink text-paper shadow-xs"
                     : "bg-transparent text-ink hover:bg-paper"
@@ -445,30 +486,34 @@ export function AppearanceForm({
           })}
         </div>
 
+        {uploadError && (
+          <Alert tone="error" title="Upload de imagem">
+            {uploadError}
+          </Alert>
+        )}
+
         {/* TAB 1: LOGO & CAPA */}
         {activeTab === "cabecalho" && (
-          <div className="flex flex-col gap-5">
-            {uploadError && (
-              <Alert tone="error" title="Upload de imagem">
-                {uploadError}
-              </Alert>
-            )}
-
+          <div
+            id="panel-cabecalho"
+            role="tabpanel"
+            aria-labelledby="tab-cabecalho"
+            className="flex flex-col gap-5"
+          >
             {/* Upload de Logo e Capa */}
-            <section className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5">
+            <section className="flex flex-col gap-5 rounded-[12px] border border-line bg-surface p-5">
               <div>
                 <h2 className="text-small font-semibold">
                   Imagens de Logo e Capa
                 </h2>
                 <p className="text-caption text-ink-muted">
-                  Todos os modelos exibem sua capa no topo com o logo em
-                  destaque.
+                  Sua capa aparece no topo da página com o logo em destaque.
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {/* Logo Box */}
-                <div className="flex flex-col justify-between gap-3 rounded-lg border border-line bg-paper p-4">
+                <div className="flex flex-col justify-between gap-3 rounded-[8px] border border-line bg-paper p-4">
                   <div className="flex items-center gap-3.5">
                     <Avatar
                       src={avatarPreview}
@@ -488,7 +533,7 @@ export function AppearanceForm({
                       </span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <input
                       ref={logoInputRef}
                       type="file"
@@ -498,18 +543,22 @@ export function AppearanceForm({
                     />
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="ghost"
                       size="sm"
+                      radius="sm"
+                      className="min-h-9! border-0 bg-line/60! px-3 text-caption hover:bg-line!"
                       loading={uploadingLogo}
                       onClick={() => logoInputRef.current?.click()}
                     >
-                      {avatarPreview ? "Trocar logo" : "Enviar logo"}
+                      {avatarPreview ? "Trocar" : "Escolher"}
                     </Button>
                     {avatarPreview && (
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
+                        radius="sm"
+                        className="min-h-9! px-3 text-caption text-negative hover:bg-negative/10!"
                         onClick={() => {
                           setAvatarPath("");
                           setAvatarPreview(null);
@@ -522,28 +571,8 @@ export function AppearanceForm({
                 </div>
 
                 {/* Cover Box */}
-                <div className="flex flex-col justify-between gap-3 rounded-lg border border-line bg-paper p-4">
-                  <div className="flex items-center gap-3.5">
-                    <div
-                      className="relative h-[60px] w-24 shrink-0 overflow-hidden rounded-md border border-line"
-                      style={{
-                        backgroundColor:
-                          theme.accent ?? STYLES[style].palette.accent,
-                      }}
-                    >
-                      {coverPreview ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={coverPreview}
-                          alt="Prévia da capa"
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <div className="grid size-full place-items-center text-[11px] font-semibold text-ink/70">
-                          Cor do tema
-                        </div>
-                      )}
-                    </div>
+                <div className="flex flex-col gap-3 rounded-[8px] border border-line bg-paper p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 flex-col">
                       <span className="text-small font-semibold">
                         Imagem de Capa
@@ -552,60 +581,86 @@ export function AppearanceForm({
                         Horizontal (1200×480px). Sem foto, usa a cor de acento.
                       </span>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      ref={coverInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="sr-only"
-                      onChange={(e) => handleUploadMedia(e, "cover")}
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      loading={uploadingCover}
-                      onClick={() => coverInputRef.current?.click()}
-                    >
-                      {coverPreview ? "Trocar capa" : "Enviar capa"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setUnsplashTarget("cover")}
-                    >
-                      Buscar no Unsplash
-                    </Button>
-                    {coverPreview && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input
+                        ref={coverInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        onChange={(e) => handleUploadMedia(e, "cover")}
+                      />
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                          setCoverPath("");
-                          setCoverPreview(null);
-                        }}
+                        radius="sm"
+                        className="min-h-9! border-0 bg-line/60! px-3 text-caption hover:bg-line!"
+                        loading={uploadingCover}
+                        onClick={() => coverInputRef.current?.click()}
                       >
-                        Remover
+                        {coverPreview ? "Trocar" : "Escolher"}
                       </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        radius="sm"
+                        className="min-h-9! border-0 bg-line/60! px-3 text-caption hover:bg-line!"
+                        onClick={() => setUnsplashTarget("cover")}
+                      >
+                        Pesquisar na web
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div
+                    className="relative aspect-[16/6] w-full overflow-hidden rounded-[8px] border border-line"
+                    style={{
+                      backgroundColor:
+                        theme.accent ?? STYLES[style].palette.accent,
+                    }}
+                  >
+                    {coverPreview ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={coverPreview}
+                          alt="Prévia da capa"
+                          className="size-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Remover imagem de capa"
+                          onClick={() => {
+                            setCoverPath("");
+                            setCoverPreview(null);
+                          }}
+                          className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full bg-negative text-on-negative shadow-sm transition-transform hover:scale-105 active:scale-95"
+                        >
+                          <Icon name="trash" size={15} />
+                        </button>
+                      </>
+                    ) : (
+                      <div className="grid size-full place-items-center">
+                        <span className="rounded-pill bg-surface/85 px-3 py-1 text-caption font-semibold text-ink shadow-xs">
+                          Cor de acento do tema
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* Customização visual do Logo & Capa baseada no Template */}
-            <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+            {/* Customização visual do Logo & Capa */}
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-small font-semibold">
-                    Formato do cabeçalho ({TEMPLATES[template]})
+                    Formato do cabeçalho
                   </h2>
                   <p className="text-caption text-ink-muted">
-                    Ajuste o posicionamento, formato do logo e estilo da capa
-                    sobre a estrutura do modelo {TEMPLATES[template]}.
+                    Ajuste o posicionamento, formato do logo e estilo da capa.
                   </p>
                 </div>
                 {hasHeaderOverrides && (
@@ -615,7 +670,7 @@ export function AppearanceForm({
                     size="sm"
                     onClick={resetHeaderToTemplate}
                   >
-                    Restaurar padrão de {TEMPLATES[template]}
+                    Restaurar padrão
                   </Button>
                 )}
               </div>
@@ -724,13 +779,16 @@ export function AppearanceForm({
 
         {/* TAB 2: CARDS DOS LINKS */}
         {activeTab === "cards" && (
-          <div className="flex flex-col gap-5">
+          <div
+            id="panel-cards"
+            role="tabpanel"
+            aria-labelledby="tab-cards"
+            className="flex flex-col gap-5"
+          >
             {/* Cor dos ícones (todos os planos) */}
-            <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
+            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-surface p-5">
               <div>
-                <h2 className="text-small font-semibold">
-                  Ícones dos cards ({TEMPLATES[template]})
-                </h2>
+                <h2 className="text-small font-semibold">Ícones dos cards</h2>
                 <p className="text-caption text-ink-muted">
                   Escolha entre exibir a cor oficial de cada rede social ou
                   seguir a paleta do estilo.
@@ -750,16 +808,13 @@ export function AppearanceForm({
             </section>
 
             {/* Estilo visual dos cards (Pro+) */}
-            <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-small font-semibold">
-                    Design dos cards ({TEMPLATES[template]})
-                  </h2>
+                  <h2 className="text-small font-semibold">Design dos cards</h2>
                   <p className="text-caption text-ink-muted">
-                    Efeitos de transparência (glass) e glossy, preenchimento,
-                    densidade e arredondamento baseados no modelo{" "}
-                    {TEMPLATES[template]}.
+                    Efeitos de transparência (Vidro) e Brilhante, preenchimento,
+                    densidade e arredondamento dos cantos.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -770,7 +825,7 @@ export function AppearanceForm({
                       size="sm"
                       onClick={resetCardsToTemplate}
                     >
-                      Restaurar padrão de {TEMPLATES[template]}
+                      Restaurar padrão
                     </Button>
                   )}
                   {!limits.customTheme && (
@@ -788,15 +843,15 @@ export function AppearanceForm({
               </div>
 
               {!limits.customTheme ? (
-                <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-paper p-4">
+                <div className="flex flex-col gap-3 rounded-[8px] border border-dashed border-line-strong bg-paper p-4">
                   <p className="text-small text-ink-muted">
                     No plano Grátis, os cards seguem o formato padrão em barra
-                    (logo, texto de CTA e seta). No <strong>Pro</strong>, você
+                    (logo, texto do botão e seta). No <strong>Pro</strong>, você
                     libera:
                   </p>
                   <div className="grid grid-cols-2 gap-2.5 opacity-60 sm:grid-cols-3">
                     <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
-                      <Icon name="lock" size={14} /> Transparência e Glossy
+                      <Icon name="lock" size={14} /> Vidro e Brilhante
                     </div>
                     <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
                       <Icon name="lock" size={14} /> Cards 1×1 e 2×2 no grid
@@ -822,7 +877,7 @@ export function AppearanceForm({
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-2">
                     <span className="text-small font-semibold">
-                      Efeito visual (Transparência / Glossy)
+                      Efeito visual (Vidro / Brilhante)
                     </span>
                     <Segmented<CardEffect>
                       label="Efeito dos cards"
@@ -887,7 +942,7 @@ export function AppearanceForm({
                         {[
                           { label: "Reto", val: 6 },
                           { label: "Suave", val: 16 },
-                          { label: "Bento", val: 22 },
+                          { label: "Grade", val: 22 },
                           { label: "Cápsula", val: 32 },
                         ].map((preset) => (
                           <button
@@ -896,7 +951,7 @@ export function AppearanceForm({
                             onClick={() =>
                               setTheme((p) => ({ ...p, radius: preset.val }))
                             }
-                            className={`cursor-pointer rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                            className={`min-h-9 cursor-pointer rounded-[8px] border px-3 py-1 text-[12px] font-semibold ${
                               (theme.radius ?? tplDefaults.cards.radius) ===
                               preset.val
                                 ? "border-ink bg-ink text-paper"
@@ -910,6 +965,7 @@ export function AppearanceForm({
                     </div>
                     <input
                       type="range"
+                      aria-label="Arredondamento dos cantos"
                       min={RADIUS.min}
                       max={RADIUS.max}
                       step={RADIUS.step}
@@ -926,20 +982,20 @@ export function AppearanceForm({
               )}
             </section>
 
-            {/* Atalho para redimensionamento Bento e drag-and-drop individual */}
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-5">
+            {/* Atalho para redimensionamento na grade e drag-and-drop individual */}
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-surface p-5">
               <div className="flex flex-col gap-0.5">
                 <h3 className="text-small font-semibold">
-                  Ordem e tamanho de cada card no Bento Grid (2×1, 1×1, 2×2)
+                  Ordem e tamanho de cada card na grade (2×1, 1×1, 2×2)
                 </h3>
                 <p className="text-caption text-ink-muted">
-                  Reordene com drag-and-drop e escolha o tamanho individual de
-                  cada link na aba Minha página.
+                  Reordene arrastando e escolha o tamanho individual de cada
+                  link na aba Minha página.
                 </p>
               </div>
               <Link
                 href="/app/pagina"
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line-strong bg-paper px-3.5 text-small font-semibold text-ink no-underline hover:border-ink"
+                className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-line-strong bg-paper px-3.5 text-small font-semibold text-ink no-underline hover:border-ink"
               >
                 Organizar cards →
               </Link>
@@ -949,9 +1005,14 @@ export function AppearanceForm({
 
         {/* TAB 3: ESTILO & FUNDO */}
         {activeTab === "estilo" && (
-          <div className="flex flex-col gap-5">
+          <div
+            id="panel-estilo"
+            role="tabpanel"
+            aria-labelledby="tab-estilo"
+            className="flex flex-col gap-5"
+          >
             {/* 8 Styles */}
-            <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
+            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-surface p-5">
               <h2 className="text-small font-semibold">Estilos prontos</h2>
               <div
                 role="radiogroup"
@@ -969,7 +1030,7 @@ export function AppearanceForm({
                       role="radio"
                       aria-checked={selected}
                       onClick={() => setStyle(key)}
-                      className={`flex min-h-[108px] cursor-pointer flex-col justify-between rounded-lg border-2 p-3 text-left transition-[transform,border-color] active:scale-[0.98] ${
+                      className={`flex min-h-[108px] cursor-pointer flex-col justify-between rounded-[8px] border-2 p-3 text-left transition-[transform,border-color] active:scale-[0.98] ${
                         selected
                           ? "border-ink ring-2 ring-accent ring-offset-2 ring-offset-surface"
                           : "border-line hover:border-ink-muted"
@@ -1012,7 +1073,7 @@ export function AppearanceForm({
             </section>
 
             {/* Font, Colors & Background */}
-            <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
               <div>
                 <h2 className="text-small font-semibold">
                   Fonte, cores e fundo
@@ -1107,9 +1168,12 @@ export function AppearanceForm({
                     Tipo de fundo
                   </span>
                   {!limits.customTheme && (
-                    <span className="text-caption text-ink-muted">
-                      Doodles e Imagem no Pro
-                    </span>
+                    <Link
+                      href="/app/plano"
+                      className="text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+                    >
+                      Ilustrações e Imagem no Pro
+                    </Link>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1117,30 +1181,40 @@ export function AppearanceForm({
                     [
                       { value: "solid", label: "Cor sólida", pro: false },
                       { value: "gradient", label: "Gradiente", pro: false },
-                      { value: "doodles", label: "Doodles", pro: true },
+                      { value: "doodles", label: "Ilustrações", pro: true },
                       { value: "image", label: "Imagem", pro: true },
                     ] as { value: BgType; label: string; pro: boolean }[]
                   ).map((opt) => {
                     const locked = opt.pro && !limits.customTheme;
                     const active = (theme.bgType ?? "solid") === opt.value;
+                    if (locked) {
+                      return (
+                        <Link
+                          key={opt.value}
+                          href="/app/plano"
+                          aria-label={`${opt.label} (disponível no plano Pro)`}
+                          title="Disponível no plano Pro"
+                          className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-line bg-paper px-3 text-small font-medium text-ink-muted no-underline transition-colors hover:border-ink-muted hover:text-ink"
+                        >
+                          <span>{opt.label}</span>
+                          <Icon name="lock" size={12} />
+                        </Link>
+                      );
+                    }
                     return (
                       <button
                         key={opt.value}
                         type="button"
-                        disabled={locked}
                         onClick={() =>
                           setTheme((p) => ({ ...p, bgType: opt.value }))
                         }
-                        className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-small font-medium transition-colors ${
+                        className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border px-3 text-small font-medium transition-colors ${
                           active
                             ? "border-ink bg-ink text-paper"
-                            : locked
-                              ? "cursor-not-allowed border-line bg-paper text-ink-muted/60"
-                              : "cursor-pointer border-line bg-surface text-ink hover:border-ink-muted"
+                            : "border-line bg-surface text-ink hover:border-ink-muted"
                         }`}
                       >
                         <span>{opt.label}</span>
-                        {locked && <Icon name="lock" size={12} />}
                       </button>
                     );
                   })}
@@ -1159,7 +1233,7 @@ export function AppearanceForm({
                             onClick={() =>
                               setTheme((p) => ({ ...p, bgGradient: gk }))
                             }
-                            className={`flex h-14 cursor-pointer flex-col justify-end rounded-lg border-2 p-1.5 text-left transition-transform active:scale-[0.98] ${
+                            className={`flex h-14 cursor-pointer flex-col justify-end rounded-[8px] border-2 p-1.5 text-left transition-transform active:scale-[0.98] ${
                               selected
                                 ? "border-ink ring-2 ring-accent ring-offset-1"
                                 : "border-line"
@@ -1187,7 +1261,7 @@ export function AppearanceForm({
                           onClick={() =>
                             setTheme((p) => ({ ...p, bgDoodle: dk }))
                           }
-                          className={`min-h-11 cursor-pointer rounded-lg border px-3 text-small font-medium ${
+                          className={`min-h-11 cursor-pointer rounded-[8px] border px-3 text-small font-medium ${
                             selected
                               ? "border-ink bg-accent-soft font-semibold text-ink"
                               : "border-line bg-paper text-ink-muted hover:text-ink"
@@ -1222,7 +1296,7 @@ export function AppearanceForm({
                                 return next;
                               })
                             }
-                            className={`flex h-14 cursor-pointer flex-col justify-end rounded-lg border-2 p-1.5 text-left ${
+                            className={`flex h-14 cursor-pointer flex-col justify-end rounded-[8px] border-2 p-1.5 text-left ${
                               selected
                                 ? "border-ink ring-2 ring-accent ring-offset-1"
                                 : "border-line"
@@ -1237,7 +1311,7 @@ export function AppearanceForm({
                       })}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-line bg-paper p-3">
                       <div className="flex items-center gap-3">
                         {theme.bgImageUrl && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -1251,10 +1325,10 @@ export function AppearanceForm({
                           <span className="text-small font-semibold">
                             {theme.bgImageUrl
                               ? "Imagem de fundo personalizada"
-                              : "Envie sua própria foto ou escolha no Unsplash"}
+                              : "Envie sua própria foto ou pesquise na web"}
                           </span>
                           <span className="text-caption text-ink-muted">
-                            Upload com recorte ou fotos gratuitas do Unsplash.
+                            Upload com recorte ou fotos gratuitas da web.
                           </span>
                         </div>
                       </div>
@@ -1281,7 +1355,7 @@ export function AppearanceForm({
                           size="sm"
                           onClick={() => setUnsplashTarget("background")}
                         >
-                          Buscar no Unsplash
+                          Pesquisar na web
                         </Button>
                         {theme.bgImageUrl && (
                           <Button
@@ -1308,7 +1382,7 @@ export function AppearanceForm({
             </section>
 
             {/* Rodapé / Branding */}
-            <section className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-5">
+            <section className="flex items-center justify-between gap-4 rounded-[12px] border border-line bg-surface p-5">
               {limits.removeBranding ? (
                 <Switch
                   label="Mostrar “Feito com linkmural” no rodapé"
@@ -1338,19 +1412,45 @@ export function AppearanceForm({
         )}
 
         <div className="flex justify-end">
-          <Button
-            size="lg"
-            className="w-full sm:w-auto"
-            loading={saving}
-            disabled={uploadingLogo || uploadingCover}
+          <button
+            type="button"
+            disabled={saving || uploadingLogo || uploadingCover || uploadingBg}
             onClick={handleSave}
+            className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm bg-positive px-4 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto dark:bg-[#1e7a43] dark:hover:bg-[#196839]"
           >
+            <Icon name="check" size={15} />
             {saving ? "Salvando…" : "Salvar aparência"}
-          </Button>
+            {isDirty && !saving && (
+              <span
+                aria-hidden
+                title="Alterações não salvas"
+                className="size-1.5 rounded-full bg-white/95"
+              />
+            )}
+          </button>
         </div>
       </div>
 
       <PhonePreview page={livePreview} pageUrl={pageUrl} />
+
+      <Dialog
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title="Prévia ao vivo"
+        actions={
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setPreviewOpen(false)}
+          >
+            Fechar
+          </Button>
+        }
+      >
+        <div className="mx-auto w-full max-w-[340px] [&>aside]:flex! [&>aside]:w-full!">
+          <PhonePreview page={livePreview} pageUrl={pageUrl} />
+        </div>
+      </Dialog>
 
       <UnsplashPicker
         open={unsplashTarget !== null}
@@ -1358,8 +1458,8 @@ export function AppearanceForm({
         orientation={unsplashTarget === "background" ? "portrait" : "landscape"}
         title={
           unsplashTarget === "background"
-            ? "Escolher fundo da página no Unsplash"
-            : "Escolher imagem de capa no Unsplash"
+            ? "Escolher fundo da página"
+            : "Escolher imagem de capa"
         }
         onSelect={(photo) => {
           if (unsplashTarget === "cover") {

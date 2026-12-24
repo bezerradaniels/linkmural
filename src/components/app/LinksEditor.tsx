@@ -1,28 +1,10 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import {
   createLinkAction,
   deleteLinkAction,
-  reorderLinksAction,
   restoreLinkAction,
   updateLinkAction,
   updatePageActionsAction,
@@ -45,13 +27,21 @@ import {
   EmptyState,
   Icon,
   Input,
-  Progress,
   Switch,
+  cx,
   useToast,
 } from "@/components/ui";
-import { detectLink, linkUrlSchema } from "@/lib/link-detect";
+import { detectLink, detectPixKey, linkUrlSchema, type PixType } from "@/lib/link-detect";
+import {
+  LINK_MODAL_PRESETS,
+  PIX_KEY_TYPES,
+  formatPixInputMask,
+  formatWhatsappInputMask,
+  resolveOnboardingLink,
+  resolvePixInput,
+  type LinkSlotKind,
+} from "@/lib/onboarding-links";
 import { trackGaEvent } from "@/lib/gtm";
-import { reorderById } from "@/lib/panel-helpers";
 import { planInfo, type Plan } from "@/lib/plans";
 import { parsePageActions, type PageActions } from "@/lib/public-actions";
 import type { PublicPage } from "@/lib/public-page";
@@ -69,12 +59,6 @@ import type { Tables } from "@/utils/supabase/types";
 
 type LinkRow = Tables<"links">;
 type BlockModalType = "link" | "gallery" | "youtube" | "service";
-
-const SIZE_OPTIONS: { value: LinkSize; label: string }[] = [
-  { value: "2x1", label: "2×1" },
-  { value: "1x1", label: "1×1" },
-  { value: "2x2", label: "2×2" },
-];
 
 const MAX_GALLERY_PX = 1200;
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
@@ -100,70 +84,35 @@ function blockSummaryLine(link: LinkRow): string {
   return link.url;
 }
 
-function SortableLinkRow({
+function LinkRowCard({
   link,
-  canResize,
   onEdit,
   onToggleActive,
   onToggleFeatured,
-  onChangeSize,
   onRequestDelete,
 }: {
   link: LinkRow;
-  canResize: boolean;
   onEdit: (link: LinkRow) => void;
   onToggleActive: (link: LinkRow, active: boolean) => void;
   onToggleFeatured: (link: LinkRow) => void;
-  onChangeSize: (link: LinkRow, size: LinkSize) => void;
   onRequestDelete: (link: LinkRow) => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: link.id });
-
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 20 : undefined,
-  };
-
   const richBadge = blockTypeBadge(link.kind);
   const isRich = isRichBlockKind(link.kind);
 
   return (
     <div
-      ref={setNodeRef}
-      style={style}
-      className={`flex flex-col gap-3 rounded-xl border bg-surface p-3.5 transition-shadow sm:flex-row sm:items-center ${
-        isDragging
-          ? "border-ink shadow-lg"
-          : link.active
-            ? "border-line"
-            : "border-line opacity-65"
+      className={`flex items-center justify-between gap-2.5 rounded-[16px] border bg-surface p-3.5 transition-shadow ${
+        link.active ? "border-line" : "border-line opacity-65"
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <button
-          type="button"
-          aria-label={`Arrastar ${link.title} para reordenar`}
-          className="grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-ink-muted hover:bg-hover hover:text-ink active:cursor-grabbing"
-          {...attributes}
-          {...listeners}
-        >
-          <Icon name="grip" size={18} />
-        </button>
-
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-paper text-ink">
           <LinkIconGlyph iconRef={link.icon} size={20} />
         </span>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <p className="truncate text-small font-semibold text-ink">
               {link.title}
             </p>
@@ -176,46 +125,7 @@ function SortableLinkRow({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-line pt-2 sm:border-t-0 sm:pt-0">
-        {/* Bento Grid card size selector */}
-        <div
-          role="group"
-          aria-label={`Tamanho do card ${link.title}`}
-          className="mr-auto inline-flex items-center rounded-pill border border-line bg-paper p-0.5 sm:mr-1"
-        >
-          {SIZE_OPTIONS.map((opt) => {
-            const currentSize: LinkSize =
-              canResize && (link.size === "1x1" || link.size === "2x2")
-                ? link.size
-                : "2x1";
-            const active = currentSize === opt.value;
-            const locked = !canResize && opt.value !== "2x1";
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={active}
-                title={
-                  locked
-                    ? "Redimensionar no grid é exclusivo do plano Pro"
-                    : `Tamanho ${opt.label}`
-                }
-                onClick={() => onChangeSize(link, opt.value)}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-pill px-2.5 text-[11px] font-semibold transition-colors ${
-                  active
-                    ? "bg-ink text-paper"
-                    : locked
-                      ? "text-ink-muted/70 hover:text-ink"
-                      : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                {opt.label}
-                {locked && <Icon name="lock" size={10} />}
-              </button>
-            );
-          })}
-        </div>
-
+      <div className="flex shrink-0 items-center gap-1">
         {link.kind !== "pix" && !isRich && (
           <Button
             type="button"
@@ -232,7 +142,11 @@ function SortableLinkRow({
             }
             onClick={() => onToggleFeatured(link)}
           >
-            <Icon name="pin" size={16} />
+            <Icon
+              name="sparkle"
+              size={16}
+              fill={link.featured ? "currentColor" : "none"}
+            />
           </Button>
         )}
 
@@ -255,7 +169,7 @@ function SortableLinkRow({
           aria-label={`Excluir ${link.title}`}
           onClick={() => onRequestDelete(link)}
         >
-          <Icon name="close" size={16} />
+          <Icon name="trash" size={16} />
         </Button>
 
         <Switch
@@ -271,6 +185,12 @@ function SortableLinkRow({
 type ModalDraft = {
   id?: string;
   blockKind: BlockModalType;
+  presetId?: string;
+  pixType?: PixType;
+  slotKind: LinkSlotKind;
+  ctaPlaceholder?: string;
+  urlLabel?: string;
+  urlPlaceholder?: string;
   title: string;
   titleEdited: boolean;
   subtitle: string;
@@ -324,6 +244,7 @@ export function LinksEditor({
   const [utmModalOpen, setUtmModalOpen] = useState(false);
   const [draft, setDraft] = useState<ModalDraft>({
     blockKind: "link",
+    slotKind: "custom",
     title: "",
     titleEdited: false,
     subtitle: "",
@@ -343,15 +264,22 @@ export function LinksEditor({
   // Delete confirmation dialog state
   const [deleteTarget, setDeleteTarget] = useState<LinkRow | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 180, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get("edit");
+    if (!editId) return;
+
+    const target = initialLinks.find((l) => l.id === editId);
+    if (target) {
+      openEdit(target);
+    }
+
+    params.delete("edit");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function openCreateBlock(kind: BlockModalType = "link") {
     if (kind !== "link" && !limits.businessFeatures) {
@@ -374,6 +302,12 @@ export function LinksEditor({
       : "";
     setDraft({
       blockKind: kind,
+      presetId: undefined,
+      pixType: undefined,
+      slotKind: "custom",
+      ctaPlaceholder: undefined,
+      urlLabel: undefined,
+      urlPlaceholder: undefined,
       title:
         kind === "gallery"
           ? "Galeria de fotos"
@@ -415,13 +349,30 @@ export function LinksEditor({
         ? parseServiceData(link.data)
         : { price: "", duration: "", ctaLabel: "Solicitar", badge: "" };
 
+    const detectedPix =
+      blockKind === "link" ? detectPixKey(link.url) : null;
+    const isPix =
+      blockKind === "link" &&
+      (link.icon === "si:pix" || link.kind === "pix" || Boolean(detectedPix));
+    const pixType: PixType | undefined = isPix
+      ? (detectedPix?.type ?? "cpf")
+      : undefined;
+
     setDraft({
       id: link.id,
       blockKind,
+      presetId: isPix ? "pix" : undefined,
+      pixType,
+      slotKind: "custom",
       title: link.title,
       titleEdited: true,
       subtitle: link.subtitle ?? "",
-      url: link.kind === "gallery" ? "" : link.url,
+      url:
+        link.kind === "gallery"
+          ? ""
+          : pixType
+            ? formatPixInputMask(pixType, link.url)
+            : link.url,
       icon: link.icon ?? "lm:link",
       featured: link.featured,
       size:
@@ -442,14 +393,30 @@ export function LinksEditor({
       setDraft((prev) => ({ ...prev, url: nextUrl, error: undefined }));
       return;
     }
-    const detected = detectLink(nextUrl);
-    setDraft((prev) => ({
-      ...prev,
-      url: nextUrl,
-      icon: detected ? detected.icon : prev.icon,
-      title: detected && !prev.titleEdited ? detected.title : prev.title,
-      error: undefined,
-    }));
+    setDraft((prev) => {
+      if (prev.pixType) {
+        return {
+          ...prev,
+          url: formatPixInputMask(prev.pixType, nextUrl),
+          error: undefined,
+        };
+      }
+      if (prev.slotKind === "whatsapp") {
+        return {
+          ...prev,
+          url: formatWhatsappInputMask(nextUrl),
+          error: undefined,
+        };
+      }
+      const detected = detectLink(nextUrl);
+      return {
+        ...prev,
+        url: nextUrl,
+        icon: detected ? detected.icon : prev.icon,
+        title: detected && !prev.titleEdited ? detected.title : prev.title,
+        error: undefined,
+      };
+    });
   }
 
   function handleUploadGalleryPhoto(
@@ -596,14 +563,28 @@ export function LinksEditor({
         ctaLabel: draft.ctaLabel.trim() || "Solicitar",
         badge: draft.badge.trim(),
       };
-    } else {
-      const urlCheck = linkUrlSchema.safeParse(draft.url);
-      if (!urlCheck.success) {
-        setDraft((p) => ({
-          ...p,
-          error: urlCheck.error.issues[0]?.message ?? "Endereço inválido.",
-        }));
-        return;
+    }
+
+    let resolvedUrl = draft.url;
+    if (draft.blockKind === "link") {
+      if (draft.pixType) {
+        const pixRes = resolvePixInput(draft.pixType, draft.url);
+        if (!pixRes.ok) {
+          setDraft((p) => ({ ...p, error: pixRes.error }));
+          return;
+        }
+        resolvedUrl = pixRes.key;
+      } else {
+        const resolved = resolveOnboardingLink(draft.slotKind, draft.url);
+        if (resolved.status === "empty") {
+          setDraft((p) => ({ ...p, error: "Informe o link ou telefone." }));
+          return;
+        }
+        if (resolved.status === "invalid") {
+          setDraft((p) => ({ ...p, error: resolved.error }));
+          return;
+        }
+        resolvedUrl = resolved.url;
       }
     }
 
@@ -614,7 +595,7 @@ export function LinksEditor({
           blockKind: draft.blockKind,
           title,
           subtitle: draft.subtitle.trim() || null,
-          url: draft.blockKind === "gallery" ? undefined : draft.url,
+          url: draft.blockKind === "gallery" ? undefined : resolvedUrl,
           icon: draft.icon,
           featured: draft.featured,
           data: payloadData,
@@ -639,7 +620,7 @@ export function LinksEditor({
           blockKind: draft.blockKind,
           title,
           subtitle: draft.subtitle.trim(),
-          url: draft.url,
+          url: resolvedUrl,
           icon: draft.icon,
           featured: draft.featured,
           size: draft.size,
@@ -779,61 +760,6 @@ export function LinksEditor({
     });
   }
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const reordered = reorderById(
-      links,
-      String(active.id),
-      String(over.id),
-    ).map((item, idx) => ({ ...item, position: idx }));
-    setLinks(reordered);
-
-    startSaving(async () => {
-      const res = await reorderLinksAction(reordered.map((l) => l.id));
-      if (res.ok) {
-        toast("Ordem salva");
-      } else {
-        toast(res.error);
-      }
-    });
-  }
-
-  function handleChangeSize(link: LinkRow, nextSize: LinkSize) {
-    if (!limits.customTheme && nextSize !== "2x1") {
-      toast({
-        message: "Cards 1×1 e 2×2 são do plano Pro.",
-        action: {
-          label: "Ver Pro",
-          onClick: () => {
-            window.location.href = "/app/plano";
-          },
-        },
-      });
-      return;
-    }
-    const prevSize = link.size;
-    if (prevSize === nextSize) return;
-    setLinks((prev) =>
-      prev.map((l) => (l.id === link.id ? { ...l, size: nextSize } : l)),
-    );
-    startSaving(async () => {
-      const res = await updateLinkAction({ id: link.id, size: nextSize });
-      if (res.ok) {
-        trackGaEvent("card_redimensionado", {
-          tamanho: nextSize,
-          tipo_link: link.kind,
-        });
-        toast("Tamanho atualizado");
-      } else {
-        setLinks((prev) =>
-          prev.map((l) => (l.id === link.id ? { ...l, size: prevSize } : l)),
-        );
-        toast(res.error);
-      }
-    });
-  }
-
   function handleToggleAction(key: keyof PageActions, checked: boolean) {
     const next = { ...actions, [key]: checked };
     setActions(next);
@@ -893,8 +819,8 @@ export function LinksEditor({
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <h1 className="font-display text-display-md tracking-[-0.03em]">
               Página e links
             </h1>
@@ -903,14 +829,163 @@ export function LinksEditor({
               arraste para ordenar.
             </p>
           </div>
-          <Button size="md" onClick={() => openCreateBlock("link")}>
-            <Icon name="plus" size={18} />
+          <button
+            type="button"
+            onClick={() => openCreateBlock("link")}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm bg-positive px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98]"
+          >
+            <Icon name="plus" size={15} />
             Adicionar link
-          </Button>
+          </button>
         </div>
 
+        {/* Free plan link counter */}
+        {limits.maxLinks !== null && (() => {
+          const atLimit = links.length >= limits.maxLinks;
+          const remaining = Math.max(0, limits.maxLinks - links.length);
+          const pct = Math.min(100, Math.round((links.length / limits.maxLinks) * 100));
+          return (
+            <div className="relative overflow-hidden rounded-[16px] border border-line bg-surface p-4 shadow-sm">
+              <div
+                aria-hidden="true"
+                className={cx(
+                  "pointer-events-none absolute -top-10 -left-10 size-40 rounded-full opacity-55 blur-2xl",
+                  atLimit ? "bg-warning-soft" : "bg-accent-soft",
+                )}
+              />
+              <div className="relative flex items-start gap-3.5">
+                <span
+                  className={cx(
+                    "grid size-10 shrink-0 place-items-center rounded-full bg-surface shadow-sm ring-1 ring-line",
+                  )}
+                >
+                  <span
+                    className={cx(
+                      "grid size-7 place-items-center rounded-full",
+                      atLimit
+                        ? "bg-warning text-white"
+                        : "bg-action text-on-action",
+                    )}
+                  >
+                    <Icon name={atLimit ? "warning" : "link"} size={14} />
+                  </span>
+                </span>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                    <p className="text-small font-semibold text-ink">
+                      {links.length} de {limits.maxLinks} links no{" "}
+                      <span className="text-accent-text">Grátis</span>
+                    </p>
+                    <span className="text-caption font-medium text-ink-muted tabular-nums">
+                      {pct}% usado
+                    </span>
+                  </div>
+
+                  <p className="text-caption text-ink-muted">
+                    {atLimit
+                      ? "Você atingiu o limite do plano gratuito."
+                      : remaining === 1
+                        ? "Resta 1 link disponível no seu plano."
+                        : `Restam ${remaining} links disponíveis no seu plano.`}
+                  </p>
+
+                  <div
+                    role="progressbar"
+                    aria-label="Links usados"
+                    aria-valuenow={links.length}
+                    aria-valuemin={0}
+                    aria-valuemax={limits.maxLinks}
+                    className="h-2 w-full overflow-hidden rounded-full bg-line/70"
+                  >
+                    <div
+                      className={cx(
+                        "h-full rounded-full transition-[width] duration-300 ease-out",
+                        atLimit ? "bg-warning" : "bg-action",
+                      )}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-caption">
+                    <span className="text-ink-muted">
+                      {atLimit ? "Limite atingido" : "Plano Grátis"}
+                    </span>
+                    <Link
+                      href="/app/plano"
+                      className="font-semibold text-accent-text underline-offset-2 hover:underline"
+                    >
+                      {atLimit
+                        ? "Desbloquear ilimitados no Pro →"
+                        : "Fazer upgrade →"}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {downgraded && links.some((l) => !l.active) && (
+          <Alert tone="warning" title="Links pausados no retorno ao Grátis">
+            Links acima do limite de 5 foram pausados automaticamente (nenhum foi
+            apagado). Para reativar todos de uma vez, volte para o{" "}
+            <Link href="/app/plano" className="font-semibold underline">
+              plano Pro →
+            </Link>
+          </Alert>
+        )}
+
+        {limitError && (
+          <Alert tone="warning" title="Limite de links atingido">
+            {limitError}{" "}
+            <Link href="/app/plano" className="font-semibold underline">
+              Assinar o Pro →
+            </Link>
+          </Alert>
+        )}
+
+        {/* Sortable links & blocks list */}
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-small font-semibold">
+              Seus cards e blocos ({links.length})
+            </h2>
+            <span className="text-caption text-ink-muted">
+              Segure e arraste para misturar e reordenar
+            </span>
+          </div>
+
+          {links.length === 0 ? (
+            <EmptyState
+              icon="link"
+              title="Nenhum link ainda"
+              text="Adicione seu Instagram, WhatsApp, galeria de fotos, vídeo ou card de serviço."
+              action={
+                <Button size="md" onClick={() => openCreateBlock("link")}>
+                  <Icon name="plus" size={16} />
+                  Adicionar primeiro link
+                </Button>
+              }
+            />
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {links.map((link) => (
+                <LinkRowCard
+                  key={link.id}
+                  link={link}
+                  onEdit={openEdit}
+                  onToggleActive={handleToggleActive}
+                  onToggleFeatured={handleToggleFeatured}
+                  onRequestDelete={setDeleteTarget}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* Studio Rich Blocks Toolbar */}
-        <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+        <section className="flex flex-col gap-3 rounded-[16px] border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="text-small font-semibold">
@@ -984,52 +1059,8 @@ export function LinksEditor({
           </div>
         </section>
 
-        {/* Free plan link counter */}
-        {limits.maxLinks !== null && (
-          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-small">
-              <span className="font-semibold">
-                {links.length} de {limits.maxLinks} links no Grátis
-              </span>
-              {links.length >= limits.maxLinks && (
-                <Link
-                  href="/app/plano"
-                  className="text-small font-semibold underline"
-                >
-                  Desbloquear links ilimitados no Pro →
-                </Link>
-              )}
-            </div>
-            <Progress
-              value={links.length}
-              max={limits.maxLinks}
-              label="Links usados"
-              tone={links.length >= limits.maxLinks ? "warning" : "default"}
-            />
-          </div>
-        )}
-
-        {downgraded && links.some((l) => !l.active) && (
-          <Alert tone="warning" title="Links pausados no retorno ao Grátis">
-            Links acima do limite de 5 foram pausados automaticamente (nenhum foi
-            apagado). Para reativar todos de uma vez, volte para o{" "}
-            <Link href="/app/plano" className="font-semibold underline">
-              plano Pro →
-            </Link>
-          </Alert>
-        )}
-
-        {limitError && (
-          <Alert tone="warning" title="Limite de links atingido">
-            {limitError}{" "}
-            <Link href="/app/plano" className="font-semibold underline">
-              Assinar o Pro →
-            </Link>
-          </Alert>
-        )}
-
         {/* Featured summary */}
-        <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+        <section className="flex flex-col gap-2 rounded-[16px] border border-line bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-small font-semibold">Botão principal</span>
             <Badge variant="neutral">Alfinete</Badge>
@@ -1059,7 +1090,7 @@ export function LinksEditor({
         </section>
 
         {/* Contact shortcuts */}
-        <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+        <section className="flex flex-col gap-2 rounded-[16px] border border-line bg-surface p-4">
           <h2 className="text-small font-semibold">Atalhos de contato</h2>
           <p className="text-caption text-ink-muted">
             Escolha quais botões rápidos aparecem quando você preencher os dados
@@ -1084,58 +1115,6 @@ export function LinksEditor({
               }
             />
           </div>
-        </section>
-
-        {/* Sortable links & blocks list */}
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-small font-semibold">
-              Seus cards e blocos ({links.length})
-            </h2>
-            <span className="text-caption text-ink-muted">
-              Segure e arraste para misturar e reordenar
-            </span>
-          </div>
-
-          {links.length === 0 ? (
-            <EmptyState
-              icon="link"
-              title="Nenhum link ainda"
-              text="Adicione seu Instagram, WhatsApp, galeria de fotos, vídeo ou card de serviço."
-              action={
-                <Button size="md" onClick={() => openCreateBlock("link")}>
-                  <Icon name="plus" size={16} />
-                  Adicionar primeiro link
-                </Button>
-              }
-            />
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={links.map((l) => l.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="flex flex-col gap-2.5">
-                  {links.map((link) => (
-                    <SortableLinkRow
-                      key={link.id}
-                      link={link}
-                      canResize={limits.customTheme}
-                      onEdit={openEdit}
-                      onToggleActive={handleToggleActive}
-                      onToggleFeatured={handleToggleFeatured}
-                      onChangeSize={handleChangeSize}
-                      onRequestDelete={setDeleteTarget}
-                    />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
         </section>
       </div>
 
@@ -1220,53 +1199,69 @@ export function LinksEditor({
             </div>
           )}
 
-          {/* URL Field (for Link, YouTube, Service) */}
-          {draft.blockKind !== "gallery" && (
-            <div className="flex flex-col gap-1.5">
-              <Input
-                label={
-                  draft.blockKind === "youtube"
-                    ? "Link do vídeo no YouTube"
-                    : draft.blockKind === "service"
-                      ? "Link de ação (WhatsApp, agendamento ou checkout)"
-                      : "Endereço (URL ou chave Pix)"
-                }
-                type="url"
-                inputMode="url"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder={
-                  draft.blockKind === "youtube"
-                    ? "https://www.youtube.com/watch?v=..."
-                    : draft.blockKind === "service"
-                      ? "https://wa.me/5511999999999"
-                      : "https://instagram.com/seunegocio"
-                }
-                value={draft.url}
-                onChange={(e) => handleUrlChange(e.target.value)}
-                required
-              />
-              {(draft.blockKind === "link" ||
-                draft.blockKind === "service") && (
-                <button
-                  type="button"
-                  onClick={() => setUtmModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 self-start cursor-pointer text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
-                >
-                  <Icon
-                    name={hasUtmParams(draft.url) ? "check" : "link"}
-                    size={13}
-                    className={
-                      hasUtmParams(draft.url) ? "text-positive" : undefined
-                    }
-                  />
-                  {hasUtmParams(draft.url)
-                    ? "UTM configurado · Editar parâmetros UTM"
-                    : "Adicionar UTM (para Analytics e rastreamento)"}
-                </button>
-              )}
+          {/* Presets when creating a link */}
+          {!draft.id && draft.blockKind === "link" && (
+            <div className="flex flex-col gap-2">
+              <span className="text-small font-semibold text-ink">
+                Principais
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {LINK_MODAL_PRESETS.map((preset) => {
+                  const active = draft.presetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          presetId: preset.id,
+                          pixType:
+                            preset.id === "pix"
+                              ? (prev.pixType ?? "cpf")
+                              : undefined,
+                          slotKind: preset.slotKind,
+                          icon: preset.icon,
+                          ctaPlaceholder: preset.ctaPlaceholder,
+                          urlLabel: preset.urlLabel,
+                          urlPlaceholder: preset.urlPlaceholder,
+                          url:
+                            preset.id === "pix"
+                              ? formatPixInputMask(
+                                  prev.pixType ?? "cpf",
+                                  prev.url,
+                                )
+                              : preset.slotKind === "whatsapp"
+                                ? formatWhatsappInputMask(prev.url)
+                                : prev.url,
+                          error: undefined,
+                        }))
+                      }
+                      className={cx(
+                        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-caption font-medium transition-colors",
+                        active
+                          ? "border-ink bg-ink text-paper"
+                          : "border-line bg-paper text-ink hover:border-line-strong",
+                      )}
+                    >
+                      <LinkIconGlyph iconRef={preset.icon} size={14} />
+                      <span>{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+          )}
+
+          {draft.blockKind === "link" && draft.pixType && (
+            <Alert
+              tone="warning"
+              title="Como funciona o Pix na página"
+              className="border border-line bg-butter/65!"
+            >
+              Ao clicar no botão, o visitante copia sua chave Pix para pagar no
+              app do banco. O pagamento não é feito diretamente pela página.
+            </Alert>
           )}
 
           <div className="flex items-end gap-2.5">
@@ -1289,7 +1284,7 @@ export function LinksEditor({
                   ? "Nome do serviço"
                   : draft.blockKind === "gallery"
                     ? "Título da galeria"
-                    : "Título (CTA)"
+                    : "Texto do botão *"
               }
               value={draft.title}
               maxLength={80}
@@ -1306,12 +1301,128 @@ export function LinksEditor({
                   ? "Ex.: Consultoria Individual"
                   : draft.blockKind === "gallery"
                     ? "Ex.: Nosso Portfólio"
-                    : "Ex.: Chamar no WhatsApp"
+                    : (draft.ctaPlaceholder ?? "Ex.: Chamar no WhatsApp")
               }
               className="flex-1"
               required
             />
           </div>
+
+          {draft.blockKind === "link" && draft.pixType && (
+            <div className="flex flex-col gap-2">
+              <span className="text-small font-semibold text-ink">
+                Tipo de chave
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {PIX_KEY_TYPES.map((pt) => {
+                  const active = draft.pixType === pt.id;
+                  return (
+                    <button
+                      key={pt.id}
+                      type="button"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          pixType: pt.id,
+                          url: "",
+                          error: undefined,
+                        }))
+                      }
+                      className={cx(
+                        "inline-flex h-8 cursor-pointer items-center rounded-pill border px-3 text-caption font-medium transition-colors",
+                        active
+                          ? "border-ink bg-ink text-paper"
+                          : "border-line bg-paper text-ink hover:border-line-strong",
+                      )}
+                    >
+                      {pt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* URL Field (for Link, YouTube, Service) */}
+          {draft.blockKind !== "gallery" && (
+            <div className="flex flex-col gap-1.5">
+              <Input
+                label={
+                  draft.blockKind === "youtube"
+                    ? "Link do vídeo no YouTube"
+                    : draft.blockKind === "service"
+                      ? "Link de ação (WhatsApp, agendamento ou checkout)"
+                      : draft.pixType
+                        ? `Chave Pix (${PIX_KEY_TYPES.find((p) => p.id === draft.pixType)?.label}) *`
+                        : (draft.urlLabel ?? "Link ou chave Pix *")
+                }
+                type={
+                  draft.blockKind === "link" &&
+                  (draft.pixType || draft.slotKind !== "custom")
+                    ? "text"
+                    : "url"
+                }
+                prefix={
+                  draft.blockKind === "link" &&
+                  (draft.slotKind === "whatsapp" ||
+                    draft.pixType === "phone")
+                    ? "+55"
+                    : undefined
+                }
+                inputMode={
+                  draft.blockKind === "link" && draft.pixType
+                    ? PIX_KEY_TYPES.find((p) => p.id === draft.pixType)
+                        ?.inputMode
+                    : draft.blockKind === "link" &&
+                        draft.slotKind === "whatsapp"
+                      ? "tel"
+                      : "url"
+                }
+                maxLength={
+                  draft.blockKind === "link" && draft.pixType
+                    ? PIX_KEY_TYPES.find((p) => p.id === draft.pixType)
+                        ?.maxLength
+                    : undefined
+                }
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={
+                  draft.blockKind === "youtube"
+                    ? "https://www.youtube.com/watch?v=..."
+                    : draft.blockKind === "service"
+                      ? "https://wa.me/5511999999999"
+                      : draft.pixType
+                        ? PIX_KEY_TYPES.find((p) => p.id === draft.pixType)
+                            ?.placeholder
+                        : (draft.urlPlaceholder ??
+                          "https://seusite.com.br ou chave Pix")
+                }
+                value={draft.url}
+                onChange={(e) => handleUrlChange(e.target.value)}
+                required
+              />
+              {((draft.blockKind === "link" && !draft.pixType) ||
+                draft.blockKind === "service") && (
+                <button
+                  type="button"
+                  onClick={() => setUtmModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 self-start cursor-pointer text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+                >
+                  <Icon
+                    name={hasUtmParams(draft.url) ? "check" : "link"}
+                    size={13}
+                    className={
+                      hasUtmParams(draft.url) ? "text-positive" : undefined
+                    }
+                  />
+                  {hasUtmParams(draft.url)
+                    ? "UTM configurado · Editar parâmetros UTM"
+                    : "Adicionar UTM (para Analytics e rastreamento)"}
+                </button>
+              )}
+            </div>
+          )}
 
           <Input
             label={
@@ -1484,7 +1595,7 @@ export function LinksEditor({
 
           {draft.blockKind === "link" && (
             <Checkbox
-              label="Destacar como botão principal (com alfinete)"
+              label="Destacar como botão principal (no topo da página)"
               checked={draft.featured}
               onChange={(e) =>
                 setDraft((p) => ({ ...p, featured: e.target.checked }))

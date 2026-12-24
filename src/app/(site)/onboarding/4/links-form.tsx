@@ -11,13 +11,17 @@ import { useFormStatus } from "react-dom";
 import { IconPicker } from "@/components/app/IconPicker";
 import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
-import { Alert, Button, Icon, cx } from "@/components/ui";
-import { detectLink } from "@/lib/link-detect";
+import { Alert, Button, Dialog, Icon, Input, cx } from "@/components/ui";
+import { detectLink, detectPixKey, type PixType } from "@/lib/link-detect";
 import {
+  LINK_MODAL_PRESETS as MODAL_PRESETS,
+  PIX_KEY_TYPES as PIX_TYPES,
   extractSocialDisplayValue,
   extractWhatsappDisplayValue,
+  formatPixInputMask,
   formatWhatsappInputMask,
   resolveOnboardingLink,
+  resolvePixInput,
   type LinkSlotKind,
 } from "@/lib/onboarding-links";
 import { useLocalDraft } from "@/lib/use-local-draft";
@@ -35,28 +39,21 @@ const DEFAULT_SLOTS: DefaultSlot[] = [
   {
     slotKind: "whatsapp",
     title: "Chamar no WhatsApp",
-    ctaPlaceholder: "Ex.: Chamar no WhatsApp",
+    ctaPlaceholder: "Digite o texto do botão (ex.: Chamar no WhatsApp)",
     icon: "si:whatsapp",
     placeholder: "(11) 99999-9999 ou 0800 123 4567",
   },
   {
     slotKind: "instagram",
     title: "Instagram",
-    ctaPlaceholder: "Ex.: Seguir no Instagram",
+    ctaPlaceholder: "Digite o texto do botão (ex.: Seguir no Instagram)",
     icon: "si:instagram",
     placeholder: "seuperfil ou instagram.com/seuperfil",
   },
   {
-    slotKind: "tiktok",
-    title: "TikTok",
-    ctaPlaceholder: "Ex.: Vídeos no TikTok",
-    icon: "si:tiktok",
-    placeholder: "seuperfil ou tiktok.com/@seuperfil",
-  },
-  {
     slotKind: "site",
     title: "Site ou YouTube",
-    ctaPlaceholder: "Ex.: Meu canal / Loja oficial",
+    ctaPlaceholder: "Digite o texto do botão (ex.: Meu canal / Loja oficial)",
     icon: "lm:site",
     placeholder: "seusite.com.br ou link do YouTube",
   },
@@ -73,8 +70,24 @@ type LinkDraft = {
   icon: string;
   placeholder: string;
   isDefault?: boolean;
+  paused?: boolean;
   error?: string;
 };
+
+type LinkModalState = {
+  mode: "add" | "edit";
+  clientKey?: string;
+  presetId?: string;
+  pixType?: PixType;
+  slotKind: LinkSlotKind;
+  icon: string;
+  title: string;
+  url: string;
+  ctaPlaceholder?: string;
+  urlLabel?: string;
+  urlPlaceholder?: string;
+  error?: string;
+} | null;
 
 function matchesSlot(
   link: { title: string; icon: string; url: string },
@@ -165,7 +178,7 @@ function buildInitialDrafts(
       drafts.push({
         clientKey: `default-${slot.slotKind}`,
         slotKind: slot.slotKind,
-        title: slot.title,
+        title: "",
         ctaPlaceholder: slot.ctaPlaceholder,
         titleEdited: false,
         url: "",
@@ -253,6 +266,8 @@ export function LinksForm({
     buildInitialDrafts(initialLinks),
   );
   const [pickerTargetKey, setPickerTargetKey] = useState<string | null>(null);
+  const [linkModal, setLinkModal] = useState<LinkModalState>(null);
+  const [modalIconPickerOpen, setModalIconPickerOpen] = useState(false);
 
   const restoreDraft = useCallback((saved: Partial<LinkDraft>[]) => {
     if (Array.isArray(saved) && saved.length > 0) {
@@ -286,6 +301,7 @@ export function LinksForm({
               item.placeholder ||
               "Cole qualquer link ou chave Pix",
             isDefault: item.isDefault,
+            paused: Boolean(item.paused),
             error: undefined,
           };
         }),
@@ -359,20 +375,144 @@ export function LinksForm({
     );
   }
 
-  function addExtraLink() {
-    setDrafts((prev) => [
-      ...prev,
-      {
-        clientKey: `extra-${Date.now()}`,
-        slotKind: "custom",
-        title: "",
-        ctaPlaceholder: "Texto do botão (ex.: Ver cardápio, Agendar)",
-        titleEdited: false,
-        url: "",
-        icon: "lm:link",
-        placeholder: "Cole qualquer link ou chave Pix",
-      },
-    ]);
+  function openAddLinkModal() {
+    setLinkModal({
+      mode: "add",
+      slotKind: "custom",
+      icon: "lm:link",
+      title: "",
+      url: "",
+    });
+  }
+
+  function openEditLinkModal(item: LinkDraft) {
+    const detectedPix = detectPixKey(item.url);
+    const isPix = item.icon === "si:pix" || Boolean(detectedPix);
+    const pixType: PixType | undefined = isPix
+      ? (detectedPix?.type ?? "cpf")
+      : undefined;
+    setLinkModal({
+      mode: "edit",
+      clientKey: item.clientKey,
+      presetId: isPix ? "pix" : undefined,
+      pixType,
+      slotKind: item.slotKind,
+      icon: item.icon,
+      title: item.title,
+      url: pixType ? formatPixInputMask(pixType, item.url) : item.url,
+    });
+  }
+
+  function togglePauseDraft(clientKey: string) {
+    setDrafts((prev) =>
+      prev.map((item) =>
+        item.clientKey === clientKey
+          ? { ...item, paused: !item.paused, error: undefined }
+          : item,
+      ),
+    );
+  }
+
+  function handleModalUrlChange(rawValue: string) {
+    setLinkModal((prev) => {
+      if (!prev) return prev;
+      if (prev.pixType) {
+        return {
+          ...prev,
+          url: formatPixInputMask(prev.pixType, rawValue),
+          error: undefined,
+        };
+      }
+      if (prev.slotKind === "whatsapp") {
+        return {
+          ...prev,
+          url: formatWhatsappInputMask(rawValue),
+          error: undefined,
+        };
+      }
+      if (prev.slotKind === "custom") {
+        const detected = detectLink(rawValue);
+        return {
+          ...prev,
+          url: rawValue,
+          icon: detected ? detected.icon : prev.icon,
+          error: undefined,
+        };
+      }
+      return { ...prev, url: rawValue, error: undefined };
+    });
+  }
+
+  function handleSaveModal() {
+    if (!linkModal) return;
+    const trimmedTitle = linkModal.title.trim();
+    if (!trimmedTitle) {
+      setLinkModal((prev) =>
+        prev ? { ...prev, error: "Digite o texto do botão." } : prev,
+      );
+      return;
+    }
+
+    let nextUrl = linkModal.url;
+    if (linkModal.pixType) {
+      const pixRes = resolvePixInput(linkModal.pixType, linkModal.url);
+      if (!pixRes.ok) {
+        setLinkModal((prev) =>
+          prev ? { ...prev, error: pixRes.error } : prev,
+        );
+        return;
+      }
+      nextUrl = pixRes.key;
+    } else {
+      const resolved = resolveOnboardingLink(linkModal.slotKind, linkModal.url);
+      if (resolved.status === "empty") {
+        setLinkModal((prev) =>
+          prev ? { ...prev, error: "Informe o link ou telefone." } : prev,
+        );
+        return;
+      }
+      if (resolved.status === "invalid") {
+        setLinkModal((prev) =>
+          prev ? { ...prev, error: resolved.error } : prev,
+        );
+        return;
+      }
+    }
+
+    if (linkModal.mode === "add") {
+      setDrafts((prev) => [
+        ...prev,
+        {
+          clientKey: `extra-${Date.now()}`,
+          slotKind: linkModal.slotKind,
+          title: trimmedTitle,
+          ctaPlaceholder:
+            linkModal.ctaPlaceholder ??
+            "Digite o texto do botão (ex.: Ver cardápio, Agendar)",
+          titleEdited: true,
+          url: nextUrl,
+          icon: linkModal.icon,
+          placeholder:
+            linkModal.urlPlaceholder ?? "Cole qualquer link ou chave Pix",
+        },
+      ]);
+    } else if (linkModal.clientKey) {
+      setDrafts((prev) =>
+        prev.map((item) =>
+          item.clientKey === linkModal.clientKey
+            ? {
+                ...item,
+                icon: linkModal.icon,
+                title: trimmedTitle,
+                titleEdited: true,
+                url: nextUrl,
+                error: undefined,
+              }
+            : item,
+        ),
+      );
+    }
+    setLinkModal(null);
   }
 
   function removeDraft(clientKey: string) {
@@ -389,17 +529,29 @@ export function LinksForm({
   );
 
   const readyCount = useMemo(
-    () => evaluatedDrafts.filter((d) => d.resolved.status === "ready").length,
+    () =>
+      evaluatedDrafts.filter(
+        ({ item, resolved }) =>
+          !item.paused &&
+          resolved.status === "ready" &&
+          item.title.trim().length > 0,
+      ).length,
     [evaluatedDrafts],
   );
 
   const serializedLinks = useMemo(() => {
     const readyItems = evaluatedDrafts.flatMap(({ item, resolved }) => {
-      if (resolved.status !== "ready") return [];
+      if (
+        item.paused ||
+        resolved.status !== "ready" ||
+        item.title.trim().length === 0
+      ) {
+        return [];
+      }
       return [
         {
           id: item.id,
-          title: item.title.trim() || resolved.title || "Link",
+          title: item.title.trim(),
           url: resolved.url,
           icon: item.icon,
         },
@@ -412,6 +564,9 @@ export function LinksForm({
     let hasInvalid = false;
 
     const validated = drafts.map((item) => {
+      if (item.paused) {
+        return { ...item, error: undefined };
+      }
       const resolved = resolveOnboardingLink(item.slotKind, item.url);
       if (resolved.status === "invalid") {
         hasInvalid = true;
@@ -498,8 +653,12 @@ export function LinksForm({
         <input type="hidden" name="links" value={serializedLinks} />
 
         {evaluatedDrafts.map(({ item, resolved }) => {
-          const isReady = resolved.status === "ready";
-          const hasError = Boolean(item.error);
+          const isPaused = Boolean(item.paused);
+          const isUrlReady = resolved.status === "ready";
+          const hasTitle = item.title.trim().length > 0;
+          const missingTitle = !isPaused && isUrlReady && !hasTitle;
+          const isReady = !isPaused && isUrlReady && hasTitle;
+          const hasError = !isPaused && Boolean(item.error);
           const isWhatsapp = item.slotKind === "whatsapp";
           const isSocial =
             item.slotKind === "instagram" || item.slotKind === "tiktok";
@@ -509,12 +668,14 @@ export function LinksForm({
               key={item.clientKey}
               className={cx(
                 "flex flex-col gap-2.5 rounded-[10px] border bg-surface p-3.5",
-                "transition-[border-color] duration-(--duration-base) ease-out",
-                hasError
-                  ? "border-negative/50"
-                  : isReady
-                    ? "border-positive/45"
-                    : "border-line",
+                "transition-[border-color,opacity] duration-(--duration-base) ease-out",
+                isPaused
+                  ? "border-line opacity-60"
+                  : hasError
+                    ? "border-negative/50"
+                    : isReady
+                      ? "border-positive/45"
+                      : "border-line",
               )}
             >
               <div className="flex items-center gap-2">
@@ -541,23 +702,65 @@ export function LinksForm({
                   maxLength={80}
                   value={item.title}
                   onChange={(e) => updateTitle(item.clientKey, e.target.value)}
-                  className="h-10 min-w-0 flex-1 rounded-[8px] border border-line bg-paper/45 px-3 text-body font-semibold text-ink transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-out placeholder:font-normal placeholder:text-ink-muted hover:border-line-strong focus:border-action focus:bg-surface focus:shadow-[0_0_0_1px_var(--action)] focus:outline-none"
+                  className={cx(
+                    "h-10 min-w-0 flex-1 rounded-[8px] border px-3 text-body font-semibold text-ink transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-out placeholder:font-normal placeholder:text-ink-muted focus:bg-surface focus:outline-none",
+                    missingTitle
+                      ? "border-warning bg-warning-soft/25 focus:border-warning focus:shadow-[0_0_0_1px_var(--warning)]"
+                      : "border-line bg-paper/45 hover:border-line-strong focus:border-action focus:shadow-[0_0_0_1px_var(--action)]",
+                  )}
                 />
 
-                {!item.isDefault && (
+                <div className="flex shrink-0 items-center gap-0.5">
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     radius="sm"
                     iconOnly
-                    className="size-10 text-ink-muted hover:text-ink"
-                    aria-label={`Remover ${item.title || "link"}`}
+                    className="size-9 text-ink-muted hover:text-ink"
+                    aria-label={`Editar ${item.title || "link"}`}
+                    title="Editar"
+                    onClick={() => openEditLinkModal(item)}
+                  >
+                    <Icon name="edit" size={16} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    radius="sm"
+                    iconOnly
+                    aria-pressed={isPaused}
+                    className={cx(
+                      "size-9",
+                      isPaused
+                        ? "text-action hover:text-action-strong"
+                        : "text-ink-muted hover:text-ink",
+                    )}
+                    aria-label={
+                      isPaused
+                        ? `Retomar ${item.title || "link"}`
+                        : `Pausar ${item.title || "link"}`
+                    }
+                    title={isPaused ? "Retomar" : "Pausar"}
+                    onClick={() => togglePauseDraft(item.clientKey)}
+                  >
+                    <Icon name={isPaused ? "play" : "pause"} size={16} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    radius="sm"
+                    iconOnly
+                    className="size-9 text-ink-muted hover:bg-negative-soft hover:text-negative"
+                    aria-label={`Excluir ${item.title || "link"}`}
+                    title="Excluir"
                     onClick={() => removeDraft(item.clientKey)}
                   >
-                    <Icon name="close" size={16} />
+                    <Icon name="trash" size={16} />
                   </Button>
-                )}
+                </div>
               </div>
 
               <div
@@ -617,10 +820,19 @@ export function LinksForm({
                 )}
               </div>
 
-              {hasError ? (
+              {isPaused ? (
+                <p className="text-caption text-ink-muted">
+                  Pausado · não aparece na página
+                </p>
+              ) : hasError ? (
                 <p className="flex items-center gap-1.5 text-caption text-negative">
                   <Icon name="warning" size={14} className="shrink-0" />
                   {item.error}
+                </p>
+              ) : missingTitle ? (
+                <p className="flex items-center gap-1.5 text-caption text-warning">
+                  <Icon name="warning" size={14} className="shrink-0" />
+                  Digite o texto do botão acima para ativar este link.
                 </p>
               ) : isReady ? (
                 <p className="truncate text-caption text-positive">
@@ -638,17 +850,235 @@ export function LinksForm({
           size="md"
           radius="sm"
           className="mt-1 self-start"
-          onClick={addExtraLink}
+          onClick={openAddLinkModal}
         >
           <Icon name="plus" size={16} />
           Adicionar outro link
         </Button>
       </form>
 
+      <Dialog
+        open={Boolean(linkModal)}
+        onClose={() => setLinkModal(null)}
+        title={linkModal?.mode === "edit" ? "Editar link" : "Adicionar link"}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setLinkModal(null)}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={handleSaveModal}>
+              {linkModal?.mode === "edit" ? "Salvar alterações" : "Adicionar link"}
+            </Button>
+          </>
+        }
+      >
+        {linkModal && (
+          <div className="flex flex-col gap-4 pt-1">
+            {linkModal.mode === "add" && (
+              <div className="flex flex-col gap-2">
+                <span className="text-small font-semibold text-ink">
+                  Principais
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {MODAL_PRESETS.map((preset) => {
+                    const active = linkModal.presetId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() =>
+                          setLinkModal((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  presetId: preset.id,
+                                  pixType:
+                                    preset.id === "pix"
+                                      ? (prev.pixType ?? "cpf")
+                                      : undefined,
+                                  slotKind: preset.slotKind,
+                                  icon: preset.icon,
+                                  ctaPlaceholder: preset.ctaPlaceholder,
+                                  urlLabel: preset.urlLabel,
+                                  urlPlaceholder: preset.urlPlaceholder,
+                                  url:
+                                    preset.id === "pix"
+                                      ? formatPixInputMask(
+                                          prev.pixType ?? "cpf",
+                                          prev.url,
+                                        )
+                                      : preset.slotKind === "whatsapp"
+                                        ? formatWhatsappInputMask(prev.url)
+                                        : prev.url,
+                                  error: undefined,
+                                }
+                              : prev,
+                          )
+                        }
+                        className={cx(
+                          "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-caption font-medium transition-colors",
+                          active
+                            ? "border-ink bg-ink text-paper"
+                            : "border-line bg-paper text-ink hover:border-line-strong",
+                        )}
+                      >
+                        <LinkIconGlyph iconRef={preset.icon} size={14} />
+                        <span>{preset.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {linkModal.pixType && (
+              <Alert
+                tone="warning"
+                title="Como funciona o Pix na página"
+                className="border border-line bg-butter/65!"
+              >
+                Ao clicar no botão, o visitante copia sua chave Pix para pagar
+                no app do banco. O pagamento não é feito diretamente pela página.
+              </Alert>
+            )}
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Escolher ícone do link"
+                onClick={() => setModalIconPickerOpen(true)}
+                className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-line bg-paper text-ink transition-colors hover:border-line-strong"
+              >
+                <LinkIconGlyph iconRef={linkModal.icon} size={22} />
+              </button>
+              <div className="flex flex-col items-start gap-1">
+                <span className="text-small font-semibold text-ink">Ícone</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  radius="sm"
+                  className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
+                  onClick={() => setModalIconPickerOpen(true)}
+                >
+                  Escolher ícone
+                </Button>
+              </div>
+            </div>
+
+            <Input
+              label="Texto do botão *"
+              placeholder={
+                linkModal.ctaPlaceholder ?? "Ex.: Ver cardápio, Agendar horário"
+              }
+              maxLength={80}
+              value={linkModal.title}
+              onChange={(e) =>
+                setLinkModal((prev) =>
+                  prev ? { ...prev, title: e.target.value, error: undefined } : prev,
+                )
+              }
+            />
+
+            {linkModal.pixType && (
+              <div className="flex flex-col gap-2">
+                <span className="text-small font-semibold text-ink">
+                  Tipo de chave
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {PIX_TYPES.map((pt) => {
+                    const active = linkModal.pixType === pt.id;
+                    return (
+                      <button
+                        key={pt.id}
+                        type="button"
+                        onClick={() =>
+                          setLinkModal((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  pixType: pt.id,
+                                  url: "",
+                                  error: undefined,
+                                }
+                              : prev,
+                          )
+                        }
+                        className={cx(
+                          "inline-flex h-8 cursor-pointer items-center rounded-pill border px-3 text-caption font-medium transition-colors",
+                          active
+                            ? "border-ink bg-ink text-paper"
+                            : "border-line bg-paper text-ink hover:border-line-strong",
+                        )}
+                      >
+                        {pt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <Input
+              label={
+                linkModal.pixType
+                  ? `Chave Pix (${PIX_TYPES.find((p) => p.id === linkModal.pixType)?.label}) *`
+                  : (linkModal.urlLabel ??
+                    (linkModal.slotKind === "whatsapp"
+                      ? "Telefone do WhatsApp *"
+                      : linkModal.slotKind === "instagram" ||
+                          linkModal.slotKind === "tiktok"
+                        ? "Perfil ou link *"
+                        : "Link ou chave Pix *"))
+              }
+              prefix={
+                linkModal.slotKind === "whatsapp" ||
+                linkModal.pixType === "phone"
+                  ? "+55"
+                  : undefined
+              }
+              inputMode={
+                linkModal.pixType
+                  ? PIX_TYPES.find((p) => p.id === linkModal.pixType)?.inputMode
+                  : undefined
+              }
+              maxLength={
+                linkModal.pixType
+                  ? PIX_TYPES.find((p) => p.id === linkModal.pixType)?.maxLength
+                  : undefined
+              }
+              placeholder={
+                linkModal.pixType
+                  ? PIX_TYPES.find((p) => p.id === linkModal.pixType)
+                      ?.placeholder
+                  : (linkModal.urlPlaceholder ??
+                    (linkModal.slotKind === "whatsapp"
+                      ? "(11) 99999-9999"
+                      : "https://seusite.com.br ou chave Pix"))
+              }
+              value={linkModal.url}
+              onChange={(e) => handleModalUrlChange(e.target.value)}
+              error={linkModal.error}
+            />
+          </div>
+        )}
+      </Dialog>
+
       <IconPicker
-        open={Boolean(pickerItem)}
-        value={pickerItem?.icon ?? "lm:link"}
+        open={Boolean(pickerItem) || modalIconPickerOpen}
+        value={
+          modalIconPickerOpen
+            ? (linkModal?.icon ?? "lm:link")
+            : (pickerItem?.icon ?? "lm:link")
+        }
         onSelect={(iconRef) => {
+          if (modalIconPickerOpen) {
+            setLinkModal((prev) =>
+              prev ? { ...prev, icon: iconRef } : prev,
+            );
+            setModalIconPickerOpen(false);
+            return;
+          }
           if (!pickerTargetKey) return;
           setDrafts((prev) =>
             prev.map((d) =>
@@ -656,7 +1086,10 @@ export function LinksForm({
             ),
           );
         }}
-        onClose={() => setPickerTargetKey(null)}
+        onClose={() => {
+          setModalIconPickerOpen(false);
+          setPickerTargetKey(null);
+        }}
       />
     </OnboardingShell>
   );

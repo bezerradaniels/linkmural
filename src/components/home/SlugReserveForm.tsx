@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, Spinner, cx } from "@/components/ui";
@@ -47,7 +48,9 @@ export function SlugReserveForm({
 }) {
   const router = useRouter();
   const statusId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
+  const [strippedHint, setStrippedHint] = useState(false);
   const [check, setCheck] = useState<Check>({ phase: "idle" });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -114,7 +117,10 @@ export function SlugReserveForm({
       router.push("/cadastro");
       return;
     }
-    if (!validFormat || taken) return;
+    if (!validFormat || taken) {
+      inputRef.current?.focus();
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -167,7 +173,17 @@ export function SlugReserveForm({
   let message: React.ReactNode = "Grátis e sem cartão de crédito.";
   let messageTone = "text-ink-muted";
   if (submitError) {
-    message = submitError;
+    message = (
+      <>
+        <span>{submitError}</span>{" "}
+        <Link
+          href="/cadastro"
+          className="font-semibold text-ink underline underline-offset-2"
+        >
+          Continuar para o cadastro
+        </Link>
+      </>
+    );
     messageTone = "text-negative";
   } else if (current.phase === "checking") {
     message = (
@@ -185,7 +201,7 @@ export function SlugReserveForm({
           <strong className="font-semibold text-ink">
             linkmural.com/{current.slug}
           </strong>{" "}
-          está livre. Reserve agora.
+          está livre. Reserva grátis por 30 min.
         </span>
       </>
     );
@@ -193,6 +209,8 @@ export function SlugReserveForm({
   } else if (current.phase === "done") {
     message = STATUS_TEXT[current.status as Exclude<SlugStatus, "livre">];
     messageTone = "text-negative";
+  } else if (strippedHint) {
+    message = "Use apenas letras minúsculas, números e hífen (até 30 caracteres).";
   }
 
   return (
@@ -211,7 +229,9 @@ export function SlugReserveForm({
       >
         <label
           className={cx(
-            "flex min-h-13 flex-1 cursor-text items-center rounded-pill border bg-surface px-5 text-body-lg sm:min-h-12 sm:border-0 sm:bg-transparent sm:pr-1 sm:pl-4",
+            "flex min-h-13 flex-1 cursor-text items-center rounded-pill border bg-surface pr-2 pl-5 text-body-lg sm:min-h-12 sm:border-0 sm:bg-transparent sm:pr-1 sm:pl-4",
+            "transition-[border-color,box-shadow] duration-(--duration-base) ease-out",
+            "focus-within:border-ink focus-within:shadow-[0_0_0_3px_var(--accent-soft)] sm:focus-within:shadow-none",
             taken ? "border-negative" : "border-line-strong",
             tone === "butter" && "shadow-sm sm:shadow-none",
           )}
@@ -220,6 +240,7 @@ export function SlugReserveForm({
             linkmural.com/
           </span>
           <input
+            ref={inputRef}
             type="text"
             name="slug"
             inputMode="url"
@@ -228,15 +249,34 @@ export function SlugReserveForm({
             spellCheck={false}
             value={value}
             onChange={(e) => {
-              setValue(normalizeSlugInput(e.target.value));
+              const raw = e.target.value;
+              const next = normalizeSlugInput(raw);
+              setStrippedHint(next !== raw.toLowerCase());
+              setValue(next);
               setSubmitError(null);
             }}
             placeholder="seunegocio"
             aria-label="Endereço da sua página"
             aria-describedby={statusId}
-            aria-invalid={taken || undefined}
-            className="w-full min-w-0 bg-transparent font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none"
+            aria-invalid={taken || Boolean(submitError) || undefined}
+            className="w-full min-w-0 bg-transparent font-medium text-ink placeholder:text-ink-muted focus:outline-none"
           />
+          {value.length > 0 && (
+            <button
+              type="button"
+              aria-label="Limpar endereço"
+              onClick={() => {
+                setValue("");
+                setStrippedHint(false);
+                setSubmitError(null);
+                setCheck({ phase: "idle" });
+                inputRef.current?.focus();
+              }}
+              className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors duration-(--duration-fast) ease-out hover:bg-hover hover:text-ink"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
         </label>
         <button
           type="submit"
@@ -244,8 +284,12 @@ export function SlugReserveForm({
           className="inline-flex min-h-13 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-pill bg-action px-6 text-body-lg font-semibold text-on-action transition-[background-color,transform] duration-(--duration-fast) ease-out hover:bg-action-strong active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:min-h-12"
         >
           {submitting ? <Spinner /> : null}
-          {slug && !taken ? "Reservar endereço" : "Criar página grátis"}
-          {!submitting && <Icon name="arrow" size={18} />}
+          {taken
+            ? "Escolha outro nome"
+            : slug
+              ? "Reservar endereço"
+              : "Criar página grátis"}
+          {!submitting && !taken && <Icon name="arrow" size={18} />}
         </button>
       </div>
 
@@ -273,7 +317,17 @@ export function SlugReserveForm({
             <button
               key={s}
               type="button"
-              onClick={() => setValue(s)}
+              onClick={() => {
+                setValue(s);
+                setStrippedHint(false);
+                setSubmitError(null);
+                setCheck({
+                  phase: "done",
+                  slug: s,
+                  status: "livre",
+                  suggestions: [],
+                });
+              }}
               className="min-h-11 cursor-pointer rounded-pill border border-line-strong bg-surface px-4 text-small font-medium text-ink transition-[border-color] duration-(--duration-fast) ease-out hover:border-ink"
             >
               {s}

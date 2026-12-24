@@ -32,23 +32,23 @@ export function AdminKpiSparkCard({ item }: { item: KpiSparkData }) {
   const isGood = item.positiveIsGood ? delta >= 0 : delta <= 0;
 
   return (
-    <div className="flex flex-col justify-between overflow-hidden rounded-[10px] border border-[#EAECF0] bg-white pt-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+    <div className="flex flex-col justify-between overflow-hidden rounded-[10px] border border-line bg-surface pt-2.5 shadow-sm">
       <div className="px-3">
-        <p className="truncate text-[15px] font-medium text-[#667085]">
+        <p className="truncate text-[15px] font-medium text-ink-muted">
           {item.label}
         </p>
-        <p className="mt-0.5 text-[24px] leading-tight font-bold tracking-tight text-[#101828] tabular-nums">
+        <p className="mt-0.5 text-[24px] leading-tight font-bold tracking-tight text-ink tabular-nums">
           {item.value}
         </p>
         <p className="mt-0.5 flex items-center gap-1 truncate text-[14px] font-medium">
           <span
             className={`font-semibold tabular-nums ${
-              isGood ? "text-[#10B981]" : "text-[#EF4444]"
+              isGood ? "text-positive" : "text-negative"
             }`}
           >
             {isUp ? "↑" : isDown ? "↓" : "•"} {Math.abs(delta).toFixed(1)}%
           </span>
-          <span className="truncate text-[#98A2B3]">{item.compareLabel}</span>
+          <span className="truncate text-ink-muted">{item.compareLabel}</span>
         </p>
       </div>
 

@@ -40,7 +40,7 @@ export function StylePicker({
       step={6}
       title="Escolha o estilo da sua página"
       subtitle="Paleta e tipografia prontas para o seu negócio. Você pode trocar quando quiser."
-      backHref="/onboarding/5"
+      backHref="/onboarding/4"
       slug={slug}
       footer={
         <>
@@ -140,9 +140,9 @@ export function StylePicker({
               </div>
 
               {/* Mini preview bars */}
-              <div className="mt-3 grid grid-cols-2 gap-1.5">
+              <div className="mt-3 flex flex-col gap-1.5">
                 <span
-                  className="col-span-2 flex h-6 items-center justify-between rounded-[6px] px-2 text-[10.5px] font-semibold"
+                  className="flex h-6 items-center justify-between rounded-[6px] px-2 text-[10.5px] font-semibold"
                   style={{
                     backgroundColor: style.palette.accent,
                     color: style.palette.onAccent,
@@ -152,7 +152,7 @@ export function StylePicker({
                   <span aria-hidden>↗</span>
                 </span>
                 <span
-                  className="flex h-7 items-center rounded-[6px] border px-2 text-[10px] font-semibold"
+                  className="flex h-6 items-center justify-between rounded-[6px] border px-2 text-[10px] font-semibold"
                   style={{
                     backgroundColor: style.palette.surface,
                     borderColor: style.palette.line,
@@ -160,16 +160,18 @@ export function StylePicker({
                   }}
                 >
                   <span className="truncate">Instagram</span>
+                  <span aria-hidden>↗</span>
                 </span>
                 <span
-                  className="flex h-7 items-center rounded-[6px] border px-2 text-[10px] font-semibold"
+                  className="flex h-6 items-center justify-between rounded-[6px] border px-2 text-[10px] font-semibold"
                   style={{
                     backgroundColor: style.palette.surface,
                     borderColor: style.palette.line,
                     color: style.palette.ink,
                   }}
                 >
-                  <span className="truncate">TikTok</span>
+                  <span className="truncate">Site</span>
+                  <span aria-hidden>↗</span>
                 </span>
               </div>
             </button>

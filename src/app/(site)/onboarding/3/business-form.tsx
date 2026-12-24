@@ -259,13 +259,14 @@ export function BusinessForm({
             />
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               radius="sm"
+              className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
               loading={uploading}
               onClick={() => fileRef.current?.click()}
             >
-              {uploading ? "Enviando…" : avatarPreview ? "Trocar" : "Enviar"}
+              {uploading ? "Enviando…" : avatarPreview ? "Trocar" : "Escolher"}
             </Button>
             {avatarPreview && !uploading && (
               <Button
@@ -273,7 +274,7 @@ export function BusinessForm({
                 variant="ghost"
                 size="sm"
                 radius="sm"
-                className="text-ink-muted hover:text-ink"
+                className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption text-negative! hover:bg-negative-soft!"
                 onClick={() => {
                   setAvatarPath("");
                   setAvatarPreview(null);
@@ -315,9 +316,10 @@ export function BusinessForm({
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 radius="sm"
+                className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
                 loading={uploadingCover}
                 onClick={() => coverFileRef.current?.click()}
               >
@@ -325,16 +327,17 @@ export function BusinessForm({
                   ? "Enviando…"
                   : coverPreview
                     ? "Trocar"
-                    : "Enviar"}
+                    : "Escolher"}
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 radius="sm"
+                className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
                 onClick={() => setUnsplashOpen(true)}
               >
-                Unsplash
+                Pesquisar na web
               </Button>
             </div>
           </div>
@@ -349,13 +352,14 @@ export function BusinessForm({
               />
               <button
                 type="button"
+                aria-label="Remover imagem de capa"
                 onClick={() => {
                   setCoverPath("");
                   setCoverPreview(null);
                 }}
-                className="absolute top-2 right-2 cursor-pointer rounded-[6px] bg-black/70 px-2.5 py-1 text-caption font-semibold text-white backdrop-blur-xs transition-colors hover:bg-black"
+                className="absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-full bg-negative text-on-negative shadow-sm transition-transform hover:scale-105 active:scale-95"
               >
-                Remover
+                <Icon name="trash" size={15} />
               </button>
             </div>
           )}
@@ -363,17 +367,19 @@ export function BusinessForm({
 
         <Input
           label="Nome do perfil ou negócio *"
+          hint="Nome exibido no topo da sua página para os visitantes."
           name="business_name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
           required
           placeholder="Ex.: @clara.cria ou Studio Força"
-          help={`${name.trim().length}/60 caracteres`}
+          suffix={`${name.trim().length}/60`}
         />
 
         <Input
           label="WhatsApp (opcional)"
+          hint="Adiciona um botão direto de conversa com seu DDD."
           name="whatsapp"
           type="tel"
           inputMode="tel"
@@ -381,11 +387,11 @@ export function BusinessForm({
           value={whatsapp}
           onChange={(e) => setWhatsapp(formatWhatsappInputMask(e.target.value))}
           placeholder="(11) 99999-9999 ou 0800 123 4567"
-          help="Com DDD. Cria um botão direto de WhatsApp na sua página."
         />
 
         <CityInput
           label="Cidade (opcional)"
+          hint="Mostra onde você atende no cabeçalho do mural."
           name="city"
           value={city}
           onChange={setCity}

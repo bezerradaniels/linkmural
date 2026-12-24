@@ -57,59 +57,59 @@ export default async function AdminFaturamentoPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-[#101828]">
+        <h1 className="text-[24px] font-bold tracking-tight text-ink">
           Faturamento
         </h1>
-        <p className="mt-0.5 text-[15px] font-medium text-[#667085]">
+        <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
           Assinaturas sincronizadas da Stripe e receita mensal recorrente (MRR)
           estimada.
         </p>
       </div>
 
       <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <div className="flex flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-          <span className="text-[14px] font-medium text-[#667085]">
+        <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm">
+          <span className="text-[14px] font-medium text-ink-muted">
             Assinaturas ativas
           </span>
-          <span className="text-[24px] font-bold tracking-tight text-[#101828] tabular-nums">
+          <span className="text-[24px] font-bold tracking-tight text-ink tabular-nums">
             {formatMetricNumber(activeRows.length)}
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-          <span className="text-[14px] font-medium text-[#667085]">
+        <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm">
+          <span className="text-[14px] font-medium text-ink-muted">
             MRR estimado
           </span>
-          <span className="text-[24px] font-bold tracking-tight text-[#5B4FE9] tabular-nums">
+          <span className="text-[24px] font-bold tracking-tight text-accent-text tabular-nums">
             {formatBrl(mrrCents)}
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-          <span className="text-[14px] font-medium text-[#667085]">
+        <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm">
+          <span className="text-[14px] font-medium text-ink-muted">
             Cancelamento agendado
           </span>
-          <span className="text-[24px] font-bold tracking-tight text-[#101828] tabular-nums">
+          <span className="text-[24px] font-bold tracking-tight text-ink tabular-nums">
             {formatMetricNumber(scheduledCancelCount)}
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-          <span className="text-[14px] font-medium text-[#667085]">
+        <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm">
+          <span className="text-[14px] font-medium text-ink-muted">
             Pagamento pendente
           </span>
-          <span className="text-[24px] font-bold tracking-tight text-[#EF4444] tabular-nums">
+          <span className="text-[24px] font-bold tracking-tight text-negative tabular-nums">
             {formatMetricNumber(pastDueCount)}
           </span>
         </div>
       </section>
 
-      <section className="flex flex-col gap-2.5 rounded-[10px] border border-[#EAECF0] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+      <section className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold text-[#101828]">
+          <h2 className="text-[17px] font-semibold text-ink">
             Assinaturas
           </h2>
-          <span className="inline-flex h-5 items-center rounded-md bg-[#EEF0FF] px-2 text-[12px] leading-none font-semibold text-[#5B4FE9]">
+          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
             {rows.length}
           </span>
         </div>
@@ -124,7 +124,7 @@ export default async function AdminFaturamentoPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[14px]">
               <thead>
-                <tr className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[12px] font-semibold tracking-wider text-[#667085] uppercase">
+                <tr className="border-b border-line bg-paper text-[12px] font-semibold tracking-wider text-ink-muted uppercase">
                   <th className="py-2 pr-4 pl-3">Cliente</th>
                   <th className="py-2 pr-4">Plano</th>
                   <th className="py-2 pr-4">Status</th>
@@ -132,7 +132,7 @@ export default async function AdminFaturamentoPage() {
                   <th className="py-2 pr-3">Criada em</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F2F4F7]">
+              <tbody className="divide-y divide-line">
                 {rows.map((sub) => {
                   const prof = Array.isArray(sub.profiles)
                     ? sub.profiles[0]
@@ -153,18 +153,18 @@ export default async function AdminFaturamentoPage() {
                         : "—";
 
                   return (
-                    <tr key={sub.id} className="hover:bg-[#F9FAFB]">
+                    <tr key={sub.id} className="hover:bg-paper">
                       <td className="py-2.5 pr-4 pl-3">
-                        <p className="font-semibold text-[#101828]">
+                        <p className="font-semibold text-ink">
                           {prof?.full_name || prof?.email || sub.user_id}
                         </p>
                         {prof?.email && prof?.full_name && (
-                          <p className="text-[13px] text-[#667085]">
+                          <p className="text-[13px] text-ink-muted">
                             {prof.email}
                           </p>
                         )}
                       </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap text-[#344054]">
+                      <td className="py-2.5 pr-4 whitespace-nowrap text-ink-soft">
                         {planLabel} · {intervalLabel}
                       </td>
                       <td className="py-2.5 pr-4 whitespace-nowrap">
@@ -172,10 +172,10 @@ export default async function AdminFaturamentoPage() {
                           {badge.label}
                         </Badge>
                       </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap text-[#667085] tabular-nums">
+                      <td className="py-2.5 pr-4 whitespace-nowrap text-ink-muted tabular-nums">
                         {formatDate(sub.current_period_end)}
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-[#667085] tabular-nums">
+                      <td className="py-2.5 pr-3 whitespace-nowrap text-ink-muted tabular-nums">
                         {formatDate(sub.created_at)}
                       </td>
                     </tr>

@@ -35,7 +35,11 @@ describe("Onboarding Step 4 · LinksForm", () => {
       screen.queryByLabelText("Link pronto para exibir"),
     ).not.toBeInTheDocument();
 
-    // 1. WhatsApp: 2-digit DDD + 9 digits
+    // 1. WhatsApp: 2-digit DDD + 9 digits + button label
+    const whatsappTitle = screen.getByLabelText(
+      "Texto do botão (Digite o texto do botão (ex.: Chamar no WhatsApp))",
+    );
+    await user.type(whatsappTitle, "Chamar no WhatsApp");
     const whatsappInput = screen.getByLabelText("Telefone do WhatsApp com DDD");
     await user.type(whatsappInput, "11999998888");
     expect(whatsappInput).toHaveValue("(11) 99999-8888");
@@ -51,16 +55,24 @@ describe("Onboarding Step 4 · LinksForm", () => {
     expect(counter1.className).toContain("bg-positive-soft");
     expect(counter1.className).toContain("text-positive");
 
-    // 2. Instagram: handle without @
+    // 2. Instagram: handle without @ + button label
+    const igTitle = screen.getByLabelText(
+      "Texto do botão (Digite o texto do botão (ex.: Seguir no Instagram))",
+    );
+    await user.type(igTitle, "Instagram");
     const igInput = screen.getByLabelText("Perfil ou link de Instagram");
     await user.type(igInput, "padariadoze");
     expect(screen.getByText("instagram.com/padariadoze")).toBeInTheDocument();
     expect(screen.getByText("2 de 5 no Grátis")).toBeInTheDocument();
 
-    // 3. TikTok: handle without @
-    const ttInput = screen.getByLabelText("Perfil ou link de TikTok");
-    await user.type(ttInput, "padariadoze");
-    expect(screen.getByText("tiktok.com/@padariadoze")).toBeInTheDocument();
+    // 3. Site ou YouTube + button label
+    const siteTitle = screen.getByLabelText(
+      "Texto do botão (Digite o texto do botão (ex.: Meu canal / Loja oficial))",
+    );
+    await user.type(siteTitle, "Site oficial");
+    const siteInput = screen.getByLabelText("Endereço de Site oficial");
+    await user.type(siteInput, "padariadoze.com.br");
+    expect(screen.getByText("padariadoze.com.br")).toBeInTheDocument();
     expect(screen.getByText("3 de 5 no Grátis")).toBeInTheDocument();
     expect(screen.getAllByLabelText("Link pronto para exibir")).toHaveLength(3);
 
@@ -72,7 +84,7 @@ describe("Onboarding Step 4 · LinksForm", () => {
     expect(payload.map((l) => l.url)).toEqual([
       "https://wa.me/5511999998888",
       "https://instagram.com/padariadoze",
-      "https://tiktok.com/@padariadoze",
+      "https://padariadoze.com.br/",
     ]);
   });
 
@@ -80,6 +92,10 @@ describe("Onboarding Step 4 · LinksForm", () => {
     const user = userEvent.setup();
     render(<LinksForm slug="loja-teste" initialLinks={[]} />);
 
+    const whatsappTitle = screen.getByLabelText(
+      "Texto do botão (Digite o texto do botão (ex.: Chamar no WhatsApp))",
+    );
+    await user.type(whatsappTitle, "WhatsApp");
     const whatsappInput = screen.getByLabelText("Telefone do WhatsApp com DDD");
 
     await user.type(whatsappInput, "1133334444");

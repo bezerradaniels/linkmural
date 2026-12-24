@@ -486,18 +486,18 @@ export function EmpresasTable({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-bold tracking-tight text-[#101828]">
+          <h1 className="text-[24px] font-bold tracking-tight text-ink">
             Empresas
           </h1>
-          <p className="mt-0.5 text-[15px] font-medium text-[#667085]">
+          <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
             Pesquise contas, acompanhe a saúde das assinaturas e gerencie páginas
             publicadas.
           </p>
         </div>
 
-        <span className="inline-flex h-7 items-center rounded-[10px] border border-[#EAECF0] bg-white px-3 text-[13px] font-medium text-[#667085]">
+        <span className="inline-flex h-7 items-center rounded-[10px] border border-line bg-surface px-3 text-[13px] font-medium text-ink-muted">
           Mostrando{" "}
-          <strong className="mx-1 font-semibold text-[#101828]">
+          <strong className="mx-1 font-semibold text-ink">
             {formatMetricNumber(filteredRows.length)}
           </strong>{" "}
           de {formatMetricNumber(rows.length)}
@@ -509,12 +509,12 @@ export function EmpresasTable({
         <button
           type="button"
           onClick={clearAllFilters}
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:border-[#D0D5DD] hover:bg-[#F9FAFB]"
+          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
         >
-          <span className="text-[13px] font-medium text-[#667085]">
+          <span className="text-[13px] font-medium text-ink-muted">
             Empresas
           </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-[#101828] tabular-nums">
+          <span className="text-[22px] leading-none font-bold tracking-tight text-ink tabular-nums">
             {formatMetricNumber(kpis.total)}
           </span>
         </button>
@@ -524,12 +524,12 @@ export function EmpresasTable({
           onClick={() =>
             setFilters({ ...INITIAL_FILTERS, subStatus: "active" })
           }
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:border-[#D0D5DD] hover:bg-[#F9FAFB]"
+          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
         >
-          <span className="text-[13px] font-medium text-[#667085]">
+          <span className="text-[13px] font-medium text-ink-muted">
             Assinantes
           </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-[#10B981] tabular-nums">
+          <span className="text-[22px] leading-none font-bold tracking-tight text-positive tabular-nums">
             {formatMetricNumber(kpis.subscribers)}
           </span>
         </button>
@@ -539,12 +539,12 @@ export function EmpresasTable({
           onClick={() =>
             setFilters({ ...INITIAL_FILTERS, pageStatus: "suspended" })
           }
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:border-[#D0D5DD] hover:bg-[#F9FAFB]"
+          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
         >
-          <span className="text-[13px] font-medium text-[#667085]">
+          <span className="text-[13px] font-medium text-ink-muted">
             Pendentes / Susp.
           </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-[#F59E0B] tabular-nums">
+          <span className="text-[22px] leading-none font-bold tracking-tight text-warning tabular-nums">
             {formatMetricNumber(kpis.overdue)}
           </span>
         </button>
@@ -554,12 +554,12 @@ export function EmpresasTable({
           onClick={() =>
             setFilters({ ...INITIAL_FILTERS, pageStatus: "published" })
           }
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:border-[#D0D5DD] hover:bg-[#F9FAFB]"
+          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
         >
-          <span className="text-[13px] font-medium text-[#667085]">
+          <span className="text-[13px] font-medium text-ink-muted">
             Publicadas
           </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-[#5B4FE9] tabular-nums">
+          <span className="text-[22px] leading-none font-bold tracking-tight text-accent-text tabular-nums">
             {formatMetricNumber(kpis.published)}
           </span>
         </button>
@@ -567,12 +567,12 @@ export function EmpresasTable({
         <button
           type="button"
           onClick={() => setFilters({ ...INITIAL_FILTERS, links: "with" })}
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:border-[#D0D5DD] hover:bg-[#F9FAFB]"
+          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
         >
-          <span className="text-[13px] font-medium text-[#667085]">
+          <span className="text-[13px] font-medium text-ink-muted">
             Com links
           </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-[#101828] tabular-nums">
+          <span className="text-[22px] leading-none font-bold tracking-tight text-ink tabular-nums">
             {formatMetricNumber(kpis.withLinks)}
           </span>
         </button>
@@ -580,12 +580,12 @@ export function EmpresasTable({
         <button
           type="button"
           onClick={() => setFilters({ ...INITIAL_FILTERS, traffic: "with" })}
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-[#EAECF0] bg-white p-3 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition-colors hover:border-[#D0D5DD] hover:bg-[#F9FAFB]"
+          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
         >
-          <span className="text-[13px] font-medium text-[#667085]">
+          <span className="text-[13px] font-medium text-ink-muted">
             Com visitas (30d)
           </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-[#101828] tabular-nums">
+          <span className="text-[22px] leading-none font-bold tracking-tight text-ink tabular-nums">
             {formatMetricNumber(kpis.withTraffic)}
           </span>
         </button>
@@ -595,16 +595,16 @@ export function EmpresasTable({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         {/* Left Filters Sidebar */}
         {filtersOpen && (
-          <aside className="w-full shrink-0 rounded-[10px] border border-[#EAECF0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] lg:w-60">
-            <div className="mb-2 flex items-center justify-between border-b border-[#F2F4F7] pb-2.5">
-              <h2 className="text-[15px] font-semibold text-[#101828]">
+          <aside className="w-full shrink-0 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm lg:w-60">
+            <div className="mb-2 flex items-center justify-between border-b border-line pb-2.5">
+              <h2 className="text-[15px] font-semibold text-ink">
                 Filtros
               </h2>
               {activeFiltersCount > 0 && (
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="cursor-pointer text-[13px] font-semibold text-[#5B4FE9] hover:underline"
+                  className="cursor-pointer text-[13px] font-semibold text-accent-text hover:underline"
                 >
                   Limpar ({activeFiltersCount})
                 </button>
@@ -792,9 +792,9 @@ export function EmpresasTable({
         )}
 
         {/* Right Table Card */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[#EAECF0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-surface shadow-sm">
           {/* Table Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EAECF0] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line p-3.5">
             <div className="flex flex-1 items-center gap-2">
               <button
                 type="button"
@@ -805,8 +805,8 @@ export function EmpresasTable({
                 title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
                 className={`inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border transition-colors ${
                   filtersOpen
-                    ? "border-[#5B4FE9] bg-[#EEF0FF] text-[#5B4FE9]"
-                    : "border-[#D0D5DD] bg-white text-[#667085] hover:text-[#101828]"
+                    ? "border-action bg-accent-soft text-accent-text"
+                    : "border-line-strong bg-surface text-ink-muted hover:text-ink"
                 }`}
               >
                 <svg
@@ -846,7 +846,7 @@ export function EmpresasTable({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar empresa, e-mail, /slug..."
                   aria-label="Buscar empresa, e-mail ou endereço"
-                  className="h-9 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] pr-3 pl-8.5 text-[14px] text-[#101828] placeholder:text-[#98A2B3] focus:border-[#5B4FE9] focus:bg-white focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-line bg-paper pr-3 pl-8.5 text-[14px] text-ink placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 />
               </div>
             </div>
@@ -856,7 +856,7 @@ export function EmpresasTable({
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 text-[13px] font-semibold text-[#344054] transition-colors hover:bg-[#F9FAFB] disabled:opacity-60"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-paper disabled:opacity-60"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -879,7 +879,7 @@ export function EmpresasTable({
                 type="button"
                 onClick={clearAllFilters}
                 disabled={activeFiltersCount === 0}
-                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-[#D0D5DD] bg-white px-3 text-[13px] font-semibold text-[#667085] transition-colors hover:bg-[#F9FAFB] hover:text-[#101828] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-paper hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Limpar filtros
               </button>
@@ -890,7 +890,7 @@ export function EmpresasTable({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] border-collapse text-left text-[14px]">
               <thead>
-                <tr className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[12px] font-semibold tracking-wider text-[#667085] uppercase">
+                <tr className="border-b border-line bg-paper text-[12px] font-semibold tracking-wider text-ink-muted uppercase">
                   <th className="py-3 pr-3 pl-4 font-semibold">
                     <SortButton
                       label="Criada UTC-3"

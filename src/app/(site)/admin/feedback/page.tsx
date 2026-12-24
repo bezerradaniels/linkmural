@@ -20,20 +20,20 @@ export default async function AdminFeedbackPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-[#101828]">
+        <h1 className="text-[24px] font-bold tracking-tight text-ink">
           Feedback
         </h1>
-        <p className="mt-0.5 text-[15px] font-medium text-[#667085]">
+        <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
           Sugestões e comentários enviados pelos usuários no painel.
         </p>
       </div>
 
-      <section className="flex flex-col gap-2.5 rounded-[10px] border border-[#EAECF0] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+      <section className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-4 shadow-sm">
         <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-semibold text-[#101828]">
+          <h2 className="text-[17px] font-semibold text-ink">
             Sugestões dos usuários
           </h2>
-          <span className="inline-flex h-5 items-center rounded-md bg-[#EEF0FF] px-2 text-[12px] leading-none font-semibold text-[#5B4FE9]">
+          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
             {feedbacks.length}
           </span>
         </div>
@@ -45,7 +45,7 @@ export default async function AdminFeedbackPage() {
             text="Quando os usuários enviarem sugestões pelo painel, elas aparecerão aqui."
           />
         ) : (
-          <div className="divide-y divide-[#F2F4F7]">
+          <div className="divide-y divide-line">
             {feedbacks.map((f) => {
               const prof = Array.isArray(f.profiles)
                 ? f.profiles[0]
@@ -55,14 +55,14 @@ export default async function AdminFeedbackPage() {
               );
               return (
                 <div key={f.id} className="flex flex-col gap-1 py-3">
-                  <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-[#667085]">
+                  <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink-muted">
                     <div className="flex items-center gap-2">
                       {isBrandRequest && (
-                        <span className="inline-flex h-5 items-center rounded-md bg-[#FEF3C7] px-2 text-[11px] leading-none font-semibold text-[#B45309]">
+                        <span className="inline-flex h-5 items-center rounded-md bg-warning-soft px-2 text-[11px] leading-none font-semibold text-warning">
                           Solicitação de marca
                         </span>
                       )}
-                      <span className="font-semibold text-[#344054]">
+                      <span className="font-semibold text-ink-soft">
                         {prof?.full_name || prof?.email || "Visitante"}
                       </span>
                     </div>
@@ -70,7 +70,7 @@ export default async function AdminFeedbackPage() {
                       {new Date(f.created_at).toLocaleString("pt-BR")}
                     </span>
                   </div>
-                  <p className="text-[14px] whitespace-pre-wrap text-[#101828]">
+                  <p className="text-[14px] whitespace-pre-wrap text-ink">
                     {f.message}
                   </p>
                 </div>

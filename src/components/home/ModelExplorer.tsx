@@ -110,6 +110,14 @@ export function ModelExplorer({ children }: { children?: React.ReactNode }) {
                       className="size-5 rounded-full"
                     />
                   </span>
+                  <span
+                    className={cx(
+                      "mt-1.5 text-[12px] leading-tight",
+                      active ? "font-semibold text-paper" : "text-paper/70",
+                    )}
+                  >
+                    {STYLES[key].label}
+                  </span>
                 </label>
               );
             })}

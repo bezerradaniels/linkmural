@@ -679,6 +679,7 @@ export function BentoLinkCard({
           linkId={link.id}
           pageId={page.id}
           slug={page.slug}
+          wrapperClassName={spanClass}
           className={`${bigCls} w-full cursor-pointer items-start`}
         >
           {inner}
@@ -716,6 +717,7 @@ export function BentoLinkCard({
         linkId={link.id}
         pageId={page.id}
         slug={page.slug}
+        wrapperClassName={spanClass}
         className={`${barCls} w-full cursor-pointer`}
       >
         {inner}
@@ -781,12 +783,12 @@ export function SectionHeader({ count }: { count: number }) {
   );
 }
 
-/** The lime pin on the featured link. */
+/** The accent pin on the featured link. */
 export function Pin() {
   return (
     <span
       aria-hidden
-      className="absolute -top-1.5 -right-1.5 size-[18px] animate-pin-drop rounded-full border-[3px] border-(--bg) bg-[#CDF54A]"
+      className="absolute -top-1.5 -right-1.5 size-[18px] animate-pin-drop rounded-full border-[3px] border-(--bg) bg-(--accent)"
     />
   );
 }

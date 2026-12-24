@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { UserHeroCard } from "@/components/app/UserHeroCard";
+import {
+  HomeChecklistCard,
+  type ChecklistItem,
+} from "@/components/app/HomeChecklistCard";
+import { KpiSparkCard } from "@/components/app/KpiSparkCard";
+import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
+import { QuickShareBar } from "@/components/app/QuickShareBar";
 import {
   UserPerformanceChart,
   type UserDailyPoint,
@@ -70,11 +76,6 @@ export default async function AppHomePage() {
   const prevViews = prev30.reduce((s, r) => s + Number(r.views ?? 0), 0);
   const prevClicks = prev30.reduce((s, r) => s + Number(r.clicks ?? 0), 0);
 
-  const total30 = views30 + clicks30;
-  const prevTotal = prevViews + prevClicks;
-  const totalDeltaPct = calcDeltaPercent(total30, prevTotal);
-  const totalDeltaLabel = formatDelta(totalDeltaPct);
-
   const viewsDeltaPct = calcDeltaPercent(views30, prevViews);
   const clicksDeltaPct = calcDeltaPercent(clicks30, prevClicks);
   const viewsDelta = formatDelta(viewsDeltaPct);
@@ -88,6 +89,13 @@ export default async function AppHomePage() {
     views: Number(r.views ?? 0),
     clicks: Number(r.clicks ?? 0),
   }));
+  const viewsSeries = dailySeries.map((d) => d.views);
+  const clicksSeries = dailySeries.map((d) => d.clicks);
+  const ctrSeries = dailySeries.map((d) =>
+    d.views > 0 ? Math.round((d.clicks / d.views) * 100) : 0,
+  );
+  const viewsToday = viewsSeries[viewsSeries.length - 1] ?? 0;
+  const clicksToday = clicksSeries[clicksSeries.length - 1] ?? 0;
 
   // Check onboarding_events for checklist items.
   let copiedLink = false;
@@ -108,68 +116,82 @@ export default async function AppHomePage() {
     }
   }
 
-  const checklist = [
+  const checklist: ChecklistItem[] = [
     {
-      label: "Logo e descrição",
-      done: Boolean(page.avatar_path && page.bio),
-      href: "/app/informacoes",
+      id: "logo",
+      label: "Logo",
+      done: Boolean(page.avatar_path),
     },
     {
-      label: "WhatsApp e horários",
-      done: Boolean(page.whatsapp && page.hours),
-      href: "/app/informacoes",
+      id: "bio",
+      label: "Descrição",
+      done: Boolean(page.bio),
     },
     {
+      id: "whatsapp",
+      label: "WhatsApp",
+      done: Boolean(page.whatsapp),
+    },
+    {
+      id: "hours",
+      label: "Horários",
+      done: Boolean(page.hours),
+    },
+    {
+      id: "first_link",
       label: "Primeiro link",
       done: page.links.length > 0,
-      href: "/app/pagina",
     },
     {
-      label: "Modelo da página",
+      id: "style",
+      label: "Estilo da página",
       done: page.onboarding_step >= 7 || page.template !== "balcao",
-      href: "/app/aparencia",
     },
     {
+      id: "copy_link",
       label: "Link na bio",
       done: copiedLink,
-      href: "#compartilhar",
     },
     {
+      id: "qr",
       label: "Baixar QR code",
       done: downloadedQr,
-      href: "#compartilhar",
     },
   ];
 
-  const doneCount = checklist.filter((c) => c.done).length;
   const activeLinks = page.links.filter((l) => l.active);
   const linkCount = page.links.length;
   const pausedCount = linkCount - activeLinks.length;
   const nearLinkLimit =
     limits.maxLinks !== null && linkCount >= limits.maxLinks - 1;
+  const hasIncompleteChecklist = checklist.some((c) => !c.done);
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Minimalist Top Greeting */}
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
-          Olá{firstName ? `, ${firstName}` : ""}!
-        </h1>
+      {/* Minimalist Top Greeting + Quick Share Bar */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
+            Olá{firstName ? `, ${firstName}` : ""}!
+          </h1>
 
-        <Link
-          href="/app/conta"
-          aria-label="Minha conta"
-          className="hidden items-center gap-2.5 rounded-pill border border-line bg-surface py-1 pr-3.5 pl-1.5 shadow-sm transition-colors hover:border-line-strong lg:inline-flex"
-        >
-          <Avatar
-            src={avatarUrl}
-            name={page.business_name || page.slug}
-            size={32}
-          />
-          <span className="max-w-[140px] truncate text-caption font-semibold text-ink">
-            {page.business_name || page.slug}
-          </span>
-        </Link>
+          <Link
+            href="/app/conta"
+            aria-label="Minha conta"
+            className="hidden items-center gap-2.5 rounded-pill border border-line bg-surface py-1 pr-3.5 pl-1.5 shadow-sm transition-colors hover:border-line-strong lg:inline-flex"
+          >
+            <Avatar
+              src={avatarUrl}
+              name={page.business_name || page.slug}
+              size={32}
+            />
+            <span className="max-w-[140px] truncate text-caption font-semibold text-ink">
+              {page.business_name || page.slug}
+            </span>
+          </Link>
+        </div>
+
+        <QuickShareBar slug={page.slug} pageUrl={pageUrl} />
       </div>
 
       {/* Contextual Alerts (only when relevant) */}
@@ -196,114 +218,105 @@ export default async function AppHomePage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* LEFT COLUMN (7 cols) */}
         <div className="flex flex-col gap-5 lg:col-span-7">
-          {/* Hero Dark Ink + Electric Lime Card */}
-          <div id="compartilhar">
-            <UserHeroCard
-              pageId={page.id}
-              slug={page.slug}
-              pageUrl={pageUrl}
-              published={page.published}
-              totalInteractions30={total30}
-              deltaLabel={totalDeltaLabel}
-              deltaPositive={(totalDeltaPct ?? 0) >= 0}
-            />
-          </div>
-
-          {/* 2x2 Clean Minimal KPI Cards (inspired by Market Direction / Momentum) */}
+          {/* 2x2 KPI Cards with Sparkline */}
           <section
             aria-label="Métricas dos últimos 30 dias"
             className="grid grid-cols-2 gap-3.5"
           >
-            <Link
+            <KpiSparkCard
               href="/app/metricas"
-              style={{ animationDelay: "50ms" }}
-              className="animate-rise flex flex-col justify-between gap-2 rounded-[22px] border border-line/70 bg-surface p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <span className="text-caption font-medium text-ink-muted">
-                Visitas
-              </span>
-              <span className="font-display text-display-md leading-none tracking-[-0.03em] text-ink">
-                {formatMetricNumber(views30)}
-              </span>
-              <span
-                className={`text-caption font-semibold ${
-                  viewsDeltaPct === null
-                    ? "text-ink-muted"
-                    : viewsDeltaPct >= 0
-                      ? "text-positive"
-                      : "text-negative"
-                }`}
-              >
-                {viewsDelta ? `${viewsDelta} 30d` : "Últimos 30d"}
-              </span>
-            </Link>
+              title="Visitas"
+              value={formatMetricNumber(views30)}
+              subtitle={
+                <>
+                  <span
+                    className={
+                      viewsToday > 0
+                        ? "font-semibold text-positive"
+                        : "font-semibold text-ink-muted"
+                    }
+                  >
+                    +{formatMetricNumber(viewsToday)}
+                  </span>{" "}
+                  hoje
+                </>
+              }
+              periodLabel="30d"
+              deltaLabel={viewsDelta}
+              deltaPositive={(viewsDeltaPct ?? 0) >= 0}
+              tone={views30 > 0 ? "positive" : "neutral"}
+              series={viewsSeries}
+              animationDelay="50ms"
+            />
 
-            <Link
+            <KpiSparkCard
               href="/app/metricas"
-              style={{ animationDelay: "90ms" }}
-              className="animate-rise flex flex-col justify-between gap-2 rounded-[22px] border border-line/70 bg-surface p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <span className="text-caption font-medium text-ink-muted">
-                Cliques
-              </span>
-              <span className="font-display text-display-md leading-none tracking-[-0.03em] text-ink">
-                {formatMetricNumber(clicks30)}
-              </span>
-              <span
-                className={`text-caption font-semibold ${
-                  clicksDeltaPct === null
-                    ? "text-ink-muted"
-                    : clicksDeltaPct >= 0
-                      ? "text-positive"
-                      : "text-negative"
-                }`}
-              >
-                {clicksDelta ? `${clicksDelta} 30d` : "Últimos 30d"}
-              </span>
-            </Link>
+              title="Cliques"
+              value={formatMetricNumber(clicks30)}
+              subtitle={
+                <>
+                  <span
+                    className={
+                      clicksToday > 0
+                        ? "font-semibold text-positive"
+                        : "font-semibold text-ink-muted"
+                    }
+                  >
+                    +{formatMetricNumber(clicksToday)}
+                  </span>{" "}
+                  hoje
+                </>
+              }
+              periodLabel="30d"
+              deltaLabel={clicksDelta}
+              deltaPositive={(clicksDeltaPct ?? 0) >= 0}
+              tone={clicks30 > 0 ? "positive" : "neutral"}
+              series={clicksSeries}
+              animationDelay="90ms"
+            />
 
-            <Link
+            <KpiSparkCard
               href="/app/metricas"
-              style={{ animationDelay: "130ms" }}
-              className="animate-rise flex flex-col justify-between gap-2 rounded-[22px] border border-line/70 bg-surface p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <span className="text-caption font-medium text-ink-muted">
-                Conversão
-              </span>
-              <span className="font-display text-display-md leading-none tracking-[-0.03em] text-ink">
-                {ctrPct}%
-              </span>
-              <span className="text-caption text-ink-muted">
-                cliques / visitas
-              </span>
-            </Link>
+              title="Conversão"
+              value={`${ctrPct}%`}
+              subtitle="cliques / visitas"
+              periodLabel="30d"
+              tone="neutral"
+              series={ctrSeries}
+              animationDelay="130ms"
+            />
 
-            <Link
+            <KpiSparkCard
               href="/app/pagina"
-              style={{ animationDelay: "170ms" }}
-              className="animate-rise flex flex-col justify-between gap-2 rounded-[22px] border border-line/70 bg-surface p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <span className="text-caption font-medium text-ink-muted">
-                Links ativos
-              </span>
-              <span className="font-display text-display-md leading-none tracking-[-0.03em] text-ink">
-                {limits.maxLinks !== null
+              title={limits.maxLinks !== null ? "Links no Grátis" : "Links ativos"}
+              value={
+                limits.maxLinks !== null
                   ? `${linkCount}/${limits.maxLinks}`
-                  : formatMetricNumber(activeLinks.length)}
-              </span>
-              {limits.maxLinks !== null ? (
-                <Progress
-                  value={linkCount}
-                  max={limits.maxLinks}
-                  label="Uso de links"
-                  tone={linkCount >= limits.maxLinks ? "warning" : "default"}
-                />
-              ) : (
-                <span className="text-caption font-medium text-positive">
-                  Ilimitados
-                </span>
-              )}
-            </Link>
+                  : formatMetricNumber(activeLinks.length)
+              }
+              subtitle={
+                limits.maxLinks !== null ? "Plano Grátis" : "Ilimitados"
+              }
+              periodLabel={limits.maxLinks !== null ? "limite" : "Pro"}
+              tone={
+                limits.maxLinks !== null && linkCount >= limits.maxLinks
+                  ? "negative"
+                  : "neutral"
+              }
+              animationDelay="170ms"
+              footerExtra={
+                limits.maxLinks !== null ? (
+                  <div className="mt-1 w-full">
+                    <Progress
+                      value={linkCount}
+                      max={limits.maxLinks}
+                      label="Uso de links"
+                      tone={linkCount >= limits.maxLinks ? "warning" : "default"}
+                    />
+                  </div>
+                ) : undefined
+              }
+            />
           </section>
 
           {/* Active Links Preview List (inspired by "Stock Activities" floating cards) */}
@@ -317,7 +330,7 @@ export default async function AppHomePage() {
               </h2>
               <Link
                 href="/app/pagina"
-                className="text-caption font-semibold text-ink-muted hover:text-ink"
+                className="inline-flex min-h-10 items-center text-caption font-semibold text-ink-muted hover:text-ink"
               >
                 Gerenciar →
               </Link>
@@ -326,11 +339,15 @@ export default async function AppHomePage() {
             {activeLinks.length === 0 ? (
               <Link
                 href="/app/pagina"
-                className="flex items-center justify-between gap-3 rounded-[20px] border border-dashed border-line-strong bg-surface p-4 text-small font-medium text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                className="flex items-center justify-between gap-3 rounded-[16px] border border-dashed border-line-strong bg-surface p-4 text-small font-medium text-ink-muted transition-colors hover:border-ink hover:text-ink"
               >
-                <span>Adicionar primeiro link</span>
+                <span>
+                  {pausedCount > 0
+                    ? `Nenhum link ativo (${pausedCount} ${pausedCount === 1 ? "pausado" : "pausados"})`
+                    : "Adicionar primeiro link"}
+                </span>
                 <span className="inline-grid size-8 place-items-center rounded-full bg-accent text-on-accent">
-                  <Icon name="plus" size={16} />
+                  <Icon name={pausedCount > 0 ? "chevron" : "plus"} size={16} />
                 </span>
               </Link>
             ) : (
@@ -338,12 +355,12 @@ export default async function AppHomePage() {
                 {activeLinks.slice(0, 4).map((link) => (
                   <Link
                     key={link.id}
-                    href="/app/pagina"
-                    className="flex items-center justify-between gap-3 rounded-[20px] border border-line/70 bg-surface px-4 py-3 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
+                    href={`/app/pagina?edit=${link.id}`}
+                    className="flex items-center justify-between gap-3 rounded-[16px] border border-line/70 bg-surface px-4 py-3 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-paper text-ink">
-                        <Icon name="link" size={16} />
+                      <span className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper text-ink">
+                        <LinkIconGlyph iconRef={link.icon} size={18} />
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-small font-semibold text-ink">
@@ -359,81 +376,60 @@ export default async function AppHomePage() {
 
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-muted">
                       Editar
+                      <Icon name="chevron" size={12} />
                     </span>
                   </Link>
                 ))}
+
+                {activeLinks.length > 4 && (
+                  <Link
+                    href="/app/pagina"
+                    className="inline-flex min-h-10 items-center justify-center rounded-[14px] border border-line/70 bg-surface px-4 text-caption font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+                  >
+                    Ver todos ({activeLinks.length}) →
+                  </Link>
+                )}
               </div>
             )}
           </section>
         </div>
 
         {/* RIGHT COLUMN (5 cols) */}
-        <div className="flex flex-col gap-5 lg:col-span-5">
+        <div
+          className={`flex gap-5 lg:col-span-5 lg:flex-col ${
+            hasIncompleteChecklist ? "flex-col-reverse" : "flex-col"
+          }`}
+        >
           {/* Interactive Performance Chart + Dual CTAs */}
           <UserPerformanceChart series={dailySeries} />
 
-          {/* Compact Checklist (hidden once 100% done) */}
-          {doneCount < checklist.length && (
-            <section
-              style={{ animationDelay: "210ms" }}
-              className="animate-rise flex flex-col gap-3.5 rounded-[26px] border border-line/70 bg-surface p-5 shadow-sm"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
-                  Primeiros passos
-                </h2>
-                <span className="rounded-pill bg-accent-soft px-2.5 py-0.5 text-caption font-semibold text-ink">
-                  {doneCount}/{checklist.length}
-                </span>
-              </div>
-
-              <Progress
-                value={doneCount}
-                max={checklist.length}
-                label="Progresso"
-              />
-
-              <ul className="flex flex-col divide-y divide-line/60">
-                {checklist.map((item) => (
-                  <li key={item.label}>
-                    <Link
-                      href={item.href}
-                      className="flex min-h-11 items-center justify-between gap-3 py-2 text-small transition-colors hover:text-ink"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span
-                          aria-hidden
-                          className={`grid size-5 shrink-0 place-items-center rounded-full border ${
-                            item.done
-                              ? "border-ink bg-ink text-accent"
-                              : "border-line-strong bg-paper text-transparent"
-                          }`}
-                        >
-                          <Icon name="check" size={12} />
-                        </span>
-                        <span
-                          className={
-                            item.done
-                              ? "text-caption text-ink-muted line-through"
-                              : "text-small font-medium text-ink"
-                          }
-                        >
-                          {item.label}
-                        </span>
-                      </span>
-                      {!item.done && (
-                        <Icon
-                          name="arrow"
-                          size={14}
-                          className="text-ink-muted"
-                        />
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {/* Compact Checklist with inline modals (hidden once 100% done) */}
+          <HomeChecklistCard
+            pageId={page.id}
+            slug={page.slug}
+            pageUrl={pageUrl}
+            avatarUrl={avatarUrl}
+            info={{
+              business_name: page.business_name || page.slug,
+              kind: page.kind ?? "",
+              bio: page.bio ?? "",
+              avatar_path: page.avatar_path ?? "",
+              whatsapp: page.whatsapp ?? "",
+              phone: page.phone ?? "",
+              email: page.email ?? "",
+              address: page.address ?? "",
+              city: page.city ?? "",
+              hours: page.hours,
+              allow_indexing: page.allow_indexing,
+            }}
+            appearance={{
+              template: page.template,
+              style: page.style,
+              theme: page.theme,
+              show_branding: page.show_branding,
+            }}
+            items={checklist}
+          />
         </div>
       </div>
     </div>

@@ -23,35 +23,37 @@ export function AdminPerformanceListCard({
   rows: PerformanceRowDatum[];
 }) {
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-[#EAECF0] bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold text-[#101828]">
+          <h2 className="text-[17px] font-semibold text-ink">
             Resumo da base
           </h2>
           <Link
             href="/admin/empresas"
-            className="inline-flex h-7 items-center rounded-lg border border-[#D0D5DD] bg-white px-2.5 text-[14px] font-medium text-[#344054] transition-colors hover:bg-[#F9FAFB]"
+            className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
           >
             Ver todos
           </Link>
         </div>
 
-        <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-2 border-b border-[#F2F4F7] pb-1 text-[12px] font-semibold tracking-wider text-[#98A2B3] uppercase">
+        <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-2 border-b border-line pb-1 text-[12px] font-semibold tracking-wider text-ink-muted uppercase">
           <span>Categoria</span>
           <span className="text-right">Total / %</span>
           <span className="w-12 text-right">Tendência</span>
         </div>
 
-        <div className="divide-y divide-[#F2F4F7]">
+        <div className="divide-y divide-line">
           {rows.map((row) => {
             const path = miniSparkPath(row.series, 48, 18);
-            const stroke = row.trendPositive ? "#10B981" : "#EF4444";
+            const stroke = row.trendPositive
+              ? "var(--positive)"
+              : "var(--negative)";
             return (
               <Link
                 key={row.id}
                 href={row.href}
-                className="grid grid-cols-[1fr_auto_auto] items-center gap-2 py-1.5 transition-colors hover:bg-[#F9FAFB]"
+                className="grid grid-cols-[1fr_auto_auto] items-center gap-2 py-1.5 transition-colors hover:bg-paper"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
@@ -61,16 +63,16 @@ export function AdminPerformanceListCard({
                     {row.label.slice(0, 2).toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[15px] font-medium text-[#101828]">
+                    <p className="truncate text-[15px] font-medium text-ink">
                       {row.label}
                     </p>
-                    <p className="truncate text-[13px] font-medium text-[#98A2B3]">
+                    <p className="truncate text-[13px] font-medium text-ink-muted">
                       {row.sublabel}
                     </p>
                   </div>
                 </div>
 
-                <span className="text-[15px] font-semibold text-[#101828] tabular-nums">
+                <span className="text-[15px] font-semibold text-ink tabular-nums">
                   {row.metric}
                 </span>
 
@@ -96,7 +98,7 @@ export function AdminPerformanceListCard({
 
       <Link
         href="/admin/empresas"
-        className="mt-2.5 inline-flex items-center gap-1 text-[14px] font-semibold text-[#5B4FE9] hover:text-[#4338CA]"
+        className="mt-2.5 inline-flex items-center gap-1 text-[14px] font-semibold text-accent-text hover:text-action-strong"
       >
         Ver todas as empresas →
       </Link>

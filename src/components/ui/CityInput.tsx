@@ -10,6 +10,7 @@ import { searchBrCities } from "@/lib/br-inputs";
  */
 export function CityInput({
   label = "Cidade",
+  hint,
   name,
   value,
   onChange,
@@ -17,6 +18,7 @@ export function CityInput({
   maxLength = 60,
 }: {
   label?: string;
+  hint?: string;
   name?: string;
   value: string;
   onChange: (next: string) => void;
@@ -58,6 +60,7 @@ export function CityInput({
     <div className="relative">
       <Input
         label={label}
+        hint={hint}
         name={name}
         role="combobox"
         aria-expanded={showMenu}

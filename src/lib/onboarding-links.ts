@@ -1,4 +1,11 @@
-import { detectLink, normalizeUrl } from "./link-detect";
+import {
+  detectLink,
+  detectPixKey,
+  isValidCnpj,
+  isValidCpf,
+  normalizeUrl,
+  type PixType,
+} from "./link-detect";
 
 export type LinkSlotKind =
   | "whatsapp"
@@ -265,3 +272,243 @@ export function resolveOnboardingLink(
     title: detected.title,
   };
 }
+
+/**
+ * Formats and locks characters for a given Pix key type as the user types.
+ */
+export function formatPixInputMask(type: PixType, raw: string): string {
+  if (type === "cpf") {
+    const d = raw.replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+    if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+  }
+
+  if (type === "cnpj") {
+    const d = raw.replace(/\D/g, "").slice(0, 14);
+    if (d.length <= 2) return d;
+    if (d.length <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
+    if (d.length <= 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
+    if (d.length <= 12) {
+      return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
+    }
+    return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+  }
+
+  if (type === "phone") {
+    const digits = raw.replace(/\D/g, "");
+    const local =
+      digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
+        ? digits.slice(2)
+        : digits;
+    const d = local.slice(0, 11);
+    if (!d) return "";
+    if (d.length <= 2) return `(${d}`;
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) {
+      return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    }
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  }
+
+  if (type === "email") {
+    return raw.replace(/\s+/g, "").toLowerCase();
+  }
+
+  // random (UUID 8-4-4-4-12 hex)
+  const hex = raw.replace(/[^0-9a-fA-F]/g, "").toLowerCase().slice(0, 32);
+  const parts: string[] = [];
+  if (hex.length > 0) parts.push(hex.slice(0, 8));
+  if (hex.length > 8) parts.push(hex.slice(8, 12));
+  if (hex.length > 12) parts.push(hex.slice(12, 16));
+  if (hex.length > 16) parts.push(hex.slice(16, 20));
+  if (hex.length > 20) parts.push(hex.slice(20, 32));
+  return parts.join("-");
+}
+
+/**
+ * Validates and normalizes a Pix key according to the selected type.
+ */
+export function resolvePixInput(
+  type: PixType,
+  raw: string,
+): { ok: true; key: string } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: false, error: "Informe a chave Pix." };
+  }
+
+  if (type === "cpf") {
+    if (!isValidCpf(trimmed)) {
+      return { ok: false, error: "CPF inválido. Confira os 11 dígitos." };
+    }
+    return { ok: true, key: trimmed.replace(/\D/g, "") };
+  }
+
+  if (type === "cnpj") {
+    if (!isValidCnpj(trimmed)) {
+      return { ok: false, error: "CNPJ inválido. Confira os 14 dígitos." };
+    }
+    return { ok: true, key: trimmed.replace(/\D/g, "") };
+  }
+
+  if (type === "phone") {
+    const digits = trimmed.replace(/\D/g, "");
+    const local =
+      digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
+        ? digits.slice(2)
+        : digits;
+    if (local.length !== 10 && local.length !== 11) {
+      return {
+        ok: false,
+        error: "Informe o celular com DDD (ex.: (11) 99999-9999).",
+      };
+    }
+    const detected = detectPixKey(`+55${local}`);
+    if (!detected) {
+      return {
+        ok: false,
+        error: "Número inválido. Confira o DDD e os dígitos.",
+      };
+    }
+    return { ok: true, key: detected.key };
+  }
+
+  if (type === "email") {
+    const detected = detectPixKey(trimmed);
+    if (!detected || detected.type !== "email") {
+      return {
+        ok: false,
+        error: "E-mail inválido (ex.: voce@seudominio.com.br).",
+      };
+    }
+    return { ok: true, key: detected.key };
+  }
+
+  const detected = detectPixKey(trimmed);
+  if (!detected || detected.type !== "random") {
+    return {
+      ok: false,
+      error: "Chave aleatória inválida (32 caracteres no formato UUID).",
+    };
+  }
+  return { ok: true, key: detected.key };
+}
+
+export const LINK_MODAL_PRESETS: {
+  id: string;
+  label: string;
+  slotKind: LinkSlotKind;
+  icon: string;
+  ctaPlaceholder: string;
+  urlLabel: string;
+  urlPlaceholder: string;
+}[] = [
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    slotKind: "whatsapp",
+    icon: "si:whatsapp",
+    ctaPlaceholder: "Ex.: Chamar no WhatsApp",
+    urlLabel: "Telefone do WhatsApp *",
+    urlPlaceholder: "(11) 99999-9999 ou 0800 123 4567",
+  },
+  {
+    id: "instagram",
+    label: "Instagram",
+    slotKind: "instagram",
+    icon: "si:instagram",
+    ctaPlaceholder: "Ex.: Seguir no Instagram",
+    urlLabel: "Perfil ou link *",
+    urlPlaceholder: "seuperfil ou instagram.com/seuperfil",
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    slotKind: "tiktok",
+    icon: "si:tiktok",
+    ctaPlaceholder: "Ex.: Vídeos no TikTok",
+    urlLabel: "Perfil ou link *",
+    urlPlaceholder: "seuperfil ou tiktok.com/@seuperfil",
+  },
+  {
+    id: "googlemaps",
+    label: "Google Maps",
+    slotKind: "custom",
+    icon: "si:googlemaps",
+    ctaPlaceholder: "Ex.: Como chegar",
+    urlLabel: "Link do Google Maps *",
+    urlPlaceholder: "https://maps.google.com/...",
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    slotKind: "custom",
+    icon: "si:youtube",
+    ctaPlaceholder: "Ex.: Canal no YouTube",
+    urlLabel: "Link do YouTube *",
+    urlPlaceholder: "https://youtube.com/@seucanal",
+  },
+  {
+    id: "pix",
+    label: "Pix",
+    slotKind: "custom",
+    icon: "si:pix",
+    ctaPlaceholder: "Ex.: Pagar com Pix",
+    urlLabel: "Chave Pix *",
+    urlPlaceholder: "CPF, CNPJ, e-mail, celular ou chave aleatória",
+  },
+  {
+    id: "site",
+    label: "Site",
+    slotKind: "site",
+    icon: "lm:site",
+    ctaPlaceholder: "Ex.: Acessar site",
+    urlLabel: "Link do site *",
+    urlPlaceholder: "https://seusite.com.br",
+  },
+];
+
+export const PIX_KEY_TYPES: {
+  id: PixType;
+  label: string;
+  placeholder: string;
+  maxLength?: number;
+  inputMode: "numeric" | "tel" | "email" | "text";
+}[] = [
+  {
+    id: "cpf",
+    label: "CPF",
+    placeholder: "000.000.000-00",
+    maxLength: 14,
+    inputMode: "numeric",
+  },
+  {
+    id: "cnpj",
+    label: "CNPJ",
+    placeholder: "00.000.000/0000-00",
+    maxLength: 18,
+    inputMode: "numeric",
+  },
+  {
+    id: "phone",
+    label: "Celular",
+    placeholder: "(11) 99999-9999",
+    maxLength: 15,
+    inputMode: "tel",
+  },
+  {
+    id: "email",
+    label: "E-mail",
+    placeholder: "voce@seudominio.com.br",
+    inputMode: "email",
+  },
+  {
+    id: "random",
+    label: "Aleatória",
+    placeholder: "00000000-0000-0000-0000-000000000000",
+    maxLength: 36,
+    inputMode: "text",
+  },
+];

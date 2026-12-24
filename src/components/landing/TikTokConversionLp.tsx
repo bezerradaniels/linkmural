@@ -58,7 +58,7 @@ function SendEmailButton({ disabled }: { disabled: boolean }) {
     <button
       type="submit"
       disabled={disabled || pending}
-      className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#CDF54A] px-5 text-[15px] font-bold text-[#0E0E0E] shadow-[0_0_24px_rgba(205,245,74,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "Enviando link…" : "Receber link no e-mail →"}
     </button>
@@ -71,7 +71,7 @@ function VerifyOtpButton({ disabled }: { disabled: boolean }) {
     <button
       type="submit"
       disabled={disabled || pending}
-      className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#CDF54A] px-5 text-[15px] font-bold text-[#0E0E0E] shadow-[0_0_24px_rgba(205,245,74,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "Confirmando…" : "Confirmar e entrar →"}
     </button>
@@ -331,7 +331,7 @@ export function TikTokConversionLp({
         {/* Left: Copy + 2-Step Inline Signup */}
         <div className="flex w-full max-w-xl flex-col gap-4">
           <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/90">
-            <span className="size-2 animate-pulse rounded-full bg-[#CDF54A]" />
+            <span className="size-2 animate-pulse rounded-full bg-accent" />
             <span>{variant.eyebrow}</span>
           </div>
 
@@ -351,16 +351,16 @@ export function TikTokConversionLp({
               className="pointer-events-none absolute -inset-[140%] animate-[spin_9s_linear_infinite]"
               style={{
                 background:
-                  "conic-gradient(from 0deg, rgba(255,255,255,0.10) 0deg, rgba(205,245,74,0.45) 75deg, rgba(37,244,238,0.40) 155deg, rgba(255,255,255,0.10) 230deg, rgba(254,44,85,0.36) 305deg, rgba(255,255,255,0.10) 360deg)",
+                  "conic-gradient(from 0deg, rgba(255,255,255,0.10) 0deg, rgba(56,189,248,0.45) 75deg, rgba(37,244,238,0.40) 155deg, rgba(255,255,255,0.10) 230deg, rgba(254,44,85,0.36) 305deg, rgba(255,255,255,0.10) 360deg)",
               }}
             />
-            <div className="relative rounded-[17px] bg-[#141520]/95 p-4 backdrop-blur-xl sm:p-5">
+            <div className="relative rounded-[17px] bg-[#141520]/95 p-4 backdrop-blur-md sm:p-5">
             {isSent ? (
               /* Step 3: Email sent + 6-digit OTP */
               <div className="flex flex-col gap-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CDF54A]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#CDF54A]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                       ✓ Quase lá! Falta só confirmar
                     </span>
                     <h2 className="mt-1.5 text-[18px] font-bold text-white">
@@ -389,7 +389,7 @@ export function TikTokConversionLp({
                     placeholder="00000000"
                     value={otpDigits}
                     onChange={(e) => setOtpToken(e.target.value)}
-                    className="h-12 w-full rounded-xl border border-white bg-white px-4 text-center font-mono text-[20px] font-bold tracking-[0.26em] text-[#0E0E0E] placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-[#CDF54A]"
+                    className="h-12 w-full rounded-xl border border-white bg-white px-4 text-center font-mono text-[20px] font-bold tracking-[0.26em] text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
                   />
 
                   {otpState.status === "error" && (
@@ -422,7 +422,7 @@ export function TikTokConversionLp({
                     </span>
                   )}
                   {slugState.status === "livre" && (
-                    <span className="text-[12px] font-semibold text-[#CDF54A]">
+                    <span className="text-[12px] font-semibold text-accent">
                       ✓ Disponível!
                     </span>
                   )}
@@ -443,7 +443,7 @@ export function TikTokConversionLp({
                   )}
                 </div>
 
-                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-white bg-white px-3.5 shadow-inner focus-within:ring-2 focus-within:ring-[#CDF54A]">
+                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-white bg-white px-3.5 shadow-inner focus-within:ring-2 focus-within:ring-accent">
                   <span className="shrink-0 text-[15px] font-semibold text-[#667085]">
                     linkmural.com/
                   </span>
@@ -459,7 +459,7 @@ export function TikTokConversionLp({
                     autoCorrect="off"
                     spellCheck={false}
                     aria-label="Escolha o endereço da sua página"
-                    className="h-full min-w-0 flex-1 bg-transparent pl-0.5 text-[15px] font-bold text-[#0E0E0E] placeholder-[#98A2B3] outline-none"
+                    className="h-full min-w-0 flex-1 bg-transparent pl-0.5 text-[15px] font-bold text-on-accent placeholder-[#98A2B3] outline-none"
                   />
                 </div>
 
@@ -476,7 +476,7 @@ export function TikTokConversionLp({
                   <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 p-3 text-[12.5px] text-white/90">
                     {brandState.status === "sent" &&
                     brandState.slug === normalizedSlug ? (
-                      <p className="font-medium text-[#CDF54A]">
+                      <p className="font-medium text-accent">
                         ✓ Solicitação enviada! Nossa equipe analisará e entrará
                         em contato pelo e-mail informado.
                       </p>
@@ -486,7 +486,7 @@ export function TikTokConversionLp({
                         <button
                           type="button"
                           onClick={() => setRequestingBrand(true)}
-                          className="cursor-pointer font-semibold text-[#CDF54A] underline underline-offset-2 hover:brightness-110"
+                          className="cursor-pointer font-semibold text-accent underline underline-offset-2 hover:brightness-110"
                         >
                           Solicitar uso ao administrador →
                         </button>
@@ -495,7 +495,7 @@ export function TikTokConversionLp({
                       <div className="flex flex-col gap-2">
                         <p className="text-[12px] font-semibold text-white">
                           Solicitar liberação de{" "}
-                          <span className="text-[#CDF54A]">
+                          <span className="text-accent">
                             linkmural.com/{normalizedSlug}
                           </span>
                         </p>
@@ -505,7 +505,7 @@ export function TikTokConversionLp({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="Seu e-mail corporativo (ex: voce@marca.com)"
-                          className="h-9 w-full rounded-lg border border-white bg-white px-2.5 text-[13px] font-semibold text-[#0E0E0E] placeholder-[#98A2B3] outline-none"
+                          className="h-9 w-full rounded-lg border border-white bg-white px-2.5 text-[13px] font-semibold text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
                         />
                         {brandState.status === "error" && (
                           <p className="text-[11.5px] text-[#FE2C55]">
@@ -529,7 +529,7 @@ export function TikTokConversionLp({
                               fd.set("email", email);
                               brandAction(fd);
                             }}
-                            className="cursor-pointer rounded-lg bg-[#CDF54A] px-3 py-1.5 text-[12px] font-bold text-[#0E0E0E] disabled:opacity-50"
+                            className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-on-accent disabled:opacity-50"
                           >
                             Enviar solicitação
                           </button>
@@ -568,7 +568,7 @@ export function TikTokConversionLp({
                 <button
                   type="submit"
                   disabled={!isValidSlug(normalizedSlug) || reserving}
-                  className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#CDF54A] px-5 text-[15px] font-bold text-[#0E0E0E] shadow-[0_0_24px_rgba(205,245,74,0.35)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75"
+                  className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.35)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75"
                 >
                   {reserving ? "Reservando…" : `${variant.cta} →`}
                 </button>
@@ -576,8 +576,8 @@ export function TikTokConversionLp({
             ) : (
               /* Step 2: Enter Email to Send Confirmation */
               <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#CDF54A]/30 bg-[#CDF54A]/15 px-3 py-2">
-                  <span className="truncate text-[13px] font-semibold text-[#CDF54A]">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/15 px-3 py-2">
+                  <span className="truncate text-[13px] font-semibold text-accent">
                     ✓ linkmural.com/{reservedSlug} reservado
                   </span>
                   <button
@@ -616,7 +616,7 @@ export function TikTokConversionLp({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="voce@seunegocio.com.br"
-                    className="h-12 w-full rounded-xl border border-white bg-white px-3.5 text-[15px] font-semibold text-[#0E0E0E] placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-[#CDF54A]"
+                    className="h-12 w-full rounded-xl border border-white bg-white px-3.5 text-[15px] font-semibold text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
                   />
 
                   {emailState.status === "error" && (
@@ -653,12 +653,12 @@ export function TikTokConversionLp({
 
         {/* Right: Discreet Floating Live Link Pill (desktop only) */}
         <div className="hidden items-center gap-3 self-end rounded-2xl border border-white/20 bg-black/55 px-4 py-3 shadow-2xl backdrop-blur-md lg:flex">
-          <span className="grid size-9 place-items-center rounded-xl bg-[#CDF54A] text-[13px] font-bold text-[#0E0E0E]">
+          <span className="grid size-9 place-items-center rounded-xl bg-accent text-[13px] font-bold text-on-accent">
             {previewSlug.slice(0, 2).toUpperCase()}
           </span>
           <div>
             <p className="text-[13px] font-bold text-white">
-              linkmural.com/<span className="text-[#CDF54A]">{previewSlug}</span>
+              linkmural.com/<span className="text-accent">{previewSlug}</span>
             </p>
             <p className="text-[11px] text-white/70">
               Links · Leads · Clientes · Marca
@@ -689,14 +689,14 @@ export function TikTokConversionLp({
               {isPast && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 bg-[#CDF54A]/65"
+                  className="absolute inset-0 bg-accent/65"
                 />
               )}
               {isActive && (
                 <span
                   key={`fill-${activeSlide}`}
                   aria-hidden="true"
-                  className="absolute inset-y-0 left-0 bg-[#CDF54A]"
+                  className="absolute inset-y-0 left-0 bg-accent"
                   style={{
                     animation: "heroSlideProgress 4500ms linear forwards",
                   }}

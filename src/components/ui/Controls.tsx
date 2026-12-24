@@ -21,10 +21,12 @@ export function Switch({ label, className, ...rest }: ControlProps) {
         role="switch"
         className={cx(
           box,
-          "relative h-[26px] w-11 rounded-pill bg-line-strong transition-colors duration-(--duration-base) ease-out checked:bg-ink",
-          "after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-surface after:shadow-sm after:content-['']",
-          "after:transition-[transform,background-color] after:duration-(--duration-base) after:ease-pin",
-          "checked:after:translate-x-[18px] checked:after:bg-accent",
+          "relative h-7 w-12 rounded-pill bg-line-strong/80 transition-colors duration-(--duration-base) ease-out checked:bg-[#4cd867]",
+          "before:absolute before:top-1/2 before:left-[7px] before:h-[6px] before:w-[10px] before:-translate-y-[65%] before:-rotate-45 before:border-b-2 before:border-l-2 before:border-white before:opacity-0 before:content-['']",
+          "before:scale-75 before:transition-[transform,opacity] before:duration-(--duration-base) before:ease-pin checked:before:scale-100 checked:before:opacity-100",
+          "after:absolute after:top-[2px] after:left-[2px] after:size-6 after:rounded-full after:bg-white after:shadow-sm after:content-['']",
+          "after:transition-transform after:duration-(--duration-base) after:ease-pin",
+          "checked:after:translate-x-5",
         )}
         {...rest}
       />

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { buttonClasses, cx } from "@/components/ui";
+import { buttonClasses, cx, Icon } from "@/components/ui";
 
 const HOME_NAV = [
   { href: "#recursos", label: "Recursos" },
@@ -34,7 +34,9 @@ export function SiteHeader({
 }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const nav = variant === "home" ? HOME_NAV : PAGE_NAV;
+  const mobileNavId = "site-mobile-nav";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -43,11 +45,20 @@ export function SiteHeader({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
   return (
     <header
       className={cx(
         "fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color] duration-(--duration-base) ease-out",
-        scrolled
+        scrolled || menuOpen
           ? "border-line bg-paper/92 backdrop-blur-md"
           : "border-transparent bg-transparent",
       )}
@@ -56,7 +67,7 @@ export function SiteHeader({
         <Link
           href="/"
           aria-label="linkmural, página inicial"
-          className="shrink-0 rounded-md"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md"
         >
           <Image
             src="/brand/linkmural-logo-principal.svg"
@@ -97,7 +108,7 @@ export function SiteHeader({
         <div className="flex items-center gap-1 sm:gap-2">
           <Link
             href="/entrar"
-            className="inline-flex min-h-11 items-center rounded-pill px-3 text-body font-medium text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-hover sm:px-4"
+            className="hidden min-h-11 items-center rounded-pill px-3 text-body font-medium text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-hover sm:inline-flex sm:px-4"
           >
             Entrar
           </Link>
@@ -107,8 +118,59 @@ export function SiteHeader({
           >
             Criar página
           </Link>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls={mobileNavId}
+            aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-pill text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-hover md:hidden"
+          >
+            <Icon name={menuOpen ? "close" : "hamburger"} size={20} />
+          </button>
         </div>
       </div>
+
+      {menuOpen && (
+        <nav
+          id={mobileNavId}
+          aria-label="Navegação móvel"
+          className="border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-md md:hidden"
+        >
+          <ul className="flex flex-col gap-1">
+            {nav.map((item) => {
+              const current =
+                variant === "page" &&
+                !item.href.includes("#") &&
+                pathname?.startsWith(item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className={cx(
+                      "flex min-h-11 items-center rounded-pill px-4 text-body font-medium transition-colors duration-(--duration-fast) ease-out hover:bg-hover hover:text-ink",
+                      current ? "bg-hover text-ink" : "text-ink-muted",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="border-t border-line pt-1 sm:hidden">
+              <Link
+                href="/entrar"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-pill px-4 text-body font-semibold text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-hover"
+              >
+                Entrar
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

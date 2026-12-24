@@ -374,7 +374,14 @@ export async function saveMuralDocumentAction(input: {
   // Delete links removed in the editor
   const toDelete = [...existingIds].filter((id) => !incomingUuidSet.has(id));
   if (toDelete.length > 0) {
-    await db.from("links").delete().eq("page_id", page.id).in("id", toDelete);
+    const { error: deleteErr } = await db
+      .from("links")
+      .delete()
+      .eq("page_id", page.id)
+      .in("id", toDelete);
+    if (deleteErr) {
+      return { ok: false, error: friendlyDbError(deleteErr.message) };
+    }
   }
 
   const createdIdMap: Record<string, string> = {};

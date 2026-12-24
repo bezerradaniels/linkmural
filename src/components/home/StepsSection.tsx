@@ -331,7 +331,7 @@ export function StepsSection() {
             <button
               type="button"
               onClick={() => setUserPaused((p) => !p)}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-pill px-3 text-small font-medium text-ink-muted transition-[color,background-color] duration-(--duration-fast) ease-out hover:bg-hover hover:text-ink"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-pill px-3 text-small font-medium text-ink-muted transition-[color,background-color] duration-(--duration-fast) ease-out hover:bg-hover hover:text-ink"
             >
               <span
                 aria-hidden="true"

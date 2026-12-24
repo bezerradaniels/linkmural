@@ -45,7 +45,7 @@ export function AuthLayout({
             />
           </Link>
           <p className="text-body text-ink-muted">
-            <span className="hidden sm:inline">{switchTo.prompt} </span>
+            {switchTo.prompt}{" "}
             <Link
               href={switchTo.href}
               className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}
@@ -57,14 +57,6 @@ export function AuthLayout({
 
         <main className="flex flex-1 flex-col items-center justify-center px-5 pt-4 pb-12 sm:px-10">
           <div className="flex w-full max-w-[420px] flex-col gap-8">
-            <Image
-              src="/mascote/fofo-base.svg"
-              alt=""
-              width={210}
-              height={216}
-              priority
-              className="-mb-4 h-24 w-auto self-start lg:hidden"
-            />
             {children}
           </div>
         </main>

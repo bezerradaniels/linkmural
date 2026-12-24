@@ -80,7 +80,7 @@ export default async function OnboardingStartPage({
       owner_id: userId,
       slug: hold.slug,
       style: "classic",
-      template: "balcao",
+      template: "mosaico",
       onboarding_step: 3,
       published: false,
     })

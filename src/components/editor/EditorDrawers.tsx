@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { DockPanelKey } from "./EditorBottomDock";
 import {
   EDITOR_THEME_PRESETS,
@@ -38,7 +38,7 @@ const QUICK_ICONS: { key: string; label: string }[] = [
 ];
 
 const SOLID_SWATCHES = [
-  { hex: "#0E0E0E", label: "Ink" },
+  { hex: "#17171A", label: "Ink" },
   { hex: "#F4F4EF", label: "Paper" },
   { hex: "#FFFFFF", label: "Branco" },
   { hex: "#1B1C20", label: "Grafite" },
@@ -67,10 +67,88 @@ function PanelShell({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const dialogEl = dialogRef.current;
+
+    const getFocusables = () => {
+      if (!dialogEl) return [];
+      return Array.from(
+        dialogEl.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(
+        (el) => el.offsetParent !== null || el.getClientRects().length > 0,
+      );
+    };
+
+    const focusables = getFocusables();
+    if (focusables.length > 0) {
+      focusables[0].focus();
+    } else {
+      dialogEl?.focus();
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !dialogEl) return;
+
+      const currentFocusables = getFocusables();
+      if (currentFocusables.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      const first = currentFocusables[0];
+      const last = currentFocusables[currentFocusables.length - 1];
+      if (e.shiftKey) {
+        if (
+          document.activeElement === first ||
+          !dialogEl.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (
+        document.activeElement === last ||
+        !dialogEl.contains(document.activeElement)
+      ) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus && document.contains(previousFocus)) {
+        previousFocus.focus();
+      }
+    };
+  }, []);
+
   return (
     <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
       onPointerDown={(e) => e.stopPropagation()}
-      className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-[28px] border-t border-white/12 bg-[#141416]/98 text-white shadow-[0_-20px_60px_rgba(0,0,0,0.65)] backdrop-blur-xl animate-rise lg:inset-x-auto lg:top-[72px] lg:right-4 lg:bottom-[92px] lg:max-h-none lg:w-[376px] lg:rounded-[24px] lg:border"
+      className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-[28px] border-t border-white/12 bg-[#141416]/98 text-white shadow-[0_-20px_60px_rgba(0,0,0,0.65)] backdrop-blur-md animate-rise focus:outline-none lg:inset-x-auto lg:top-[72px] lg:right-4 lg:bottom-[92px] lg:max-h-none lg:w-[376px] lg:rounded-[24px] lg:border"
     >
       {/* Mobile drag indicator */}
       <div className="flex justify-center pt-2.5 lg:hidden">
@@ -78,7 +156,10 @@ function PanelShell({
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
-        <h2 className="m-0 font-display text-[17px] font-semibold tracking-[-0.01em] text-white">
+        <h2
+          id={titleId}
+          className="m-0 font-display text-[17px] font-semibold tracking-[-0.01em] text-white"
+        >
           {title}
         </h2>
         <button
@@ -129,13 +210,13 @@ function ToggleSwitch({
       </span>
       <span
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${
-          checked ? "bg-[#CDF54A]" : "bg-white/20"
+          checked ? "bg-accent" : "bg-white/20"
         }`}
       >
         <span
           className={`size-5 rounded-full transition-transform ${
             checked
-              ? "translate-x-5 bg-[#0E0E0E]"
+              ? "translate-x-5 bg-on-accent"
               : "translate-x-0 bg-white"
           }`}
         />
@@ -190,8 +271,6 @@ export function EditorDrawers({
   onRemoveStackItem: (nodeId: string, itemIndex: number) => void;
   onUnstackNode: (nodeId: string) => void;
 }) {
-  const [editingStackIdx, setEditingStackIdx] = useState(0);
-
   if (!activePanel) return null;
 
   /* ------------------------------------------------------------------------ */
@@ -218,10 +297,11 @@ export function EditorDrawers({
                   <button
                     key={val}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onUpdateSettings({ cardStyle: val })}
-                    className={`min-h-11 cursor-pointer rounded-xl border text-small font-semibold transition-all ${
+                    className={`min-h-11 cursor-pointer rounded-xl border text-small font-semibold transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-[#CDF54A] text-[#0E0E0E]"
+                        ? "border-accent bg-accent text-on-accent"
                         : "border-white/12 bg-white/5 text-white/85 hover:bg-white/10"
                     }`}
                   >
@@ -244,10 +324,11 @@ export function EditorDrawers({
                   <button
                     key={tpl}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onUpdateSettings({ templateKey: tpl })}
-                    className={`min-h-11 cursor-pointer rounded-xl border text-caption font-semibold transition-all ${
+                    className={`min-h-11 cursor-pointer rounded-xl border text-caption font-semibold transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-white/15 text-[#CDF54A]"
+                        ? "border-accent bg-white/15 text-accent"
                         : "border-white/12 bg-white/5 text-white/80 hover:bg-white/10"
                     }`}
                   >
@@ -272,19 +353,20 @@ export function EditorDrawers({
                   <button
                     key={sw.hex}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateSettings({
                         bgType: "solid",
                         customBgHex: sw.hex,
                         customAccentHex:
-                          sw.hex === "#0E0E0E" || sw.hex === "#1B1C20"
-                            ? "#CDF54A"
-                            : "#0E0E0E",
+                          sw.hex === "#17171A" || sw.hex === "#1B1C20"
+                            ? "#38BDF8"
+                            : "#17171A",
                       })
                     }
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-caption font-medium transition-all ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-caption font-medium transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-white/14 text-white"
+                        ? "border-accent bg-white/14 text-white"
                         : "border-white/12 bg-white/5 text-white/80 hover:bg-white/10"
                     }`}
                   >
@@ -312,15 +394,16 @@ export function EditorDrawers({
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateSettings({
                         bgType: "gradient",
                         bgId: key,
                       })
                     }
-                    className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left text-caption font-medium transition-all ${
+                    className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left text-caption font-medium transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-white/14 text-white"
+                        ? "border-accent bg-white/14 text-white"
                         : "border-white/12 bg-white/5 text-white/85 hover:bg-white/10"
                     }`}
                   >
@@ -350,6 +433,7 @@ export function EditorDrawers({
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateSettings({
                         bgType: "image",
@@ -357,9 +441,9 @@ export function EditorDrawers({
                         bgCustomUrl: undefined,
                       })
                     }
-                    className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left text-caption font-medium transition-all ${
+                    className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left text-caption font-medium transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-white/14 text-white"
+                        ? "border-accent bg-white/14 text-white"
                         : "border-white/12 bg-white/5 text-white/85 hover:bg-white/10"
                     }`}
                   >
@@ -392,10 +476,11 @@ export function EditorDrawers({
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onApplyPreset(preset.id)}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
                     active
-                      ? "border-[#CDF54A] bg-white/12"
+                      ? "border-accent bg-white/12"
                       : "border-white/10 bg-white/5 hover:bg-white/9"
                   }`}
                 >
@@ -424,7 +509,7 @@ export function EditorDrawers({
                     </div>
                   </div>
                   {active && (
-                    <span className="shrink-0 rounded-full bg-[#CDF54A] px-2.5 py-0.5 text-[10px] font-bold text-[#0E0E0E]">
+                    <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold text-on-accent">
                       Ativo
                     </span>
                   )}
@@ -445,6 +530,7 @@ export function EditorDrawers({
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateSettings({
                         themeId: key,
@@ -454,9 +540,9 @@ export function EditorDrawers({
                         customAccentHex: undefined,
                       })
                     }
-                    className={`flex min-h-11 cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-caption font-semibold transition-all ${
+                    className={`flex min-h-11 cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-caption font-semibold transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-white/14 text-[#CDF54A]"
+                        ? "border-accent bg-white/14 text-accent"
                         : "border-white/10 bg-white/5 text-white/85 hover:bg-white/10"
                     }`}
                   >
@@ -492,7 +578,7 @@ export function EditorDrawers({
                 key={spec.type}
                 type="button"
                 onClick={() => onAddWidgetFromSpec(spec)}
-                className="flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 text-left transition-all hover:border-[#CDF54A]/60 hover:bg-white/10 active:scale-[0.99]"
+                className="flex min-h-[64px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 text-left transition-colors hover:border-accent/60 hover:bg-white/10 active:scale-[0.99]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -552,7 +638,7 @@ export function EditorDrawers({
               {/* Miniature 2x2 Featured Widget */}
               <div className="col-span-2 flex flex-col justify-between gap-2 rounded-2xl bg-[#2563EB]/85 p-3 text-white">
                 <div className="flex items-center justify-between">
-                  <span className="size-4 rounded-full bg-[#CDF54A]" />
+                  <span className="size-4 rounded-full bg-accent" />
                   <span className="text-[11px] font-bold">24°</span>
                 </div>
                 <div className="flex flex-col gap-1">
@@ -565,8 +651,8 @@ export function EditorDrawers({
 
               {/* Miniature 1x1 App Icons */}
               <div className="col-span-1 flex flex-col items-center gap-1">
-                <div className="grid size-10 place-items-center rounded-xl bg-white/90 text-[#0E0E0E]">
-                  <span className="size-4 rounded-full bg-[#0E0E0E]" />
+                <div className="grid size-10 place-items-center rounded-xl bg-white/90 text-ink">
+                  <span className="size-4 rounded-full bg-on-accent" />
                 </div>
                 {settings.labels.showIconLabels && (
                   <span className="h-1.5 w-8 rounded-full bg-white/50" />
@@ -574,8 +660,8 @@ export function EditorDrawers({
               </div>
 
               <div className="col-span-1 flex flex-col items-center gap-1">
-                <div className="grid size-10 place-items-center rounded-xl bg-[#CDF54A] text-[#0E0E0E]">
-                  <span className="size-4 rounded-sm bg-[#0E0E0E]" />
+                <div className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent">
+                  <span className="size-4 rounded-sm bg-on-accent" />
                 </div>
                 {settings.labels.showIconLabels && (
                   <span className="h-1.5 w-8 rounded-full bg-white/50" />
@@ -590,7 +676,7 @@ export function EditorDrawers({
               <span className="text-small font-medium text-white/90">
                 Tamanho dos blocos no mural
               </span>
-              <span className="rounded-full bg-[#CDF54A]/20 px-2.5 py-0.5 text-caption font-semibold text-[#CDF54A]">
+              <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-caption font-semibold text-accent">
                 {SCALE_LABELS[settings.grid.scale]}
               </span>
             </div>
@@ -608,9 +694,9 @@ export function EditorDrawers({
                   grid: { ...settings.grid, scale: nextScale },
                 });
               }}
-              className="h-2 w-full cursor-pointer accent-[#CDF54A]"
+              className="h-2 w-full cursor-pointer accent-accent"
             />
-            <div className="mt-1.5 flex justify-between text-[11px] text-white/55">
+            <div className="mt-1.5 flex justify-between text-[11px] text-white/75">
               <span>Compacto</span>
               <span>Padrão</span>
               <span>Grande</span>
@@ -656,14 +742,15 @@ export function EditorDrawers({
                   <button
                     key={cols}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateSettings({
                         grid: { ...settings.grid, mobileColumns: cols },
                       })
                     }
-                    className={`min-h-11 cursor-pointer rounded-xl border text-caption font-semibold transition-all ${
+                    className={`min-h-11 cursor-pointer rounded-xl border text-caption font-semibold transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-[#CDF54A] text-[#0E0E0E]"
+                        ? "border-accent bg-accent text-on-accent"
                         : "border-white/12 bg-white/5 text-white/80 hover:bg-white/10"
                     }`}
                   >
@@ -688,14 +775,15 @@ export function EditorDrawers({
                   <button
                     key={cols}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateSettings({
                         grid: { ...settings.grid, desktopColumns: cols },
                       })
                     }
-                    className={`min-h-11 cursor-pointer rounded-xl border text-caption font-semibold transition-all ${
+                    className={`min-h-11 cursor-pointer rounded-xl border text-caption font-semibold transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-[#CDF54A] text-[#0E0E0E]"
+                        ? "border-accent bg-accent text-on-accent"
                         : "border-white/12 bg-white/5 text-white/80 hover:bg-white/10"
                     }`}
                   >
@@ -755,7 +843,7 @@ export function EditorDrawers({
                   title: e.target.value,
                 })
               }
-              className="min-h-11 rounded-xl border border-white/15 bg-white/7 px-3.5 text-small text-white focus:border-[#CDF54A] focus:outline-none"
+              className="min-h-11 rounded-xl border border-white/15 bg-white/7 px-3.5 text-small text-white focus:border-accent focus:outline-none"
             />
           </label>
 
@@ -771,7 +859,7 @@ export function EditorDrawers({
                 })
               }
               placeholder="Ex.: Atendimento imediato"
-              className="min-h-11 rounded-xl border border-white/15 bg-white/7 px-3.5 text-small text-white placeholder:text-white/35 focus:border-[#CDF54A] focus:outline-none"
+              className="min-h-11 rounded-xl border border-white/15 bg-white/7 px-3.5 text-small text-white placeholder:text-white/55 focus:border-accent focus:outline-none"
             />
           </label>
 
@@ -787,7 +875,7 @@ export function EditorDrawers({
                   })
                 }
                 placeholder="https://..."
-                className="min-h-11 rounded-xl border border-white/15 bg-white/7 px-3.5 text-small text-white placeholder:text-white/35 focus:border-[#CDF54A] focus:outline-none"
+                className="min-h-11 rounded-xl border border-white/15 bg-white/7 px-3.5 text-small text-white placeholder:text-white/55 focus:border-accent focus:outline-none"
               />
             </label>
           )}
@@ -806,15 +894,16 @@ export function EditorDrawers({
                   <button
                     key={opt.label}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onResizeSelected(selectedNode.id, {
                         colSpan: opt.colSpan,
                         rowSpan: opt.rowSpan,
                       })
                     }
-                    className={`min-h-11 min-w-14 cursor-pointer rounded-xl border px-3 text-caption font-bold transition-all ${
+                    className={`min-h-11 min-w-14 cursor-pointer rounded-xl border px-3 text-caption font-bold transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-[#CDF54A] text-[#0E0E0E]"
+                        ? "border-accent bg-accent text-on-accent"
                         : "border-white/12 bg-white/5 text-white/80 hover:bg-white/10"
                     }`}
                   >
@@ -838,14 +927,15 @@ export function EditorDrawers({
                   <button
                     key={cid}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateNodeItem(selectedNode.id, safeItemIdx, {
                         colorId: cid,
                       })
                     }
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-caption font-medium transition-all ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-caption font-medium transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-white/15 text-white"
+                        ? "border-accent bg-white/15 text-white"
                         : "border-white/12 bg-white/5 text-white/75 hover:bg-white/10"
                     }`}
                   >
@@ -877,14 +967,15 @@ export function EditorDrawers({
                   <button
                     key={ic.key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onUpdateNodeItem(selectedNode.id, safeItemIdx, {
                         icon: ic.key,
                       })
                     }
-                    className={`min-h-10 cursor-pointer rounded-xl border px-2.5 text-caption font-medium transition-all ${
+                    className={`min-h-11 cursor-pointer rounded-xl border px-2.5 text-caption font-medium transition-colors ${
                       active
-                        ? "border-[#CDF54A] bg-[#CDF54A]/20 text-[#CDF54A]"
+                        ? "border-accent bg-accent/20 text-accent"
                         : "border-white/10 bg-white/5 text-white/75 hover:bg-white/10"
                     }`}
                   >
@@ -906,7 +997,10 @@ export function EditorDrawers({
     const otherSingleNodes = allNodes.filter(
       (n) => n.id !== selectedNode.id && n.kind === "single",
     );
-    const clampedIdx = Math.min(editingStackIdx, selectedNode.items.length - 1);
+    const safeStackIdx = Math.min(
+      Math.max(0, selectedNode.activeStackIndex),
+      selectedNode.items.length - 1,
+    );
 
     return (
       <PanelShell title="Pilha de widgets" onClose={onClose}>
@@ -925,16 +1019,12 @@ export function EditorDrawers({
               <div
                 key={it.id}
                 className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
-                  clampedIdx === idx
-                    ? "border-[#CDF54A]/60 bg-white/10"
+                  safeStackIdx === idx
+                    ? "border-accent/60 bg-white/10"
                     : "border-white/10 bg-white/5"
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => setEditingStackIdx(idx)}
-                  className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent text-left text-white"
-                >
+                <div className="min-w-0 flex-1 text-left text-white">
                   <p className="m-0 truncate text-small font-semibold">
                     {idx + 1}. {it.title}
                   </p>
@@ -943,7 +1033,7 @@ export function EditorDrawers({
                       {it.subtitle}
                     </p>
                   )}
-                </button>
+                </div>
 
                 <div className="flex shrink-0 items-center gap-1">
                   <button
@@ -951,7 +1041,7 @@ export function EditorDrawers({
                     disabled={idx === 0}
                     onClick={() => onReorderStackItem(selectedNode.id, idx, -1)}
                     aria-label="Mover para cima"
-                    className="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-white/10 text-caption text-white disabled:opacity-30"
+                    className="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-white/10 text-caption text-white disabled:opacity-30"
                   >
                     ↑
                   </button>
@@ -960,7 +1050,7 @@ export function EditorDrawers({
                     disabled={idx === selectedNode.items.length - 1}
                     onClick={() => onReorderStackItem(selectedNode.id, idx, 1)}
                     aria-label="Mover para baixo"
-                    className="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-white/10 text-caption text-white disabled:opacity-30"
+                    className="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-white/10 text-caption text-white disabled:opacity-30"
                   >
                     ↓
                   </button>
@@ -969,7 +1059,7 @@ export function EditorDrawers({
                       type="button"
                       onClick={() => onRemoveStackItem(selectedNode.id, idx)}
                       aria-label="Remover da pilha"
-                      className="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-white/10 text-caption text-[#FF6B6B]"
+                      className="grid size-11 cursor-pointer place-items-center rounded-lg border-0 bg-white/10 text-caption text-negative"
                     >
                       ✕
                     </button>
@@ -993,12 +1083,12 @@ export function EditorDrawers({
                     onClick={() =>
                       onMergeNodeIntoStack(selectedNode.id, other.id)
                     }
-                    className="flex min-h-11 cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-left text-small text-white hover:border-[#CDF54A] hover:bg-white/10"
+                    className="flex min-h-11 cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-left text-small text-white hover:border-accent hover:bg-white/10"
                   >
                     <span className="truncate font-medium">
                       {other.items[0]?.title}
                     </span>
-                    <span className="shrink-0 text-caption font-semibold text-[#CDF54A]">
+                    <span className="shrink-0 text-caption font-semibold text-accent">
                       + Empilhar
                     </span>
                   </button>
@@ -1018,7 +1108,7 @@ export function EditorDrawers({
                   key={spec.type}
                   type="button"
                   onClick={() => onAddNewItemToStack(selectedNode.id, spec)}
-                  className="min-h-11 cursor-pointer rounded-xl border border-white/12 bg-white/5 px-3 text-left text-caption font-semibold text-white/90 hover:border-[#CDF54A] hover:bg-white/10"
+                  className="min-h-11 cursor-pointer rounded-xl border border-white/12 bg-white/5 px-3 text-left text-caption font-semibold text-white/90 hover:border-accent hover:bg-white/10"
                 >
                   + {spec.label}
                 </button>

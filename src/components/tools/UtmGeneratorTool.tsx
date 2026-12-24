@@ -692,7 +692,7 @@ function UtmGeneratorInner() {
                             disabled={!finalUrl}
                             aria-label="Copiar URL final"
                             title="Copiar URL final"
-                            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40"
+                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40"
                           >
                             <Icon name="copy" size={14} />
                           </button>
@@ -707,7 +707,7 @@ function UtmGeneratorInner() {
                             disabled={!finalUrl}
                             aria-label="Gerar QR Code"
                             title="Gerar QR Code"
-                            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40"
+                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40"
                           >
                             <Icon name="qr" size={14} />
                           </button>
@@ -716,7 +716,7 @@ function UtmGeneratorInner() {
                             onClick={() => duplicateRow(row)}
                             aria-label="Duplicar linha"
                             title="Duplicar linha"
-                            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink"
+                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink"
                           >
                             <Icon name="plus" size={14} />
                           </button>
@@ -725,7 +725,7 @@ function UtmGeneratorInner() {
                             onClick={() => removeRow(row.id)}
                             aria-label="Remover linha"
                             title="Remover linha"
-                            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink-muted hover:border-danger hover:text-danger"
+                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink-muted hover:border-danger hover:text-danger"
                           >
                             <Icon name="close" size={14} />
                           </button>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AddressAside } from "@/components/auth/AuthAsides";
-import { AUTH_TITLE, AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Alert } from "@/components/ui";
 import { safeNext } from "@/lib/redirect";
 import { createClient } from "@/utils/supabase/server";
@@ -37,25 +37,24 @@ export default async function CadastroPage({
 
   return (
     <AuthLayout
-      switchTo={{ prompt: "Já tem conta?", label: "Entrar", href: "/entrar" }}
+      switchTo={{
+        prompt: "Já tem uma conta?",
+        label: "Acesse aqui.",
+        href: "/entrar",
+      }}
       statement="Sua página no ar em 3 minutos."
       aside={<AddressAside />}
     >
-      <div className="flex flex-col gap-3">
-        <h1 className={AUTH_TITLE}>Crie sua página grátis</h1>
-        <p className="text-body-lg text-ink-muted">
-          Sem senha e sem cartão. Depois você escolhe o endereço e monta a
-          página do seu negócio.
-        </p>
-      </div>
-
-      {error && (
-        <Alert tone="error" title="Não foi possível continuar">
-          {error}
-        </Alert>
-      )}
-
-      <SignupForm next={next} />
+      <SignupForm
+        next={next}
+        errorBanner={
+          error ? (
+            <Alert tone="error" title="Não foi possível continuar">
+              {error}
+            </Alert>
+          ) : undefined
+        }
+      />
     </AuthLayout>
   );
 }

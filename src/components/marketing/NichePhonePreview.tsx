@@ -79,6 +79,8 @@ export function NichePhonePreview({ niche }: { niche: NicheItem }) {
             alt=""
             width={16}
             height={16}
+            loading="lazy"
+            decoding="async"
           />
           Modelo ilustrativo
         </figcaption>

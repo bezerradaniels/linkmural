@@ -113,6 +113,8 @@ export function LinkPagePreview({
             alt=""
             width={16}
             height={16}
+            loading="lazy"
+            decoding="async"
           />
           Feito com linkmural
         </div>

@@ -1,6 +1,13 @@
 "use client";
 
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Icon } from "@/components/ui/Icon";
 import { luminance } from "@/lib/color";
 import type { CornerDirection } from "@/lib/editor/fsm";
@@ -103,24 +110,7 @@ export function spanClassForGeometry(
   return `${colCls} ${rowCls}`;
 }
 
-export function EditorWidgetCard({
-  node,
-  geometry,
-  gridCols,
-  theme,
-  showIconLabels,
-  showSubtitles,
-  isSelected,
-  isPreLock,
-  isDragging,
-  dragOffset,
-  resizePreview,
-  stackPickMode,
-  onCardPointerDown,
-  onCornerPointerDown,
-  onCycleStackItem,
-  registerCardElement,
-}: {
+export interface EditorWidgetCardProps {
   node: CanvasNode;
   geometry: BlockGeometry;
   gridCols: 2 | 4 | 6;
@@ -143,9 +133,49 @@ export function EditorWidgetCard({
     corner: CornerDirection,
     e: ReactPointerEvent<HTMLButtonElement>,
   ) => void;
+  onCardKeyDown?: (nodeId: string, e: ReactKeyboardEvent) => void;
+  onCornerKeyDown?: (
+    nodeId: string,
+    corner: CornerDirection,
+    e: ReactKeyboardEvent,
+  ) => void;
   onCycleStackItem: (nodeId: string, nextIdx: number) => void;
   registerCardElement: (nodeId: string, el: HTMLDivElement | null) => void;
-}) {
+}
+
+export const EditorWidgetCard = memo(function EditorWidgetCard({
+  node,
+  geometry,
+  gridCols,
+  theme,
+  showIconLabels,
+  showSubtitles,
+  isSelected,
+  isPreLock,
+  isDragging,
+  dragOffset,
+  resizePreview,
+  stackPickMode,
+  onCardPointerDown,
+  onCornerPointerDown,
+  onCardKeyDown,
+  onCornerKeyDown,
+  onCycleStackItem,
+  registerCardElement,
+}: EditorWidgetCardProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !isDragging) return;
+    const preventTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+    el.addEventListener("touchmove", preventTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener("touchmove", preventTouchMove);
+    };
+  }, [isDragging]);
   const activeGeo = resizePreview
     ? { ...geometry, ...resizePreview }
     : geometry;
@@ -171,7 +201,7 @@ export function EditorWidgetCard({
     : undefined;
 
   const isDarkCanvas = luminance(theme.palette.bg) < 0.36;
-  const bracketColor = isDarkCanvas ? "#CDF54A" : "#0E0E0E";
+  const bracketColor = isDarkCanvas ? "var(--accent)" : "var(--ink)";
 
   const isCompactTile = activeGeo.colSpan === 1 && activeGeo.rowSpan === 1;
   const isLargeCard = activeGeo.rowSpan >= 2;
@@ -180,21 +210,30 @@ export function EditorWidgetCard({
       ? "backdrop-blur-md shadow-[0_6px_22px_rgba(0,0,0,0.09)]"
       : "";
 
-  const transformStyle: CSSProperties = isDragging && dragOffset
-    ? {
-        transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) scale(1.03)`,
-        zIndex: 40,
-        touchAction: "none",
-      }
-    : {
-        transform: isPreLock ? "scale(0.965)" : undefined,
-        touchAction: "pan-y",
-      };
+  const transformStyle: CSSProperties =
+    isDragging && dragOffset
+      ? {
+          transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) scale(1.03)`,
+          zIndex: 40,
+          touchAction: "none",
+        }
+      : {
+          transform: isPreLock ? "scale(0.965)" : undefined,
+          touchAction: isSelected ? "none" : "pan-y",
+        };
 
   return (
     <div
-      ref={(el) => registerCardElement(node.id, el)}
+      ref={(el) => {
+        cardRef.current = el;
+        registerCardElement(node.id, el);
+      }}
       data-editor-node-id={node.id}
+      tabIndex={0}
+      role="button"
+      aria-roledescription="bloco editável"
+      aria-label={item.title || "Bloco"}
+      onKeyDown={(e) => onCardKeyDown?.(node.id, e)}
       onPointerDown={(e) => onCardPointerDown(node.id, e)}
       onContextMenu={(e) => e.preventDefault()}
       style={{
@@ -202,7 +241,7 @@ export function EditorWidgetCard({
         ...transformStyle,
         WebkitTouchCallout: "none",
       }}
-      className={`${spanCls} relative select-none transition-[transform,box-shadow] ${
+      className={`${spanCls} relative select-none transition-[transform,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:rounded-(--r) ${
         isDragging
           ? "duration-0 shadow-[0_24px_56px_rgba(0,0,0,0.38)]"
           : "duration-150 ease-out"
@@ -217,10 +256,10 @@ export function EditorWidgetCard({
               ? "min-h-[112px] flex-col justify-between rounded-(--r) p-(--card-px)"
               : "min-h-[72px] items-center gap-3 rounded-(--r) px-(--card-px) py-(--card-py)"
         } ${
-          isDragging ? "ring-2 ring-[#CDF54A]" : ""
+          isDragging ? "ring-2 ring-accent" : ""
         } ${
           stackPickMode && !isSelected
-            ? "ring-2 ring-dashed ring-[#CDF54A] cursor-pointer"
+            ? "ring-2 ring-dashed ring-accent cursor-pointer"
             : ""
         }`}
       >
@@ -228,7 +267,7 @@ export function EditorWidgetCard({
         {node.featured && (
           <span
             aria-hidden
-            className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-[#CDF54A] ring-2 ring-black/20"
+            className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-accent ring-2 ring-black/20"
           />
         )}
 
@@ -333,7 +372,7 @@ export function EditorWidgetCard({
 
       {/* Stack pagination dots (clickable in editor) */}
       {node.kind === "stack" && node.items.length > 1 && (
-        <div className="mt-1.5 flex items-center justify-center gap-1.5">
+        <div className="mt-0.5 flex items-center justify-center">
           {node.items.map((stItem, idx) => (
             <button
               key={stItem.id}
@@ -344,12 +383,17 @@ export function EditorWidgetCard({
                 e.stopPropagation();
                 onCycleStackItem(node.id, idx);
               }}
-              className={`h-2 cursor-pointer rounded-full border-0 transition-all ${
-                idx === safeIdx
-                  ? "w-5 bg-[#CDF54A] shadow-xs"
-                  : "w-2 bg-current opacity-35"
-              }`}
-            />
+              className="grid min-h-8 min-w-8 cursor-pointer place-items-center border-0 bg-transparent px-0.5"
+            >
+              <span
+                aria-hidden
+                className={`block h-2 rounded-full transition-[width,opacity] ${
+                  idx === safeIdx
+                    ? "w-5 bg-accent shadow-xs"
+                    : "w-2 bg-current opacity-55"
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}
@@ -358,9 +402,9 @@ export function EditorWidgetCard({
       {resizePreview && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-(--r-big) border-2 border-dashed border-[#CDF54A] bg-[#CDF54A]/[0.09]"
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-(--r-big) border-2 border-dashed border-accent bg-accent/[0.09]"
         >
-          <span className="rounded-full bg-[#0E0E0E] px-3 py-1 text-caption font-bold text-[#CDF54A] shadow-lg">
+          <span className="rounded-full bg-on-accent px-3 py-1 text-caption font-bold text-accent shadow-lg">
             {resizePreview.colSpan} × {resizePreview.rowSpan}
           </span>
         </div>
@@ -378,8 +422,12 @@ export function EditorWidgetCard({
                 e.stopPropagation();
                 onCornerPointerDown(node.id, c.dir, e);
               }}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                onCornerKeyDown?.(node.id, c.dir, e);
+              }}
               style={{ touchAction: "none" }}
-              className={`pointer-events-auto absolute ${c.posCls} ${c.cursorCls} grid size-11 place-items-center border-0 bg-transparent p-0 focus:outline-none`}
+              className={`pointer-events-auto absolute ${c.posCls} ${c.cursorCls} grid size-11 place-items-center rounded-lg border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
             >
               <svg
                 width={24}
@@ -403,4 +451,4 @@ export function EditorWidgetCard({
       )}
     </div>
   );
-}
+});

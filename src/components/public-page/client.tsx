@@ -287,6 +287,7 @@ export function QrButton({
           width={240}
           height={240}
           loading="lazy"
+          decoding="async"
           className="mx-auto size-60 rounded-2xl bg-white p-3"
         />
         <p className="m-0 text-center text-[14px] break-all opacity-80">
@@ -331,6 +332,7 @@ export function PixCopyButton({
   linkId,
   pageId,
   slug,
+  wrapperClassName,
   className,
   children,
 }: {
@@ -338,12 +340,13 @@ export function PixCopyButton({
   linkId: string;
   pageId: string;
   slug: string;
+  wrapperClassName?: string;
   className?: string;
   children: ReactNode;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   return (
-    <span className="flex flex-col gap-2">
+    <span className={`flex flex-col gap-2 ${wrapperClassName ?? ""}`}>
       <button
         type="button"
         className={className}
@@ -441,6 +444,8 @@ export function GalleryCarousel({
             <img
               src={current.url}
               alt={current.caption || `${title} — foto ${index + 1}`}
+              loading="lazy"
+              decoding="async"
               className="size-full object-cover transition-opacity duration-200"
             />
             {current.caption && (
@@ -456,7 +461,7 @@ export function GalleryCarousel({
                 type="button"
                 aria-label="Foto anterior"
                 onClick={() => goTo(index - 1)}
-                className="absolute top-1/2 left-2.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-black/55 text-white backdrop-blur-xs transition-transform active:scale-95"
+                className="absolute top-1/2 left-2.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-black/55 text-white backdrop-blur-xs transition-transform active:scale-95 sm:size-9"
               >
                 ‹
               </button>
@@ -464,21 +469,25 @@ export function GalleryCarousel({
                 type="button"
                 aria-label="Próxima foto"
                 onClick={() => goTo(index + 1)}
-                className="absolute top-1/2 right-2.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-black/55 text-white backdrop-blur-xs transition-transform active:scale-95"
+                className="absolute top-1/2 right-2.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-black/55 text-white backdrop-blur-xs transition-transform active:scale-95 sm:size-9"
               >
                 ›
               </button>
-              <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+              <div className="absolute inset-x-0 bottom-1 flex justify-center gap-0.5">
                 {safeImages.map((_, i) => (
                   <button
                     key={i}
                     type="button"
                     aria-label={`Ver foto ${i + 1}`}
                     onClick={() => goTo(i)}
-                    className={`h-1.5 cursor-pointer rounded-full border-0 transition-all ${
-                      i === index ? "w-4 bg-white" : "w-1.5 bg-white/55"
-                    }`}
-                  />
+                    className="flex min-h-6 min-w-6 cursor-pointer items-center justify-center border-0 bg-transparent p-1"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all ${
+                        i === index ? "w-4 bg-white" : "w-1.5 bg-white/55"
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             </>
@@ -508,6 +517,7 @@ export function PublicStackCarousel({
 }) {
   const [idx, setIdx] = useState(0);
   const startXRef = useRef<number | null>(null);
+  const didSwipeRef = useRef(false);
   const count = slides.length;
   const active = slides[idx] ?? slides[0];
   if (!active) return null;
@@ -519,16 +529,25 @@ export function PublicStackCarousel({
   return (
     <div
       className={`relative select-none ${className}`}
+      style={{ touchAction: "pan-y" }}
       onPointerDown={(e) => {
         startXRef.current = e.clientX;
+        didSwipeRef.current = false;
       }}
       onPointerUp={(e) => {
         if (startXRef.current === null) return;
         const dx = e.clientX - startXRef.current;
         startXRef.current = null;
+        if (Math.abs(dx) > 10) {
+          didSwipeRef.current = true;
+        }
         if (Math.abs(dx) > 36) {
           step(dx < 0 ? 1 : -1);
         }
+      }}
+      onPointerCancel={() => {
+        startXRef.current = null;
+        didSwipeRef.current = false;
       }}
     >
       <a
@@ -536,6 +555,12 @@ export function PublicStackCarousel({
         rel="nofollow noopener"
         data-lm-link-title={active.title}
         data-lm-link-kind="stack"
+        onClick={(e) => {
+          if (didSwipeRef.current) {
+            e.preventDefault();
+            didSwipeRef.current = false;
+          }
+        }}
         className="flex min-h-[104px] flex-col justify-between gap-3 rounded-(--r) border border-(--card-border) bg-(--card-bg) px-(--card-px) py-(--card-py) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5"
       >
         <div className="flex items-center justify-between gap-2">

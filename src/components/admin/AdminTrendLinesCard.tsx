@@ -58,9 +58,9 @@ export function AdminTrendLinesCard({
   const hovered = hoverIdx !== null ? series[hoverIdx] : null;
 
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-[#EAECF0] bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[17px] font-semibold text-[#101828]">
+        <h2 className="text-[17px] font-semibold text-ink">
           Tendência no período
         </h2>
 
@@ -68,7 +68,7 @@ export function AdminTrendLinesCard({
           value={mode}
           onChange={(e) => setMode(e.target.value as Mode)}
           aria-label="Selecionar métrica do gráfico"
-          className="h-7 cursor-pointer rounded-lg border border-[#D0D5DD] bg-white px-2 text-[13px] font-medium text-[#344054] outline-none focus:border-[#5B4FE9]"
+          className="h-7 cursor-pointer rounded-lg border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink-soft focus:border-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <option value="traffic">Views &amp; Cliques</option>
           <option value="growth">Contas &amp; Publicações</option>
@@ -77,8 +77,8 @@ export function AdminTrendLinesCard({
 
       <div className="relative mt-1.5">
         {hovered && (
-          <div className="pointer-events-none absolute top-0 right-2 z-10 rounded-lg border border-[#EAECF0] bg-white px-2.5 py-1.5 text-[11px] font-medium shadow-sm">
-            <p className="font-semibold text-[#101828]">{hovered.label}</p>
+          <div className="pointer-events-none absolute top-0 right-2 z-10 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium shadow-sm">
+            <p className="font-semibold text-ink">{hovered.label}</p>
             <p className="text-[#5B4FE9]">
               {primaryLabel}: {hovered[primaryKey].toLocaleString("pt-BR")}
             </p>
@@ -100,14 +100,14 @@ export function AdminTrendLinesCard({
                 x2={w - padR}
                 y1={t.y}
                 y2={t.y}
-                stroke="#F2F4F7"
+                stroke="var(--line)"
                 strokeWidth={1}
               />
               <text
                 x={padL - 6}
                 y={t.y + 3}
                 textAnchor="end"
-                className="fill-[#98A2B3] text-[9px]"
+                className="fill-ink-muted text-[9px]"
               >
                 {t.val}
               </text>
@@ -126,7 +126,7 @@ export function AdminTrendLinesCard({
                 x={x}
                 y={h - 4}
                 textAnchor="middle"
-                className="fill-[#98A2B3] text-[9px]"
+                className="fill-ink-muted text-[9px]"
               >
                 {d.label}
               </text>
@@ -169,7 +169,7 @@ export function AdminTrendLinesCard({
                 cy={pt.y}
                 r={hoverIdx === i ? 3.5 : 2.2}
                 fill="#5B4FE9"
-                stroke="#FFFFFF"
+                stroke="var(--surface)"
                 strokeWidth={1}
               />
               <circle
@@ -177,7 +177,7 @@ export function AdminTrendLinesCard({
                 cy={p2[i].y}
                 r={hoverIdx === i ? 3.5 : 2.2}
                 fill="#14B8A6"
-                stroke="#FFFFFF"
+                stroke="var(--surface)"
                 strokeWidth={1}
               />
             </g>
@@ -185,7 +185,7 @@ export function AdminTrendLinesCard({
         </svg>
       </div>
 
-      <div className="mt-2 flex items-center gap-4 text-[14px] text-[#667085]">
+      <div className="mt-2 flex items-center gap-4 text-[14px] text-ink-muted">
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-[#5B4FE9]" />
           {primaryLabel}

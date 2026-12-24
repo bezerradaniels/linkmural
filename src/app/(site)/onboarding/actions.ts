@@ -88,7 +88,7 @@ export async function createPageWithSlugAction(
       owner_id: userId,
       slug,
       style: DEFAULT_STYLE,
-      template: "balcao",
+      template: "mosaico",
       onboarding_step: 3,
       published: false,
     })
@@ -316,7 +316,7 @@ export async function saveLinksAction(
       metadata: { count: 0, skipped: true },
     });
 
-    redirect("/onboarding/5");
+    redirect("/onboarding/6");
   }
 
   let rawItems: unknown = [];
@@ -379,6 +379,7 @@ export async function saveLinksAction(
       url: detected.url,
       icon: item.icon ?? detected.icon,
       position: i,
+      size: "2x1",
       active: true,
     };
 
@@ -414,7 +415,7 @@ export async function saveLinksAction(
     metadata: { count: savedCount },
   });
 
-  redirect("/onboarding/5");
+  redirect("/onboarding/6");
 }
 
 // ---------------------------------------------------------------------------
@@ -426,7 +427,7 @@ const templateSchema = z.enum(["balcao", "mosaico", "cartao"]);
 export async function saveTemplateAction(formData: FormData) {
   const { supabase, userId } = await requireUser("/onboarding/5");
   const parsed = templateSchema.safeParse(formData.get("template"));
-  const template: TemplateKey = parsed.success ? parsed.data : "balcao";
+  const template: TemplateKey = parsed.success ? parsed.data : "mosaico";
 
   const { data: page } = await supabase
     .from("pages")
@@ -489,7 +490,7 @@ export async function saveStyleAction(formData: FormData) {
   const nextStep = Math.max(page.onboarding_step, 7);
   const { error } = await supabase
     .from("pages")
-    .update({ style, onboarding_step: nextStep })
+    .update({ style, template: "mosaico", onboarding_step: nextStep })
     .eq("id", page.id);
 
   if (error) throw new Error(friendlyDbError(error.message));
