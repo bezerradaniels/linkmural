@@ -85,7 +85,7 @@ export function SuccessView({
         </Link>
       }
     >
-      <div className="flex flex-col items-center gap-4 rounded-[10px] border border-line bg-surface p-6 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-[16px] border border-line bg-surface p-6 text-center">
         <div className="w-full rounded-[8px] border border-line bg-paper px-4 py-3">
           <p className="truncate text-body font-semibold text-ink">{pageUrl}</p>
         </div>
@@ -120,7 +120,7 @@ export function SuccessView({
       </div>
 
       {/* QR Code download */}
-      <section className="flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-5">
+      <section className="flex flex-col gap-4 rounded-[16px] border border-line bg-surface p-5">
         <div className="flex items-center gap-4">
           <div className="size-24 shrink-0 overflow-hidden rounded-[8px] border border-line bg-white p-1.5">
             <img
@@ -186,7 +186,7 @@ export function SuccessView({
       </section>
 
       {/* TikTok & Instagram bio guide */}
-      <section className="flex flex-col gap-3 rounded-[10px] border border-line bg-surface p-5">
+      <section className="flex flex-col gap-3 rounded-[16px] border border-line bg-surface p-5">
         <h2 className="font-display text-body font-semibold">
           Como colocar na bio do TikTok e Instagram
         </h2>
@@ -205,8 +205,8 @@ export function SuccessView({
               2
             </span>
             <span>
-              Toque em <strong className="text-ink">Editar perfil</strong> →{" "}
-              <strong className="text-ink">Site / Links</strong> →{" "}
+              Toque em <strong className="text-ink">Editar perfil</strong>,
+              depois em <strong className="text-ink">Site / Links</strong> e em{" "}
               <strong className="text-ink">Adicionar link</strong>.
             </span>
           </li>
@@ -216,8 +216,8 @@ export function SuccessView({
             </span>
             <span>
               Cole o endereço e salve. No painel você também pode gerar links
-              com <strong className="text-ink">UTM</strong> para medir cliques de
-              cada rede!
+              com <strong className="text-ink">UTM</strong> para medir cliques
+              de cada rede!
             </span>
           </li>
         </ol>

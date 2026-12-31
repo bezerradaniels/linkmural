@@ -69,11 +69,11 @@ export function PublishStep({
       <div className="mx-auto flex w-full max-w-[330px] flex-col overflow-hidden rounded-[44px] border-[9px] border-ink bg-surface shadow-lg">
         <div
           aria-hidden="true"
-          className="flex h-9 shrink-0 items-center justify-between bg-surface px-6 pt-1 text-[11px] font-semibold text-ink tabular-nums"
+          className="flex h-9 shrink-0 items-center justify-between bg-surface px-6 pt-1 text-caption font-semibold text-ink tabular-nums"
         >
           <span>9:41</span>
           <span className="h-4.5 w-[72px] rounded-full bg-ink" />
-          <span className="text-[10px] tracking-tight text-ink-muted">
+          <span className="text-caption tracking-tight text-ink-muted">
             5G · 100%
           </span>
         </div>
@@ -89,7 +89,7 @@ export function PublishStep({
               <Icon name="lock" size={11} className="shrink-0 text-ink-muted" />
               <span className="truncate">linkmural.com/{slug}</span>
             </span>
-            <span className="text-[10px] text-ink-muted">
+            <span className="text-caption text-ink-muted">
               Navegador do Instagram
             </span>
           </div>

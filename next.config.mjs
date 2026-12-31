@@ -33,6 +33,12 @@ const nextConfig = {
         destination: "/app/pagina",
         permanent: false,
       },
+      // There is no password: the entry screen already sends a new link.
+      {
+        source: "/recuperar-senha",
+        destination: "/entrar",
+        permanent: false,
+      },
     ];
   },
   async headers() {

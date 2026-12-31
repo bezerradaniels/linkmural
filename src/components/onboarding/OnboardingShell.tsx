@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { SignupConfirmedTracker } from "@/components/onboarding/SignupConfirmedTracker";
-import { Steps } from "@/components/ui";
+import { Icon, Steps } from "@/components/ui";
 import { siteHref } from "@/lib/redirect";
 
 export function OnboardingShell({
@@ -37,7 +37,7 @@ export function OnboardingShell({
                 href={backHref}
                 className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-pill px-2 text-small font-medium text-ink-muted transition-colors hover:text-ink"
               >
-                <span aria-hidden>←</span>
+                <Icon name="chevron" size={16} className="rotate-180" />
                 Voltar
               </Link>
             ) : (

@@ -11,7 +11,15 @@ import { useFormStatus } from "react-dom";
 import { IconPicker } from "@/components/app/IconPicker";
 import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
-import { Alert, Button, Dialog, Icon, Input, cx } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Dialog,
+  Icon,
+  Input,
+  cx,
+  optionClasses,
+} from "@/components/ui";
 import { detectLink, detectPixKey, type PixType } from "@/lib/link-detect";
 import {
   LINK_MODAL_PRESETS as MODAL_PRESETS,
@@ -667,7 +675,7 @@ export function LinksForm({
             <div
               key={item.clientKey}
               className={cx(
-                "flex flex-col gap-2.5 rounded-[10px] border bg-surface p-3.5",
+                "flex flex-col gap-2.5 rounded-[16px] border bg-surface p-3.5",
                 "transition-[border-color,opacity] duration-(--duration-base) ease-out",
                 isPaused
                   ? "border-line opacity-60"
@@ -771,7 +779,7 @@ export function LinksForm({
                     ? "border-negative bg-surface focus-within:border-negative focus-within:shadow-[0_0_0_1px_var(--negative)]"
                     : isReady
                       ? "border-positive/45 bg-positive-soft/20 focus-within:border-positive focus-within:bg-surface focus-within:shadow-[0_0_0_1px_var(--positive)]"
-                      : "border-line-strong/55 bg-paper/55 hover:border-ink-muted focus-within:border-action focus-within:bg-surface focus-within:shadow-[0_0_0_1px_var(--action)]",
+                      : "border-line-strong/55 bg-paper/55 focus-within:border-action focus-within:bg-surface focus-within:shadow-[0_0_0_1px_var(--action)] hover:border-ink-muted",
                 )}
               >
                 {isWhatsapp && (
@@ -867,7 +875,9 @@ export function LinksForm({
               Cancelar
             </Button>
             <Button variant="primary" onClick={handleSaveModal}>
-              {linkModal?.mode === "edit" ? "Salvar alterações" : "Adicionar link"}
+              {linkModal?.mode === "edit"
+                ? "Salvar alterações"
+                : "Adicionar link"}
             </Button>
           </>
         }
@@ -915,11 +925,9 @@ export function LinksForm({
                               : prev,
                           )
                         }
-                        className={cx(
-                          "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-caption font-medium transition-colors",
-                          active
-                            ? "border-ink bg-ink text-paper"
-                            : "border-line bg-paper text-ink hover:border-line-strong",
+                        className={optionClasses(
+                          active,
+                          "inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-caption font-semibold",
                         )}
                       >
                         <LinkIconGlyph iconRef={preset.icon} size={14} />
@@ -938,7 +946,8 @@ export function LinksForm({
                 className="border border-line bg-butter/65!"
               >
                 Ao clicar no botão, o visitante copia sua chave Pix para pagar
-                no app do banco. O pagamento não é feito diretamente pela página.
+                no app do banco. O pagamento não é feito diretamente pela
+                página.
               </Alert>
             )}
 
@@ -947,7 +956,10 @@ export function LinksForm({
                 type="button"
                 aria-label="Escolher ícone do link"
                 onClick={() => setModalIconPickerOpen(true)}
-                className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-line bg-paper text-ink transition-colors hover:border-line-strong"
+                className={optionClasses(
+                  false,
+                  "grid size-12 shrink-0 place-items-center rounded-[12px]",
+                )}
               >
                 <LinkIconGlyph iconRef={linkModal.icon} size={22} />
               </button>
@@ -955,10 +967,10 @@ export function LinksForm({
                 <span className="text-small font-semibold text-ink">Ícone</span>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   radius="sm"
-                  className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
+                  className="px-3"
                   onClick={() => setModalIconPickerOpen(true)}
                 >
                   Escolher ícone
@@ -975,7 +987,9 @@ export function LinksForm({
               value={linkModal.title}
               onChange={(e) =>
                 setLinkModal((prev) =>
-                  prev ? { ...prev, title: e.target.value, error: undefined } : prev,
+                  prev
+                    ? { ...prev, title: e.target.value, error: undefined }
+                    : prev,
                 )
               }
             />
@@ -1004,11 +1018,9 @@ export function LinksForm({
                               : prev,
                           )
                         }
-                        className={cx(
-                          "inline-flex h-8 cursor-pointer items-center rounded-pill border px-3 text-caption font-medium transition-colors",
-                          active
-                            ? "border-ink bg-ink text-paper"
-                            : "border-line bg-paper text-ink hover:border-line-strong",
+                        className={optionClasses(
+                          active,
+                          "inline-flex h-10 items-center rounded-[10px] px-3 text-caption font-semibold",
                         )}
                       >
                         {pt.label}
@@ -1073,9 +1085,7 @@ export function LinksForm({
         }
         onSelect={(iconRef) => {
           if (modalIconPickerOpen) {
-            setLinkModal((prev) =>
-              prev ? { ...prev, icon: iconRef } : prev,
-            );
+            setLinkModal((prev) => (prev ? { ...prev, icon: iconRef } : prev));
             setModalIconPickerOpen(false);
             return;
           }

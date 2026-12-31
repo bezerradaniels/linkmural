@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { CookiePreferencesButton } from "@/components/site/CookieNotice";
 import { siteHref } from "@/lib/redirect";
 
 type AuthLayoutProps = {
@@ -17,7 +18,7 @@ const TEXT_LINK =
   "font-semibold text-accent-text underline-offset-4 transition-colors duration-(--duration-fast) ease-out hover:underline";
 
 /**
- * Frame for /entrar, /cadastro and /recuperar-senha: the form on paper and,
+ * Frame for /entrar and /cadastro: the form on paper and,
  * from lg up, a butter panel with the official Fofo, one line of promise and
  * a glimpse of the product. On phones the Fofo sits above the form instead.
  */
@@ -45,8 +46,8 @@ export function AuthLayout({
               className="h-7 w-auto sm:h-8"
             />
           </Link>
-          <p className="text-body text-ink-muted">
-            {switchTo.prompt}{" "}
+          <p className="shrink-0 text-body text-ink-muted">
+            <span className="max-sm:sr-only">{switchTo.prompt} </span>
             <Link
               href={switchTo.href}
               className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}
@@ -64,7 +65,7 @@ export function AuthLayout({
 
         <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 pb-6 text-small text-ink-muted sm:px-10">
           <p>© {new Date().getFullYear()} Linkmural</p>
-          <nav aria-label="Documentos" className="flex gap-5">
+          <nav aria-label="Documentos" className="flex flex-wrap gap-x-5">
             <Link
               href={siteHref("/termos")}
               className="inline-flex min-h-11 items-center transition-colors duration-(--duration-fast) ease-out hover:text-ink"
@@ -77,6 +78,7 @@ export function AuthLayout({
             >
               Privacidade
             </Link>
+            <CookiePreferencesButton className="inline-flex min-h-11 items-center transition-colors duration-(--duration-fast) ease-out hover:text-ink" />
           </nav>
         </footer>
       </div>

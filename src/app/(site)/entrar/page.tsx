@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  AUTH_TEXT_LINK,
-  AUTH_TITLE,
-  AuthLayout,
-} from "@/components/auth/AuthLayout";
+import { AUTH_TITLE, AuthLayout } from "@/components/auth/AuthLayout";
 import { ClicksCard } from "@/components/home/ClicksCard";
 import { Alert } from "@/components/ui";
 import { safeNext, siteHref } from "@/lib/redirect";
@@ -78,10 +74,7 @@ export default async function EntrarPage({
 
       <div className="flex flex-col gap-3 border-t border-line pt-6">
         <p className="text-body text-ink-muted">
-          Não recebeu o link?{" "}
-          <Link href="/recuperar-senha" className={AUTH_TEXT_LINK}>
-            Recuperar acesso
-          </Link>
+          Não recebeu o link? Confira o spam ou peça outro com o mesmo e-mail.
         </p>
         <p className="text-small text-ink-muted">
           Ao continuar, você concorda com os{" "}

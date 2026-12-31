@@ -64,7 +64,7 @@ export function StylePicker({
             disabled={isPending}
             onClick={() => submit(true)}
           >
-            Pular (usar Classic)
+            Pular (usar o Clássico)
           </Button>
         </>
       }
@@ -93,10 +93,10 @@ export function StylePicker({
               aria-checked={isSelected}
               onClick={() => setSelected(key)}
               className={cx(
-                "group relative flex min-h-[152px] cursor-pointer flex-col justify-between overflow-hidden rounded-[10px] border-2 p-3.5 text-left",
+                "group relative flex min-h-[152px] cursor-pointer flex-col justify-between overflow-hidden rounded-[16px] border-2 p-3.5 text-left",
                 "transition-[transform,border-color] duration-(--duration-fast) ease-out active:scale-[0.98]",
                 isSelected
-                  ? "border-action"
+                  ? "border-positive"
                   : "border-line hover:border-line-strong",
               )}
               style={{
@@ -108,7 +108,7 @@ export function StylePicker({
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     aria-hidden
-                    className="grid size-7 shrink-0 place-items-center rounded-[6px] text-[11px] font-bold"
+                    className="grid size-7 shrink-0 place-items-center rounded-[6px] text-caption font-bold"
                     style={{
                       backgroundColor: style.palette.accent,
                       color: style.palette.onAccent,
@@ -124,7 +124,7 @@ export function StylePicker({
                       {style.label}
                     </span>
                     <span
-                      className="block truncate text-[11px]"
+                      className="block truncate text-caption"
                       style={{ color: style.palette.muted }}
                     >
                       {style.font}
@@ -133,7 +133,7 @@ export function StylePicker({
                 </div>
 
                 {isSelected && (
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-action text-on-action">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-positive text-surface">
                     <Icon name="check" size={12} strokeWidth={2.6} />
                   </span>
                 )}
@@ -149,10 +149,10 @@ export function StylePicker({
                   }}
                 >
                   <span>WhatsApp</span>
-                  <span aria-hidden>↗</span>
+                  <Icon name="arrow" size={11} />
                 </span>
                 <span
-                  className="flex h-6 items-center justify-between rounded-[6px] border px-2 text-[10px] font-semibold"
+                  className="flex h-6 items-center justify-between rounded-[6px] border px-2 text-caption font-semibold"
                   style={{
                     backgroundColor: style.palette.surface,
                     borderColor: style.palette.line,
@@ -160,10 +160,10 @@ export function StylePicker({
                   }}
                 >
                   <span className="truncate">Instagram</span>
-                  <span aria-hidden>↗</span>
+                  <Icon name="arrow" size={11} />
                 </span>
                 <span
-                  className="flex h-6 items-center justify-between rounded-[6px] border px-2 text-[10px] font-semibold"
+                  className="flex h-6 items-center justify-between rounded-[6px] border px-2 text-caption font-semibold"
                   style={{
                     backgroundColor: style.palette.surface,
                     borderColor: style.palette.line,
@@ -171,7 +171,7 @@ export function StylePicker({
                   }}
                 >
                   <span className="truncate">Site</span>
-                  <span aria-hidden>↗</span>
+                  <Icon name="arrow" size={11} />
                 </span>
               </div>
             </button>

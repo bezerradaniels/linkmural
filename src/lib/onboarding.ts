@@ -52,7 +52,6 @@ export function toPreviewPage(
       subtitle: l.subtitle,
       url: l.url,
       icon: l.icon,
-      featured: l.featured,
       position: l.position,
       data: l.data,
     }));

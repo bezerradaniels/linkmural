@@ -101,15 +101,7 @@ export function BusinessForm({
       coverPath,
       coverPreview,
     }),
-    [
-      name,
-      whatsapp,
-      city,
-      avatarPath,
-      avatarPreview,
-      coverPath,
-      coverPreview,
-    ],
+    [name, whatsapp, city, avatarPath, avatarPreview, coverPath, coverPreview],
   );
   const restoreDraft = useCallback((d: typeof draftValue) => {
     if (typeof d.name === "string" && d.name) setName(d.name);
@@ -195,8 +187,7 @@ export function BusinessForm({
     }
   }
 
-  const canContinue =
-    name.trim().length > 0 && !uploading && !uploadingCover;
+  const canContinue = name.trim().length > 0 && !uploading && !uploadingCover;
 
   return (
     <OnboardingShell
@@ -222,7 +213,7 @@ export function BusinessForm({
         <input type="hidden" name="cover_path" value={coverPath} />
 
         {/* Logo / avatar */}
-        <div className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-surface p-3.5">
+        <div className="flex items-center justify-between gap-3 rounded-[16px] border border-line bg-surface p-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar
               src={avatarPreview}
@@ -259,10 +250,10 @@ export function BusinessForm({
             />
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               radius="sm"
-              className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
+              className="px-3"
               loading={uploading}
               onClick={() => fileRef.current?.click()}
             >
@@ -271,10 +262,10 @@ export function BusinessForm({
             {avatarPreview && !uploading && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="danger"
                 size="sm"
                 radius="sm"
-                className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption text-negative! hover:bg-negative-soft!"
+                className="px-3"
                 onClick={() => {
                   setAvatarPath("");
                   setAvatarPreview(null);
@@ -287,7 +278,7 @@ export function BusinessForm({
         </div>
 
         {/* Cover */}
-        <div className="flex flex-col gap-3 rounded-[10px] border border-line bg-surface p-3.5">
+        <div className="flex flex-col gap-3 rounded-[16px] border border-line bg-surface p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <span className="block text-small font-semibold text-ink">
@@ -316,10 +307,10 @@ export function BusinessForm({
               />
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 radius="sm"
-                className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
+                className="px-3"
                 loading={uploadingCover}
                 onClick={() => coverFileRef.current?.click()}
               >
@@ -331,10 +322,10 @@ export function BusinessForm({
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 radius="sm"
-                className="h-7! min-h-7! border-0 bg-line/60! px-2.5 text-caption hover:bg-line!"
+                className="px-3"
                 onClick={() => setUnsplashOpen(true)}
               >
                 Pesquisar na web

@@ -62,7 +62,7 @@ export function SignupForm({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   // Consent must be an active choice (LGPD): unchecked until the visitor opts in.
-  const [marketingOptIn, setMarketingOptIn] = useState(true);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [editing, setEditing] = useState(false);
 
   if (state.status === "sent" && !editing) {
@@ -110,103 +110,103 @@ export function SignupForm({
       {errorBanner}
 
       <div className="flex flex-col gap-5">
-      <form
-        id="signup-email-form"
-        action={(fd) => {
-          trackGaEvent("login_iniciado", { metodo: "email" });
-          setEditing(false);
-          formAction(fd);
-        }}
-        className="flex flex-col gap-4"
-        noValidate
-      >
-        <input type="hidden" name="next" value={next} />
+        <form
+          id="signup-email-form"
+          action={(fd) => {
+            trackGaEvent("login_iniciado", { metodo: "email" });
+            setEditing(false);
+            formAction(fd);
+          }}
+          className="flex flex-col gap-4"
+          noValidate
+        >
+          <input type="hidden" name="next" value={next} />
 
-        <Input
-          label="Qual o seu nome"
-          name="full_name"
-          type="text"
-          autoComplete="name"
-          maxLength={80}
-          required
-          placeholder="Ex.: Ana Silva"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          inputClassName="rounded-[12px] border-line"
-        />
+          <Input
+            label="Qual o seu nome"
+            name="full_name"
+            type="text"
+            autoComplete="name"
+            maxLength={80}
+            required
+            placeholder="Ex.: Ana Silva"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            inputClassName="rounded-[12px] border-line"
+          />
 
-        <Input
-          label="E-mail"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          placeholder="voce@seunegocio.com.br"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={state.status === "error" ? state.message : undefined}
-          inputClassName="rounded-[12px] border-line"
-        />
+          <Input
+            label="E-mail"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            placeholder="voce@seunegocio.com.br"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={state.status === "error" ? state.message : undefined}
+            inputClassName="rounded-[12px] border-line"
+          />
 
-        <ContinueButton disabled={!canContinue} />
-      </form>
+          <ContinueButton disabled={!canContinue} />
+        </form>
 
-      <OrDivider label="ou continue com" />
+        <OrDivider label="ou continue com" />
 
-      <form
-        action={signInWithGoogle}
-        onSubmit={() => trackGaEvent("login_iniciado", { metodo: "google" })}
-      >
-        <input type="hidden" name="next" value={next} />
-        <GoogleButton />
-      </form>
+        <form
+          action={signInWithGoogle}
+          onSubmit={() => trackGaEvent("login_iniciado", { metodo: "google" })}
+        >
+          <input type="hidden" name="next" value={next} />
+          <GoogleButton />
+        </form>
 
-      <div className="flex flex-col gap-3">
-        <p className="text-small text-ink-muted">
-          Ao clicar em <strong className="text-ink">Continuar</strong>, você
-          concorda com os{" "}
-          <Link
-            href={siteHref("/termos")}
-            className="text-ink underline underline-offset-2"
-          >
-            Termos de uso
-          </Link>{" "}
-          e a{" "}
-          <Link
-            href={siteHref("/privacidade")}
-            className="text-ink underline underline-offset-2"
-          >
-            Política de Privacidade
-          </Link>
-          .
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-small text-ink-muted">
+            Ao clicar em <strong className="text-ink">Continuar</strong>, você
+            concorda com os{" "}
+            <Link
+              href={siteHref("/termos")}
+              className="text-ink underline underline-offset-2"
+            >
+              Termos de uso
+            </Link>{" "}
+            e a{" "}
+            <Link
+              href={siteHref("/privacidade")}
+              className="text-ink underline underline-offset-2"
+            >
+              Política de Privacidade
+            </Link>
+            .
+          </p>
 
-        <input
-          type="hidden"
-          name="marketing_asked"
-          value="1"
-          form="signup-email-form"
-        />
-        <label className="flex cursor-pointer items-start gap-2.5 text-small text-ink-muted">
           <input
-            type="checkbox"
-            name="marketing_opt_in"
+            type="hidden"
+            name="marketing_asked"
             value="1"
             form="signup-email-form"
-            checked={marketingOptIn}
-            onChange={(e) => setMarketingOptIn(e.target.checked)}
-            className="mt-px size-4 shrink-0 rounded border-line-strong accent-ink"
           />
-          <span>
-            Quero receber dicas, novidades e atualizações do linkmural por
-            e-mail.
-          </span>
-        </label>
+          <label className="flex cursor-pointer items-start gap-2.5 text-small text-ink-muted">
+            <input
+              type="checkbox"
+              name="marketing_opt_in"
+              value="1"
+              form="signup-email-form"
+              checked={marketingOptIn}
+              onChange={(e) => setMarketingOptIn(e.target.checked)}
+              className="mt-px size-4 shrink-0 rounded border-line-strong accent-ink"
+            />
+            <span>
+              Quero receber dicas, novidades e atualizações do linkmural por
+              e-mail.
+            </span>
+          </label>
+        </div>
       </div>
-    </div>
     </>
   );
 }

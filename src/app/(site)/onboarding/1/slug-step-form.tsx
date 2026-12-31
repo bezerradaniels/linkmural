@@ -156,7 +156,7 @@ export function SlugStepForm({ initialSlug = "" }: { initialSlug?: string }) {
           });
           formAction(fd);
         }}
-        className="flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-5 sm:p-6"
+        className="flex flex-col gap-4 rounded-[16px] border border-line bg-surface p-5 sm:p-6"
         noValidate
       >
         {state.error && (
