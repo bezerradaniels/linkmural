@@ -65,8 +65,8 @@ export default function TermosPage() {
         </li>
         <li>
           Ao voltar para o Grátis, os recursos pagos deixam de funcionar: links
-          acima do limite são desativados (não apagados) e páginas extras e
-          domínio próprio são despublicados.
+          acima do limite são desativados e o conteúdo exclusivo do Pro deixa de
+          aparecer na página. Nada é apagado.
         </li>
         <li>Mudanças de preço serão avisadas com antecedência.</li>
       </ul>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { MarketingChrome } from "@/components/marketing/MarketingChrome";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -28,9 +27,6 @@ import {
 
 const proMonthly = formatBrl(PLANS.pro.price.monthly);
 const proYearlyEq = formatBrl(monthlyEquivalent(PLANS.pro.price.yearly));
-const studioYearlyEq = formatBrl(
-  monthlyEquivalent(PLANS.business.price.yearly),
-);
 
 const PILLARS = [
   {
@@ -46,12 +42,12 @@ const PILLARS = [
   {
     title: "Aumentar conversões",
     description:
-      "Destaque ofertas, cards de serviços com preço e duração, galeria de fotos em carrossel e vídeos do YouTube para acelerar a decisão.",
+      "Destaque o botão principal e, no Pro, mostre cards de serviço com preço, galeria de fotos e vídeo do YouTube.",
   },
   {
     title: "Capturar contatos e leads",
     description:
-      "Facilite o contato direto pela bio com botão nativo de WhatsApp, cartão de contato vCard (.vcf) e QR Code automático.",
+      "Facilite o contato pela bio com link de WhatsApp e QR Code. No Pro, o cliente também salva seu contato na agenda.",
   },
   {
     title: "Monetizar a audiência",
@@ -61,12 +57,12 @@ const PILLARS = [
   {
     title: "Analisar desempenho",
     description:
-      "Meça visitas e cliques por link, origem com parâmetros UTM, país e dispositivo com privacidade alinhada à LGPD.",
+      "Meça visitas, cliques, origem com parâmetros UTM, país e dispositivo com privacidade alinhada à LGPD.",
   },
   {
     title: "Reforçar a marca",
     description:
-      "Monte uma vitrine mobile-first em Bento Grid com logo, capa, paleta de cores, tipografia e domínio próprio no plano Studio.",
+      "Monte uma página feita para o celular com logo, capa, cores, fonte e um dos 8 estilos.",
   },
 ] as const;
 
@@ -74,41 +70,41 @@ const OVERVIEW_TABLE = [
   {
     criterion: "Início gratuito",
     linkmural:
-      "Grátis para sempre (R$ 0): 1 página, até 5 links, 3 modelos com logo e capa e métricas de 7 ou 30 dias.",
+      "Grátis para sempre (R$ 0): 1 página, até 5 links, 8 estilos com logo e capa e métricas de 7 ou 30 dias.",
     traditional:
       "Há planos grátis. No Linktree e no Bio Sites, sem limite de quantidade de links.",
   },
   {
     criterion: "Preço e moeda",
-    linkmural: `Cobrança 100% em reais (BRL): Pro a partir de ${proYearlyEq}/mês no anual (${proMonthly}/mês no mensal) e Studio a partir de ${studioYearlyEq}/mês no anual.`,
+    linkmural: `Cobrança 100% em reais (BRL): Pro a partir de ${proYearlyEq}/mês no anual (${proMonthly}/mês no mensal), no primeiro ano.`,
     traditional:
       "Varia: o Linktree mostra preços em reais (Starter a R$ 17,50/mês no anual), o Beacons cobra em dólar (a partir de US$ 10/mês) e o Bio Sites é gratuito.",
   },
   {
-    criterion: "Personalização visual (grade e marca)",
+    criterion: "Personalização visual",
     linkmural:
-      "Bento Grid com cards 2×1, 1×1 e 2×2, 3 modelos × 8 estilos visuais, efeitos Glass/Glossy e busca integrada no Unsplash.",
+      "8 estilos, cores, fontes, fundo e busca de fotos no Unsplash. No Pro, 5 estilos de card e fundo com imagem.",
     traditional:
       "Varia: de lista de botões a editor de arrastar e soltar com templates.",
   },
   {
     criterion: "Captura de contatos na bio",
     linkmural:
-      "Botões nativos para WhatsApp, salvamento de contato em vCard (.vcf) e QR Code automático para material impresso.",
+      "Link de WhatsApp e QR Code em todos os planos; botão de salvar contato no Pro.",
     traditional:
       "O plano grátis do Linktree já coleta e-mail e telefone; o Bio Sites também captura contatos.",
   },
   {
     criterion: "Monetização (vendas, afiliados e Pix)",
     linkmural:
-      "Cards de serviços com preço e duração, cópia de chave Pix em um toque e links para loja, checkout ou afiliados.",
+      "Chave Pix com botão de copiar e links para loja, checkout ou afiliados. No Pro, cards de serviço com preço e duração.",
     traditional:
       "Há lojas próprias. A taxa sobre vendas varia: 9% nos planos Grátis e Creator do Beacons; 0% no Linktree Pro, fora taxas de processamento.",
   },
   {
     criterion: "Medição de cliques por link e LGPD",
     linkmural:
-      "Métricas por link, origem/UTM, país e tipo de aparelho sem cookies invasivos, IP ou user-agent completo (LGPD).",
+      "Visitas, cliques (por link no Pro), origem/UTM, país e tipo de aparelho sem cookies invasivos, IP ou user-agent completo (LGPD).",
     traditional:
       "Varia: o Bio Sites inclui análises no grátis; no Linktree, o histórico completo fica no Premium.",
   },
@@ -126,15 +122,15 @@ const OVERVIEW_SOURCES = {
 const TRUST_SIGNALS = [
   {
     label: "Estrutura visual",
-    value: "3 modelos × 8 estilos",
+    value: "8 estilos prontos",
     detail:
-      "Bento Grid com cards 2×1, 1×1 e 2×2 em páginas renderizadas no servidor para abertura rápida no 4G/5G.",
+      "Cores, fonte e fundo do seu jeito, em páginas leves que abrem rápido no 4G/5G.",
   },
   {
     label: "Transparência em BRL",
-    value: `R$ 0 a ${studioYearlyEq}/mês`,
+    value: `R$ 0 ou ${proYearlyEq}/mês`,
     detail:
-      "Comece grátis sem cartão de crédito e evolua com cobrança previsível em reais, sem IOF.",
+      "Comece grátis, sem cartão. O valor do Pro é do plano anual, no primeiro ano.",
   },
   {
     label: "Métricas e privacidade",
@@ -146,43 +142,35 @@ const TRUST_SIGNALS = [
 
 const COMPARAR_FAQS = [
   {
-    q: "Vale a pena migrar de uma lista simples de links para um mural interativo?",
-    a: "Sim. Enquanto uma lista vertical trata todos os botões com o mesmo peso, um mural em Bento Grid permite destacar o link principal (como WhatsApp, loja ou agendamento) em cards maiores, exibir serviços com preço e incluir galeria ou vídeo sem perder a velocidade no celular.",
+    q: "Vale a pena migrar de uma lista simples de links para um mural?",
+    a: "Sim. Enquanto uma lista vertical trata todos os botões com o mesmo peso, um mural destaca o link principal (como WhatsApp, loja ou agendamento) e, no Pro, mostra serviços com preço, galeria e vídeo sem perder a velocidade no celular.",
   },
   {
     q: "Como gerar contatos, vendas ou cliques de afiliados direto pela bio?",
-    a: "No linkmural você combina botões diretos para WhatsApp e salvamento de contato (vCard) com cards de serviços, cópia rápida de chave Pix e links rastreáveis para sua loja, página de vendas ou programas de afiliados.",
+    a: "No linkmural você combina link de WhatsApp, chave Pix com botão de copiar, cards de serviço e botão de salvar contato (os dois no Pro) e links rastreáveis para sua loja, página de vendas ou programas de afiliados.",
   },
   {
     q: "Quais métricas ajudam a entender o que gera mais cliques na bio?",
-    a: "O painel mostra visitas totais e cliques por link (nos planos Pro e Studio), além de origem do tráfego via parâmetros UTM, país e tipo de dispositivo. Assim você identifica quais botões, campanhas e redes sociais convertem melhor.",
+    a: "O painel mostra visitas totais e cliques por link (no plano Pro), além de origem do tráfego via parâmetros UTM, país e tipo de dispositivo. Assim você identifica quais botões, campanhas e redes sociais convertem melhor.",
   },
   {
     q: "O linkmural tem plano gratuito e cobrança em reais?",
-    a: `Sim. O plano Grátis custa R$ 0 para sempre, sem necessidade de cartão de crédito. Quando precisar de links ilimitados, Bento Grid completo ou domínio próprio, os planos Pro (${proYearlyEq}/mês no anual) e Studio (${studioYearlyEq}/mês no anual) são cobrados em reais (BRL).`,
+    a: `Sim. O plano Grátis custa R$ 0 para sempre, sem necessidade de cartão de crédito. Quando precisar de links ilimitados, galeria, vídeo ou horário de funcionamento, o Pro custa ${proYearlyEq}/mês no anual, no primeiro ano, cobrado em reais (BRL).`,
   },
 ] as const;
 
 export const metadata: Metadata = {
   title: "Comparar ferramentas de link na bio (alternativas ao Linktree)",
   description:
-    "Compare o linkmural com Linktree, Beacons.ai, Bio.site e Canva em preço, visual, WhatsApp e domínio próprio. E veja uma alternativa ao Bento.me.",
+    "Compare o linkmural com Linktree, Beacons.ai, Bio.site e Canva em preço, visual e WhatsApp. E veja uma alternativa ao Bento.me.",
   alternates: { canonical: `${siteUrl()}/comparar` },
   openGraph: {
     title: "Comparar ferramentas de link na bio · linkmural",
     description:
-      "Compare o linkmural com Linktree, Beacons.ai, Bio.site e Canva em preço, visual, velocidade no celular e domínio próprio.",
+      "Compare o linkmural com Linktree, Beacons.ai, Bio.site e Canva em preço, visual e velocidade no celular.",
     url: `${siteUrl()}/comparar`,
     siteName: "linkmural",
     type: "website",
-    images: [
-      {
-        url: `${siteUrl()}/images/comparativo-lista-simples-vs-vitrine-linkmural.png`,
-        width: 1200,
-        height: 628,
-        alt: "Comparativo visual entre lista simples na bio e vitrine em Bento Grid do Linkmural",
-      },
-    ],
   },
 };
 
@@ -224,35 +212,16 @@ export default function CompararIndexPage() {
           Uma boa alternativa ao Linktree reúne centralização de links,
           direcionamento para site, loja e WhatsApp, facilidade de contato e
           monetização (vendas, afiliados e Pix) com métricas claras de cliques.
-          O linkmural entrega tudo isso em uma vitrine mobile-first em Bento
-          Grid com a identidade da sua marca, início grátis (R$ 0) e planos em
-          reais.
+          O linkmural entrega tudo isso em uma página feita para o celular, com
+          a identidade da sua marca, início grátis (R$ 0) e plano Pro em reais.
         </AnswerBlock>
-
-        <figure className="overflow-hidden rounded-[28px] border border-line bg-surface">
-          <Image
-            src="/images/comparativo-lista-simples-vs-vitrine-linkmural.png"
-            alt="Infográfico comparando uma lista simples de links na bio com a vitrine em Bento Grid do Linkmural, destacando links, loja e WhatsApp num só lugar, chave Pix, serviços e cliques por link, com início em R$ 0."
-            width={1200}
-            height={628}
-            sizes="(min-width: 1280px) 1216px, 100vw"
-            className="h-auto w-full"
-          />
-          <figcaption className="border-t border-line px-6 py-5 text-small text-ink-muted">
-            Comparação entre uma lista simples na bio e a vitrine do linkmural:
-            em vez de botões empilhados sem hierarquia, você centraliza site,
-            loja e WhatsApp num só lugar, facilita contatos e vendas com chave
-            Pix e serviços, e acompanha cliques por link com início grátis em
-            reais.
-          </figcaption>
-        </figure>
       </Section>
 
       <Section divider>
         <div className="flex max-w-2xl flex-col gap-5">
           <h2 className={H2}>O que você resolve em uma única página na bio</h2>
           <p className="text-body-lg text-ink-muted">
-            Cada bloco do linkmural foi desenhado para transformar visitas das
+            Cada parte do linkmural foi desenhada para transformar visitas das
             redes sociais em contatos, agendamentos e vendas.
           </p>
         </div>

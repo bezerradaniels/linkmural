@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import { Icon } from "@/components/ui";
 import type { IconName } from "@/components/ui/icons";
-import type { Palette, TemplateKey } from "@/lib/styles";
+import type { Palette } from "@/lib/styles";
 
 /**
  * Illustration of a public page inside a phone frame. Pure markup, so it
- * renders on the server in the hero and inside the client model explorer.
+ * renders on the server in the hero and inside the client style explorer.
  * Colors come from a style palette (or brand tokens), never from the panel UI.
  */
 
@@ -48,7 +48,6 @@ export const BRAND_PALETTE: Palette = {
 
 type Props = {
   palette: Palette;
-  template: TemplateKey;
   business?: PreviewBusiness;
   /** Stagger the links in on load (hero only). */
   animate?: boolean;
@@ -65,7 +64,6 @@ function delay(animate: boolean | undefined, index: number): CSSProperties {
 
 export function LinkPagePreview({
   palette,
-  template,
   business = SAMPLE_BUSINESS,
   animate,
   className = "",
@@ -96,15 +94,7 @@ export function LinkPagePreview({
           <span className="w-8" />
         </div>
 
-        {template === "balcao" && (
-          <Balcao business={business} animate={animate} />
-        )}
-        {template === "mosaico" && (
-          <Mosaico business={business} animate={animate} />
-        )}
-        {template === "cartao" && (
-          <Cartao business={business} animate={animate} />
-        )}
+        <Layout business={business} animate={animate} />
 
         <div className="mt-auto flex items-center justify-center gap-1.5 pt-4 pb-5 text-small text-(--pv-muted)">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -189,7 +179,7 @@ function Featured({
   );
 }
 
-function Balcao({
+function Layout({
   business,
   animate,
 }: {
@@ -216,95 +206,6 @@ function Balcao({
             <Icon name={link.icon} size={18} />
             <span className="flex-1">{link.label}</span>
             <Icon name="chevron" size={16} className="text-(--pv-muted)" />
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Mosaico({
-  business,
-  animate,
-}: {
-  business: PreviewBusiness;
-  animate?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-4 px-5 pt-4">
-      <div className="flex items-center gap-3">
-        <Avatar business={business} size="size-14" />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-body font-semibold">{business.name}</span>
-          <Status text={business.status} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Featured
-          link={business.featured}
-          animate={animate}
-          className="col-span-2 min-h-16"
-        />
-        {business.links.map((link, i) => (
-          <span
-            key={link.id}
-            style={delay(animate, i + 1)}
-            className={`flex aspect-[1.15] flex-col justify-between rounded-[16px] border border-(--pv-line) bg-(--pv-surface) p-3.5 text-body leading-tight font-medium ${stagger(animate)}`}
-          >
-            <span className="grid size-9 place-items-center rounded-full bg-(--pv-soft)">
-              <Icon name={link.icon} size={18} />
-            </span>
-            {link.label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Cartao({
-  business,
-  animate,
-}: {
-  business: PreviewBusiness;
-  animate?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-4 px-4 pt-3">
-      <div className="overflow-hidden rounded-[22px] border border-(--pv-line) bg-(--pv-surface)">
-        <div className="h-16 bg-(--pv-soft)" />
-        <div className="-mt-8 flex flex-col gap-1 px-4 pb-4">
-          <span className="self-start rounded-full border-4 border-(--pv-surface)">
-            <Avatar business={business} size="size-14" />
-          </span>
-          <span className="text-body font-semibold">{business.name}</span>
-          <span className="text-small text-(--pv-muted)">{business.bio}</span>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Featured
-              link={{ ...business.featured, label: "WhatsApp" }}
-              animate={animate}
-              className="justify-center"
-            />
-            <span
-              style={delay(animate, 1)}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-[16px] border border-(--pv-line) text-body font-semibold ${stagger(animate)}`}
-            >
-              <Icon name="contact" size={18} />
-              Salvar
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col divide-y divide-(--pv-line) px-1">
-        {business.links.map((link, i) => (
-          <span
-            key={link.id}
-            style={delay(animate, i + 2)}
-            className={`flex min-h-11 items-center gap-2.5 text-body font-medium ${stagger(animate)}`}
-          >
-            <Icon name={link.icon} size={18} className="text-(--pv-muted)" />
-            <span className="flex-1">{link.label}</span>
-            <Icon name="arrow" size={16} className="text-(--pv-muted)" />
           </span>
         ))}
       </div>

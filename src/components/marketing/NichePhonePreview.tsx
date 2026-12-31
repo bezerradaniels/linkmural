@@ -44,13 +44,12 @@ export function NichePhonePreview({ niche }: { niche: NicheItem }) {
           </p>
         </div>
 
-        <ul className="grid grid-cols-2 gap-2 px-4 pt-5">
+        <ul className="flex flex-col gap-2 px-4 pt-5">
           {preview.links.map((link) => (
             <li
               key={link.title}
               className={cx(
                 "flex flex-col justify-between gap-1 rounded-[16px] p-3",
-                link.size === "full" ? "col-span-2" : "col-span-1",
                 link.accent
                   ? "bg-action text-on-action"
                   : "border border-line bg-surface text-ink",

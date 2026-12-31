@@ -19,7 +19,7 @@ import { buildBreadcrumbSchema } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Link na bio por nicho e profissão",
   description:
-    "Veja modelos prontos de link na bio em Bento Grid para médicos, advogados, dentistas, restaurantes, lojas, criadores, infoprodutores e agências.",
+    "Veja modelos prontos de link na bio para médicos, advogados, dentistas, restaurantes, lojas, criadores, infoprodutores e agências.",
   alternates: { canonical: `${siteUrl()}/para` },
 };
 

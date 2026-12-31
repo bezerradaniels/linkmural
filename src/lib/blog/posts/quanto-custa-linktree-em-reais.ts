@@ -6,8 +6,6 @@ import type { BlogPost } from "../types";
 const pro = PLANS.pro;
 const proPrice = `${formatBrl(pro.price.monthly)} por mês ou ${formatBrl(pro.price.yearly)} por ano`;
 const proList = `${formatBrl(pro.listPrice?.monthly ?? pro.price.monthly)} por mês ou ${formatBrl(pro.listPrice?.yearly ?? pro.price.yearly)} por ano`;
-const studio = PLANS.business;
-const studioPrice = `${formatBrl(studio.price.monthly)} por mês ou ${formatBrl(studio.price.yearly)} por ano`;
 
 export const quantoCustaLinktreeEmReais: BlogPost = {
   slug: "quanto-custa-o-linktree-em-reais",
@@ -51,15 +49,15 @@ export const quantoCustaLinktreeEmReais: BlogPost = {
         },
         {
           title: "Uma página com vários links, sem pagar",
-          text: "O plano grátis do Linktree não limita a quantidade. O do Linkmural aceita até 5 links e já traz WhatsApp, salvar contato e QR Code.",
+          text: "O plano grátis do Linktree não limita a quantidade. O do Linkmural aceita até 5 links e já traz WhatsApp, Pix e QR Code.",
         },
         {
           title: "Página sem a marca da ferramenta, gastando pouco",
           text: `O Pro do Linkmural custa ${proPrice} no primeiro ano, com links ilimitados. Depois vale o preço normal, de ${proList}.`,
         },
         {
-          title: "Catálogo, vídeo e domínio próprio",
-          text: `No Linkmural, são recursos do plano Studio, por ${studioPrice} no primeiro ano.`,
+          title: "Fotos, vídeo e serviços na página",
+          text: "No Linkmural, galeria, vídeo do YouTube e cards de serviço também fazem parte do Pro.",
         },
       ],
     },
@@ -71,7 +69,7 @@ export const quantoCustaLinktreeEmReais: BlogPost = {
       type: "card",
       href: "/planos",
       title: "Compare os planos do Linkmural",
-      text: "O que entra no Grátis, no Pro e no Studio.",
+      text: "O que entra no Grátis e no Pro.",
     },
     { type: "h2", text: "O que olhar antes de escolher" },
     {

@@ -7,7 +7,7 @@ const COLUMNS = [
     title: "Produto",
     links: [
       ["/#recursos", "Recursos"],
-      ["/#modelos", "Modelos"],
+      ["/#estilos", "Estilos"],
       ["/planos", "Planos"],
       ["/comparar", "Comparar"],
     ],

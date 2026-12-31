@@ -60,9 +60,9 @@ describe("isPublicPageIndexable", () => {
   };
 
   it("requires explicit allow_indexing opt-in", () => {
-    expect(
-      isPublicPageIndexable({ ...validPage, allow_indexing: false }),
-    ).toBe(false);
+    expect(isPublicPageIndexable({ ...validPage, allow_indexing: false })).toBe(
+      false,
+    );
     expect(isPublicPageIndexable({ ...validPage, allow_indexing: null })).toBe(
       false,
     );
@@ -101,7 +101,7 @@ describe("structured data builders", () => {
 
     const app = buildSoftwareApplicationSchema("https://linkmural.com");
     expect(app["@type"]).toBe("SoftwareApplication");
-    expect(app.offers.length).toBe(5);
+    expect(app.offers.length).toBe(3);
     expect(app.offers.every((o) => o.priceCurrency === "BRL")).toBe(true);
   });
 
@@ -118,13 +118,13 @@ describe("llms.txt builders", () => {
     const short = buildLlmsTxt("https://linkmural.com");
     expect(short).toContain("# linkmural");
     expect(short).toContain("R$ 4,99/mês");
-    expect(short).toContain("R$ 19,90/mês");
+    expect(short).not.toContain("Studio");
     expect(short).toContain("https://linkmural.com/llms-full.txt");
 
     const full = buildLlmsFullTxt("https://linkmural.com");
     expect(full).toContain("Plano Grátis");
     expect(full).toContain("Plano Pro");
-    expect(full).toContain("Plano Studio");
+    expect(full).not.toContain("Studio");
     expect(full).toContain("LGPD");
   });
 });

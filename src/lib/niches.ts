@@ -1,12 +1,9 @@
 export type NicheVertical =
-  | "profissionais"
-  | "negocios-locais"
-  | "criadores-b2b";
+  "profissionais" | "negocios-locais" | "criadores-b2b";
 
 export type NichePreviewLink = {
   title: string;
   subtitle: string;
-  size: "full" | "half";
   accent?: boolean;
 };
 
@@ -68,23 +65,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar consulta pelo WhatsApp",
           subtitle: "Atendimento presencial e telemedicina",
-          size: "full",
           accent: true,
         },
         {
           title: "Perfil no Doctoralia",
           subtitle: "Avaliações e agenda online",
-          size: "half",
         },
         {
           title: "Como chegar à clínica",
           subtitle: "Abrir rota no Google Maps",
-          size: "half",
         },
         {
           title: "Convênios e reembolso",
           subtitle: "Veja planos aceitos e orientações",
-          size: "full",
         },
       ],
     },
@@ -117,9 +110,9 @@ export const NICHES: NicheItem[] = [
           "Pacientes vindos de Reels ou Stories abrem sua página em menos de 1 segundo, sem telas travadas.",
       },
       {
-        title: "Domínio próprio para autoridade médica",
+        title: "Endereço fácil de lembrar",
         description:
-          "No plano Studio, conecte drseunome.com.br para reforçar credibilidade em cartões, receituários e bio.",
+          "Use linkmural.com/seunome em cartões, receituários e na bio, com QR Code pronto para imprimir.",
       },
       {
         title: "Privacidade e LGPD",
@@ -134,7 +127,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Posso colocar dois endereços de consultório?",
-        a: "Sim. Você pode adicionar cards separados para cada unidade com link direto para o Google Maps e horário de atendimento.",
+        a: "Sim. Você pode adicionar cards separados para cada unidade com link direto para o Google Maps.",
       },
       {
         q: "Consigo saber quantos pacientes clicaram no botão do WhatsApp?",
@@ -167,23 +160,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Falar com o escritório",
           subtitle: "Atendimento via WhatsApp comercial",
-          size: "full",
           accent: true,
         },
         {
           title: "Áreas de atuação",
           subtitle: "Consultivo e contencioso",
-          size: "half",
         },
         {
           title: "Artigos e guias",
           subtitle: "Conteúdo informativo",
-          size: "half",
         },
         {
           title: "Endereço do escritório",
           subtitle: "Abrir rota no Google Maps",
-          size: "full",
         },
       ],
     },
@@ -206,7 +195,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Cartão de contato (vCard) e endereço",
         impact:
-          "Permite salvar telefone e e-mail do escritório na agenda do celular em 1 toque.",
+          "No Pro, o cliente salva telefone e e-mail do escritório na agenda com um toque.",
       },
     ],
     technicalHighlights: [
@@ -216,9 +205,9 @@ export const NICHES: NicheItem[] = [
           "Escolha paletas neutras e minimalistas que transmitem seriedade e confiança jurídica.",
       },
       {
-        title: "Domínio próprio do escritório",
+        title: "Página sem selo no Pro",
         description:
-          "Use links.seuescritorio.adv.br ou domínio customizado no plano Studio.",
+          "Tire o “Feito com linkmural” do rodapé e deixe só a identidade do escritório.",
       },
       {
         title: "Métricas de origem por canal",
@@ -229,7 +218,7 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Posso remover o selo do linkmural para deixar a página 100% institucional?",
-        a: "Sim. A partir do plano Pro você remove 'Feito com linkmural' do rodapé, e no Studio pode conectar o domínio do escritório.",
+        a: "Sim. No plano Pro você remove 'Feito com linkmural' do rodapé.",
       },
       {
         q: "O linkmural gera QR Code para colocar em cartões de visita?",
@@ -237,7 +226,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "É possível criar uma página para o escritório e outra para sócios?",
-        a: "Sim. O plano Studio permite gerenciar até 3 páginas publicadas na mesma conta.",
+        a: "Cada conta tem 1 página. Cada sócio pode criar a própria conta grátis, e a página do escritório pode ter um link para cada uma.",
       },
     ],
     relatedSlugs: ["medicos", "arquitetos", "corretores-de-imoveis"],
@@ -253,7 +242,7 @@ export const NICHES: NicheItem[] = [
       "Crie o link na bio da sua clínica odontológica: agendamento de avaliação pelo WhatsApp, galeria de casos, CRO, procedimentos e localização no Maps.",
     h1: "Link na bio para Dentistas e Clínicas Odontológicas — transforme visitas em avaliações",
     subtitle:
-      "Destaque avaliação pelo WhatsApp, galeria em carrossel, lista de procedimentos e localização da clínica em um Bento Grid visual.",
+      "Destaque avaliação pelo WhatsApp, galeria em carrossel, lista de procedimentos e localização da clínica em uma página só.",
     aeoQuestion: "O que colocar no link na bio de um dentista?",
     aeoAnswer:
       "Um link na bio eficiente para dentistas deve trazer em primeiro lugar o botão de agendamento de avaliação no WhatsApp, acompanhado de uma galeria de casos clínicos, lista dos principais tratamentos (implantes, lentes, ortodontia), número do CRO e endereço da clínica com rota no Google Maps.",
@@ -266,23 +255,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar avaliação no WhatsApp",
           subtitle: "Resposta rápida da recepção",
-          size: "full",
           accent: true,
         },
         {
           title: "Tratamentos",
           subtitle: "Implantes, lentes e clareamento",
-          size: "half",
         },
         {
           title: "Localização da clínica",
           subtitle: "Estacionamento no local",
-          size: "half",
         },
         {
           title: "Avaliações no Google",
           subtitle: "Veja depoimentos de pacientes",
-          size: "full",
         },
       ],
     },
@@ -295,7 +280,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Galeria de casos e estrutura da clínica",
         impact:
-          "No plano Studio, o carrossel de fotos mostra a clínica e resultados direto na página sem abrir outra aba.",
+          "No plano Pro, o carrossel de fotos mostra a clínica e resultados direto na página sem abrir outra aba.",
       },
       {
         title: "Cards de tratamentos e procedimentos",
@@ -310,7 +295,7 @@ export const NICHES: NicheItem[] = [
     ],
     technicalHighlights: [
       {
-        title: "Galeria em carrossel no Bento Grid",
+        title: "Galeria de fotos em carrossel",
         description:
           "Apresente a estrutura do consultório e resultados de forma limpa e mobile-first.",
       },
@@ -328,11 +313,11 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Posso mostrar fotos da clínica direto no link da bio?",
-        a: "Sim. O plano Studio permite adicionar uma galeria de fotos em carrossel integrada ao Bento Grid.",
+        a: "Sim. O plano Pro permite adicionar uma galeria de fotos em carrossel à página.",
       },
       {
         q: "Consigo incluir um vídeo apresentando o consultório?",
-        a: "Sim. Você pode embutir um vídeo do YouTube em formato 16:9 diretamente na página.",
+        a: "Sim. No plano Pro, o vídeo do YouTube toca direto na página.",
       },
       {
         q: "O plano Grátis já funciona para começar?",
@@ -365,23 +350,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar primeira sessão",
           subtitle: "Conversar pelo WhatsApp",
-          size: "full",
           accent: true,
         },
         {
           title: "Sobre a abordagem TCC",
           subtitle: "Como funcionam as sessões",
-          size: "half",
         },
         {
           title: "Atendimento Online",
           subtitle: "Brasil e exterior",
-          size: "half",
         },
         {
           title: "Materiais e leituras",
           subtitle: "Conteúdos sobre ansiedade e rotina",
-          size: "full",
         },
       ],
     },
@@ -421,7 +402,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Plano gratuito sem prazo de expiração",
         description:
-          "Comece sem custos e evolua para Pro ou Studio apenas se quiser domínio próprio ou mais blocos.",
+          "Comece sem custos e assine o Pro só se quiser mais links, fotos ou vídeo.",
       },
     ],
     faqs: [
@@ -431,7 +412,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "É fácil alterar a disponibilidade de novos horários?",
-        a: "Sim. Você pode usar o campo de status da página (ex.: 'Agenda aberta para novos pacientes') e atualizar em segundos.",
+        a: "Sim. Você pode escrever na descrição da página (ex.: 'Agenda aberta para novos pacientes') e atualizar em segundos.",
       },
       {
         q: "Preciso de conhecimentos técnicos para criar a página?",
@@ -446,10 +427,11 @@ export const NICHES: NicheItem[] = [
     name: "Arquitetos",
     vertical: "profissionais",
     verticalLabel: VERTICAL_LABELS.profissionais,
-    metaTitle: "Link na bio para Arquitetos — portfólio visual, Behance e orçamento",
+    metaTitle:
+      "Link na bio para Arquitetos — portfólio visual, Behance e orçamento",
     metaDescription:
-      "Crie uma vitrine em Bento Grid para arquitetos e designers de interiores: portfólio em carrossel, solicitação de orçamento, Pinterest, Behance e CAU.",
-    h1: "Link na bio para Arquitetos — transforme sua bio em um portfólio em Bento Grid",
+      "Crie uma página para arquitetos e designers de interiores: portfólio em carrossel, solicitação de orçamento, Pinterest, Behance e CAU.",
+    h1: "Link na bio para Arquitetos — transforme sua bio em um portfólio",
     subtitle:
       "Exiba projetos em carrossel, solicitação de orçamento, Pinterest, Behance e vídeo de obras em uma página à altura do seu senso estético.",
     aeoQuestion: "O que colocar no link na bio de um arquiteto?",
@@ -464,23 +446,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Solicitar orçamento de projeto",
           subtitle: "Briefing rápido pelo WhatsApp",
-          size: "full",
           accent: true,
         },
         {
           title: "Portfólio no Behance",
           subtitle: "Projetos entregues",
-          size: "half",
         },
         {
           title: "Referências no Pinterest",
           subtitle: "Pastas de inspiração",
-          size: "half",
         },
         {
           title: "Consultoria de Interiores",
           subtitle: "Online para todo o Brasil",
-          size: "full",
         },
       ],
     },
@@ -508,25 +486,25 @@ export const NICHES: NicheItem[] = [
     ],
     technicalHighlights: [
       {
-        title: "Estética Bento Grid com efeitos Glass e Glossy",
+        title: "8 estilos e cores do seu jeito",
         description:
-          "Personalize proporções 2×1, 1×1 e 2×2 para criar uma composição digna de portfólio editorial.",
+          "Ajuste fonte, paleta, fundo e, no Pro, o formato dos cards para combinar com o seu trabalho.",
       },
       {
         title: "Fotos em alta qualidade e vídeo do YouTube",
         description:
-          "Incorpore tours de projetos finalizados em vídeo 16:9 e carrossel de fotos no plano Studio.",
+          "Incorpore tours de projetos finalizados em vídeo 16:9 e carrossel de fotos no plano Pro.",
       },
       {
-        title: "Domínio próprio para o escritório",
+        title: "Um endereço para propostas",
         description:
-          "Compartilhe uma URL com a marca do seu estúdio em apresentações comerciais e propostas.",
+          "Compartilhe linkmural.com/seunome em apresentações comerciais e propostas.",
       },
     ],
     faqs: [
       {
-        q: "Por que arquitetos preferem Bento Grid em vez de lista simples de botões?",
-        a: "Porque arquitetura é visual. O Bento Grid destaca imagens de projetos, hierarquia de cards e tipografia refinada em vez de empilhar botões genéricos.",
+        q: "Dá para mostrar projetos na própria página?",
+        a: "Sim. No plano Pro, a galeria mostra fotos dos projetos em carrossel, junto dos links e do botão de orçamento.",
       },
       {
         q: "Posso usar imagens do Unsplash para capa e fundo?",
@@ -537,7 +515,11 @@ export const NICHES: NicheItem[] = [
         a: "Sim. Qualquer formulário de briefing pode ser adicionado como card de destaque.",
       },
     ],
-    relatedSlugs: ["agencias-e-freelancers", "corretores-de-imoveis", "advogados"],
+    relatedSlugs: [
+      "agencias-e-freelancers",
+      "corretores-de-imoveis",
+      "advogados",
+    ],
     recommendedComparisons: ["linkmural-vs-bento", "linkmural-vs-canva"],
   },
   {
@@ -545,7 +527,8 @@ export const NICHES: NicheItem[] = [
     name: "Corretores de Imóveis",
     vertical: "profissionais",
     verticalLabel: VERTICAL_LABELS.profissionais,
-    metaTitle: "Link na bio para Corretores de Imóveis — catálogo, WhatsApp e CRECI",
+    metaTitle:
+      "Link na bio para Corretores de Imóveis — catálogo, WhatsApp e CRECI",
     metaDescription:
       "Monte o link na bio ideal para corretores e imobiliárias: catálogo de imóveis em destaque, simulador de financiamento, WhatsApp direto e CRECI.",
     h1: "Link na bio para Corretores de Imóveis — acelere o contato de compradores",
@@ -563,23 +546,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Falar no WhatsApp agora",
           subtitle: "Atendimento personalizado para compra",
-          size: "full",
           accent: true,
         },
         {
           title: "Imóveis em destaque",
           subtitle: "Apartamentos e casas disponíveis",
-          size: "half",
         },
         {
           title: "Simular financiamento",
           subtitle: "Calcule entrada e parcelas",
-          size: "half",
         },
         {
           title: "Anuncie seu imóvel comigo",
           subtitle: "Avaliação gratuita e fotos profissionais",
-          size: "full",
         },
       ],
     },
@@ -625,15 +604,15 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Posso colocar um vídeo tour de imóvel direto na página?",
-        a: "Sim. No plano Studio você incorpora vídeos do YouTube em formato 16:9 e galerias de fotos em carrossel.",
+        a: "Sim. No plano Pro você incorpora vídeos do YouTube em formato 16:9 e galerias de fotos em carrossel.",
       },
       {
         q: "Posso gerenciar páginas separadas para lançamentos diferentes?",
-        a: "Sim. O plano Studio permite até 3 páginas publicadas na mesma conta.",
+        a: "Cada conta tem 1 página. Nela, você cria um link para cada lançamento e deixa em destaque o que está divulgando.",
       },
       {
         q: "O cliente consegue salvar meu telefone na agenda?",
-        a: "Sim. Toda página do linkmural oferece cartão de contato (vCard) para salvar telefone, WhatsApp e e-mail em 1 toque.",
+        a: "Sim, no plano Pro. O botão “Salvar contato” leva telefone e e-mail para a agenda com um toque.",
       },
     ],
     relatedSlugs: ["arquitetos", "advogados", "agencias-e-freelancers"],
@@ -648,7 +627,8 @@ export const NICHES: NicheItem[] = [
     name: "Restaurantes",
     vertical: "negocios-locais",
     verticalLabel: VERTICAL_LABELS["negocios-locais"],
-    metaTitle: "Link na bio para Restaurantes — cardápio digital, delivery e reservas",
+    metaTitle:
+      "Link na bio para Restaurantes — cardápio digital, delivery e reservas",
     metaDescription:
       "Crie o link na bio do seu restaurante, pizzaria ou cafeteria: cardápio digital, link para iFood ou delivery próprio, reservas, horários e rota no Maps.",
     h1: "Link na bio para Restaurantes e Delivery — transforme fome em pedido",
@@ -666,23 +646,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Pedir pelo Delivery Próprio",
           subtitle: "Taxa reduzida + cupom no 1º pedido",
-          size: "full",
           accent: true,
         },
         {
           title: "Ver Cardápio Digital",
           subtitle: "Pizzas, entradas e vinhos",
-          size: "half",
         },
         {
           title: "Pedir no iFood",
           subtitle: "Entrega expressa",
-          size: "half",
         },
         {
           title: "Reservar mesa ou rota no Maps",
           subtitle: "Rua dos Pinheiros, 840",
-          size: "full",
         },
       ],
     },
@@ -715,9 +691,9 @@ export const NICHES: NicheItem[] = [
           "Páginas leves que carregam instantaneamente no 4G, reduzindo desistências antes do pedido.",
       },
       {
-        title: "Horário de funcionamento nativo",
+        title: "Horário de funcionamento",
         description:
-          "Mostre seus horários de abertura organizados diretamente no cabeçalho da página.",
+          "No Pro, a página mostra “Aberto agora” ou quando você abre, de acordo com o seu horário.",
       },
       {
         title: "QR Code pronto para mesas e embalagens",
@@ -732,14 +708,18 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Consigo destacar fotos dos pratos na página?",
-        a: "Sim. O plano Studio inclui galeria em carrossel para exibir seus pratos mais pedidos logo na abertura.",
+        a: "Sim. O plano Pro inclui galeria em carrossel para exibir seus pratos mais pedidos logo na abertura.",
       },
       {
         q: "Posso ter uma página para cada unidade do restaurante?",
-        a: "Sim. O plano Studio permite gerenciar até 3 páginas publicadas na mesma conta.",
+        a: "Cada conta tem 1 página. Você pode criar links separados para o cardápio e o endereço de cada unidade.",
       },
     ],
-    relatedSlugs: ["lojas-de-roupa", "clinicas-de-estetica", "academias-e-personal"],
+    relatedSlugs: [
+      "lojas-de-roupa",
+      "clinicas-de-estetica",
+      "academias-e-personal",
+    ],
     recommendedComparisons: ["linkmural-vs-linktree", "linkmural-vs-canva"],
   },
   {
@@ -747,7 +727,8 @@ export const NICHES: NicheItem[] = [
     name: "Clínicas de Estética",
     vertical: "negocios-locais",
     verticalLabel: VERTICAL_LABELS["negocios-locais"],
-    metaTitle: "Link na bio para Clínicas de Estética — procedimentos e agendamento",
+    metaTitle:
+      "Link na bio para Clínicas de Estética — procedimentos e agendamento",
     metaDescription:
       "Crie o link na bio da sua clínica de estética: tabela de procedimentos com preço e duração, agendamento rápido no WhatsApp, galeria e avaliações.",
     h1: "Link na bio para Clínicas de Estética — transforme seguidores em agendamentos",
@@ -765,23 +746,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar avaliação pelo WhatsApp",
           subtitle: "Horários disponíveis esta semana",
-          size: "full",
           accent: true,
         },
         {
           title: "Menu de Procedimentos",
           subtitle: "Facial, corporal e depilação",
-          size: "half",
         },
         {
           title: "Avaliações 5★ no Google",
           subtitle: "+320 clientes atendidas",
-          size: "half",
         },
         {
           title: "Como chegar à clínica",
           subtitle: "Av. Pavão, 412 · Estacionamento",
-          size: "full",
         },
       ],
     },
@@ -794,7 +771,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Cards de Serviços com duração e CTA",
         impact:
-          "No plano Studio, apresente cada protocolo com descrição, tempo médio e botão direto para agendar.",
+          "No plano Pro, apresente cada protocolo com descrição, tempo médio e botão direto para agendar.",
       },
       {
         title: "Galeria do espaço e resultados",
@@ -809,7 +786,7 @@ export const NICHES: NicheItem[] = [
     ],
     technicalHighlights: [
       {
-        title: "Visual premium com efeitos Glass e Glossy",
+        title: "Visual com a cara da clínica",
         description:
           "Estilos elegantes que combinam com a identidade visual de clínicas de beleza e bem-estar.",
       },
@@ -819,15 +796,14 @@ export const NICHES: NicheItem[] = [
           "Saiba quais tratamentos despertam mais cliques e quais campanhas dão mais retorno.",
       },
       {
-        title: "Chave Pix e vCard integrados",
-        description:
-          "Facilite o envio de sinal para reserva de horário e salve o contato da recepção.",
+        title: "Chave Pix com botão de copiar",
+        description: "Facilite o envio de sinal para reserva de horário.",
       },
     ],
     faqs: [
       {
         q: "Posso mostrar os procedimentos com preço ou 'sob consulta'?",
-        a: "Sim. Os cards de serviços permitem informar valor, duração e um botão de ação personalizado.",
+        a: "Sim. No plano Pro, os cards de serviço permitem informar valor, duração e um botão de ação personalizado.",
       },
       {
         q: "Funciona para esteticistas autônomas e salões de beleza?",
@@ -846,13 +822,15 @@ export const NICHES: NicheItem[] = [
     name: "Academias e Personal Trainers",
     vertical: "negocios-locais",
     verticalLabel: VERTICAL_LABELS["negocios-locais"],
-    metaTitle: "Link na bio para Academias e Personal Trainers — planos e aula experimental",
+    metaTitle:
+      "Link na bio para Academias e Personal Trainers — planos e aula experimental",
     metaDescription:
       "Crie o link na bio da sua academia, box ou consultoria de personal trainer: planos, aula experimental, consultoria online e app de treino.",
     h1: "Link na bio para Academias e Personal Trainers — feche mais alunos pela bio",
     subtitle:
       "Centralize aula experimental, planos de consultoria online, app de treino, horários das aulas e WhatsApp em uma página de alta energia.",
-    aeoQuestion: "O que colocar no link na bio de uma academia ou personal trainer?",
+    aeoQuestion:
+      "O que colocar no link na bio de uma academia ou personal trainer?",
     aeoAnswer:
       "O link na bio de uma academia ou personal trainer deve destacar o botão para agendar aula experimental ou consultoria online, apresentar os planos disponíveis, incluir link direto para o aplicativo de treinos dos alunos atuais, grade de horários e endereço da unidade no Google Maps.",
     preview: {
@@ -864,23 +842,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Quero minha Consultoria Online",
           subtitle: "Treino personalizado + suporte semanal",
-          size: "full",
           accent: true,
         },
         {
           title: "Agendar aula experimental",
           subtitle: "Vagas presenciais",
-          size: "half",
         },
         {
           title: "App de Treino (Alunos)",
           subtitle: "Acesso às planilhas",
-          size: "half",
         },
         {
           title: "Resultados de alunos",
           subtitle: "Veja evoluções reais",
-          size: "full",
         },
       ],
     },
@@ -908,9 +882,9 @@ export const NICHES: NicheItem[] = [
     ],
     technicalHighlights: [
       {
-        title: "Cards de destaque em Bento Grid",
+        title: "Botão principal em destaque",
         description:
-          "Dê tamanho 2×2 ao plano principal ou aula experimental para maximizar cliques.",
+          "Coloque a aula experimental ou o plano principal no topo, com a cor de destaque.",
       },
       {
         title: "Rastreamento de origem (Reels, TikTok, Ads)",
@@ -926,7 +900,7 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Posso separar links para novos alunos e alunos já matriculados?",
-        a: "Sim. Você pode colocar a oferta de matrícula/consultoria no topo em destaque e os acessos de alunos nos cards menores abaixo.",
+        a: "Sim. Você pode colocar a oferta de matrícula/consultoria no topo em destaque e os acessos de alunos nos links abaixo.",
       },
       {
         q: "Posso incluir link de pagamento do Stripe, Mercado Pago ou Kiwify?",
@@ -945,9 +919,10 @@ export const NICHES: NicheItem[] = [
     name: "Lojas de Roupa",
     vertical: "negocios-locais",
     verticalLabel: VERTICAL_LABELS["negocios-locais"],
-    metaTitle: "Link na bio para Lojas de Roupa — catálogo WhatsApp e e-commerce",
+    metaTitle:
+      "Link na bio para Lojas de Roupa — catálogo WhatsApp e e-commerce",
     metaDescription:
-      "Crie uma vitrine em Bento Grid para lojas de roupa e moda: catálogo no WhatsApp, loja virtual, coleções em destaque, trocas e endereço físico.",
+      "Crie uma página para lojas de roupa e moda: catálogo no WhatsApp, loja virtual, coleções em destaque, trocas e endereço físico.",
     h1: "Link na bio para Lojas de Roupa — transforme sua bio em uma vitrine que vende",
     subtitle:
       "Combine loja virtual, catálogo no WhatsApp, fotos da nova coleção em carrossel, política de trocas e endereço da loja física.",
@@ -963,23 +938,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Comprar Nova Coleção",
           subtitle: "Acesse a loja virtual oficial",
-          size: "full",
           accent: true,
         },
         {
           title: "Catálogo no WhatsApp",
           subtitle: "Atendimento com consultora",
-          size: "half",
         },
         {
           title: "Loja Física (Maps)",
           subtitle: "Seg a Sáb, 9h às 19h",
-          size: "half",
         },
         {
           title: "Tabela de medidas e trocas",
           subtitle: "Compre com tranquilidade",
-          size: "full",
         },
       ],
     },
@@ -1036,7 +1007,11 @@ export const NICHES: NicheItem[] = [
         a: "O linkmural abre mais rápido no navegador do Instagram, mede cliques por botão e permite atualizar links de coleção pelo celular sem quebrar o layout.",
       },
     ],
-    relatedSlugs: ["clinicas-de-estetica", "restaurantes", "criadores-de-conteudo"],
+    relatedSlugs: [
+      "clinicas-de-estetica",
+      "restaurantes",
+      "criadores-de-conteudo",
+    ],
     recommendedComparisons: ["linkmural-vs-canva", "linkmural-vs-linktree"],
   },
 
@@ -1048,12 +1023,13 @@ export const NICHES: NicheItem[] = [
     name: "Criadores de Conteúdo",
     vertical: "criadores-b2b",
     verticalLabel: VERTICAL_LABELS["criadores-b2b"],
-    metaTitle: "Link na bio para Criadores de Conteúdo — mídia kit, YouTube e afiliados",
+    metaTitle:
+      "Link na bio para Criadores de Conteúdo — mídia kit, YouTube e afiliados",
     metaDescription:
-      "Crie um link na bio em Bento Grid para influenciadores e criadores: mídia kit, parcerias, links de afiliados, último vídeo do YouTube e TikTok.",
+      "Crie um link na bio para influenciadores e criadores: mídia kit, parcerias, links de afiliados, último vídeo do YouTube e TikTok.",
     h1: "Link na bio para Criadores de Conteúdo — organize canais, afiliados e publis",
     subtitle:
-      "Destaque seu último vídeo do YouTube, links de afiliados, mídia kit para marcas e redes sociais em um Bento Grid com a sua estética.",
+      "Destaque seu último vídeo do YouTube, links de afiliados, mídia kit para marcas e redes sociais em uma página com a sua estética.",
     aeoQuestion: "O que colocar no link na bio de um criador de conteúdo?",
     aeoAnswer:
       "O link na bio de um criador de conteúdo deve reunir o conteúdo mais recente em destaque (como vídeo do YouTube ou podcast), links de produtos recomendados e afiliados, mídia kit e e-mail comercial para marcas, além dos perfis secundários (TikTok, newsletter e comunidade).",
@@ -1066,23 +1042,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Meus achadinhos e links",
           subtitle: "Amazon, Mercado Livre e cupons",
-          size: "full",
           accent: true,
         },
         {
           title: "Canal no YouTube",
           subtitle: "Vídeos novos toda quinta",
-          size: "half",
         },
         {
           title: "Mídia Kit e Publis",
           subtitle: "Contato comercial para marcas",
-          size: "half",
         },
         {
           title: "Newsletter semanal",
           subtitle: "Bastidores e dicas grátis",
-          size: "full",
         },
       ],
     },
@@ -1095,7 +1067,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Último vídeo do YouTube embutido",
         impact:
-          "Aumenta visualizações permitindo assistir ao vídeo direto no seu Bento Grid.",
+          "Aumenta visualizações permitindo assistir ao vídeo direto na sua página, no plano Pro.",
       },
       {
         title: "Mídia kit e contato comercial",
@@ -1110,9 +1082,9 @@ export const NICHES: NicheItem[] = [
     ],
     technicalHighlights: [
       {
-        title: "Identidade visual única em Bento Grid",
+        title: "Identidade visual do seu jeito",
         description:
-          "Saia do visual padronizado combinando cards 2×1, 1×1, 2×2, Doodles e fotos do Unsplash.",
+          "Combine estilo, fonte e cores com fotos do Unsplash. No Pro, use desenhos ou foto no fundo.",
       },
       {
         title: "Links rastreáveis por rede social",
@@ -1132,14 +1104,18 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Consigo embutir meu vídeo mais recente do YouTube?",
-        a: "Sim. O plano Studio permite adicionar vídeos do YouTube em formato 16:9 diretamente no grid.",
+        a: "Sim. O plano Pro permite adicionar vídeos do YouTube, que tocam direto na página.",
       },
       {
         q: "Posso remover a marca do linkmural da minha página?",
         a: "Sim, a remoção da marca do rodapé está inclusa a partir do plano Pro.",
       },
     ],
-    relatedSlugs: ["infoprodutores", "musicos-e-artistas", "agencias-e-freelancers"],
+    relatedSlugs: [
+      "infoprodutores",
+      "musicos-e-artistas",
+      "agencias-e-freelancers",
+    ],
     recommendedComparisons: ["linkmural-vs-beacons", "linkmural-vs-bento"],
   },
   {
@@ -1147,7 +1123,8 @@ export const NICHES: NicheItem[] = [
     name: "Infoprodutores",
     vertical: "criadores-b2b",
     verticalLabel: VERTICAL_LABELS["criadores-b2b"],
-    metaTitle: "Link na bio para Infoprodutores — páginas de vendas, leads e UTM",
+    metaTitle:
+      "Link na bio para Infoprodutores — páginas de vendas, leads e UTM",
     metaDescription:
       "Crie um link na bio focado em conversão para infoprodutores e mentores: páginas de vendas, isca digital, comunidade, YouTube e rastreamento UTM.",
     h1: "Link na bio para Infoprodutores — maximize cliques em páginas de vendas e leads",
@@ -1165,23 +1142,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Inscrições Abertas · Método Escala",
           subtitle: "Últimas vagas da turma com bônus",
-          size: "full",
           accent: true,
         },
         {
           title: "Baixar Guia Gratuito",
           subtitle: "Checklist de funil em PDF",
-          size: "half",
         },
         {
           title: "Aplicar para Mentoria",
           subtitle: "Acompanhamento individual",
-          size: "half",
         },
         {
           title: "Aulas gratuitas no YouTube",
           subtitle: "Conteúdo aprofundado semanal",
-          size: "full",
         },
       ],
     },
@@ -1214,14 +1187,14 @@ export const NICHES: NicheItem[] = [
           "Crie links rastreáveis em 1 clique no painel e acompanhe métricas de cliques e origem.",
       },
       {
-        title: "Domínio próprio para autoridade",
+        title: "Um endereço só para todas as redes",
         description:
-          "Use bio.seudominio.com.br no plano Studio e mantenha consistência em todos os anúncios.",
+          "Use linkmural.com/seunome na bio, nos anúncios e nos e-mails, e troque a oferta sem mudar o link.",
       },
       {
-        title: "Exportação de métricas em CSV",
+        title: "Cliques de cada link",
         description:
-          "Cruze dados de cliques com planilhas de lançamento e relatórios de tráfego.",
+          "No Pro, veja quantos cliques cada oferta recebeu por período.",
       },
     ],
     faqs: [
@@ -1235,10 +1208,14 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Posso ter uma página para mim e outra para o meu projeto/produto?",
-        a: "Sim. O plano Studio inclui até 3 páginas publicadas na mesma assinatura.",
+        a: "Cada conta tem 1 página. Você pode reunir tudo em links separados ou criar outra conta para o projeto.",
       },
     ],
-    relatedSlugs: ["criadores-de-conteudo", "agencias-e-freelancers", "academias-e-personal"],
+    relatedSlugs: [
+      "criadores-de-conteudo",
+      "agencias-e-freelancers",
+      "academias-e-personal",
+    ],
     recommendedComparisons: ["linkmural-vs-beacons", "linkmural-vs-linktree"],
   },
   {
@@ -1246,7 +1223,8 @@ export const NICHES: NicheItem[] = [
     name: "Músicos e Artistas",
     vertical: "criadores-b2b",
     verticalLabel: VERTICAL_LABELS["criadores-b2b"],
-    metaTitle: "Link na bio para Músicos e Artistas — Spotify, clipes e agenda de shows",
+    metaTitle:
+      "Link na bio para Músicos e Artistas — Spotify, clipes e agenda de shows",
     metaDescription:
       "Crie o link na bio da sua banda ou carreira solo: Spotify, Apple Music, clipe do YouTube embutido, agenda de shows e contato para contratação.",
     h1: "Link na bio para Músicos e Artistas — leve ouvintes direto para o play",
@@ -1264,23 +1242,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Ouça 'Madrugada' no Spotify",
           subtitle: "Novo single + playlist oficial",
-          size: "full",
           accent: true,
         },
         {
           title: "Apple Music & Deezer",
           subtitle: "Todas as plataformas",
-          size: "half",
         },
         {
           title: "Ingressos e Shows",
           subtitle: "Datas da turnê",
-          size: "half",
         },
         {
           title: "Shows e Contratação",
           subtitle: "Falar com a produção no WhatsApp",
-          size: "full",
         },
       ],
     },
@@ -1326,7 +1300,7 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Consigo embutir meu clipe do YouTube direto na página?",
-        a: "Sim. No plano Studio o vídeo do YouTube aparece em player 16:9 dentro do seu Bento Grid.",
+        a: "Sim. No plano Pro o vídeo do YouTube toca direto na sua página.",
       },
       {
         q: "Serve também para DJs e músicos de eventos/casamentos?",
@@ -1337,7 +1311,11 @@ export const NICHES: NicheItem[] = [
         a: "Sim. O plano Grátis já permite publicar até 5 links com capa, logo e cores da sua identidade.",
       },
     ],
-    relatedSlugs: ["criadores-de-conteudo", "infoprodutores", "agencias-e-freelancers"],
+    relatedSlugs: [
+      "criadores-de-conteudo",
+      "infoprodutores",
+      "agencias-e-freelancers",
+    ],
     recommendedComparisons: ["linkmural-vs-bento", "linkmural-vs-linktree"],
   },
   {
@@ -1345,15 +1323,16 @@ export const NICHES: NicheItem[] = [
     name: "Agências e Freelancers",
     vertical: "criadores-b2b",
     verticalLabel: VERTICAL_LABELS["criadores-b2b"],
-    metaTitle: "Link na bio para Agências e Freelancers — portfólio, cases e call",
+    metaTitle:
+      "Link na bio para Agências e Freelancers — portfólio, cases e call",
     metaDescription:
-      "Crie uma página em Bento Grid para agências, estúdios e freelancers: portfólio, cases de clientes, agendamento de call (Calendly) e domínio próprio.",
+      "Crie uma página para agências, estúdios e freelancers: portfólio, cases de clientes, serviços e agendamento de call (Calendly).",
     h1: "Link na bio para Agências e Freelancers — converta visitantes em reuniões",
     subtitle:
-      "Apresente cases, serviços com escopo, agendamento de call no Calendly, WhatsApp comercial e domínio próprio em um Bento Grid limpo.",
+      "Apresente cases, serviços com escopo, agendamento de call no Calendly, e WhatsApp comercial em uma página limpa.",
     aeoQuestion: "O que colocar no link na bio de uma agência ou freelancer?",
     aeoAnswer:
-      "O link na bio de uma agência ou freelancer deve priorizar o agendamento de reunião diagnóstica (Calendly ou WhatsApp comercial), apresentar portfólio e cases de resultado, listar os serviços principais com clareza e incluir links para LinkedIn, Behance/GitHub e site institucional em domínio próprio.",
+      "O link na bio de uma agência ou freelancer deve priorizar o agendamento de reunião diagnóstica (Calendly ou WhatsApp comercial), apresentar portfólio e cases de resultado, listar os serviços principais com clareza e incluir links para LinkedIn, Behance/GitHub e site institucional.",
     preview: {
       handle: "norte-digital-studio",
       displayName: "Norte Digital Studio",
@@ -1363,23 +1342,19 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar reunião diagnóstica",
           subtitle: "30 min gratuitos via Google Meet",
-          size: "full",
           accent: true,
         },
         {
           title: "Portfólio e Cases",
           subtitle: "Projetos recentes",
-          size: "half",
         },
         {
           title: "WhatsApp Comercial",
           subtitle: "Orçamentos rápidos",
-          size: "half",
         },
         {
           title: "Serviços e Pacotes",
           subtitle: "Branding, Web e Performance",
-          size: "full",
         },
       ],
     },
@@ -1401,23 +1376,22 @@ export const NICHES: NicheItem[] = [
       },
       {
         title: "LinkedIn, Behance ou GitHub",
-        impact:
-          "Conecta sua presença social à prova técnica profissional.",
+        impact: "Conecta sua presença social à prova técnica profissional.",
       },
     ],
     technicalHighlights: [
       {
-        title: "Domínio próprio e marca limpa",
+        title: "Página sem selo",
         description:
-          "Remova a marca do rodapé no Pro e publique no seu próprio domínio no Studio.",
+          "Remova a marca do Linkmural do rodapé no Pro e deixe só a sua.",
       },
       {
-        title: "Até 3 páginas na mesma conta",
+        title: "Serviços com preço e prazo",
         description:
-          "Gerencie a página da agência e páginas individuais ou de projetos clientes no plano Studio.",
+          "No Pro, apresente cada serviço em um card com descrição, valor e botão de contato.",
       },
       {
-        title: "Exportação CSV e links UTM",
+        title: "Links UTM e cliques por link",
         description:
           "Acompanhe o desempenho de campanhas de prospecção e conteúdo no LinkedIn e Instagram.",
       },
@@ -1425,7 +1399,7 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Posso usar o linkmural para criar páginas para clientes da minha agência?",
-        a: "Sim. O plano Studio permite até 3 páginas por conta, e cada cliente também pode manter sua própria conta com domínio customizado.",
+        a: "Cada conta tem 1 página. O caminho é cada cliente ter a própria conta, que pode começar no plano Grátis.",
       },
       {
         q: "O linkmural substitui um site institucional completo?",
@@ -1433,7 +1407,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Posso integrar com Calendly, Notion e Typeform?",
-        a: "Sim. Todos podem ser vinculados diretamente nos cards do Bento Grid.",
+        a: "Sim. Todos podem ser adicionados como links na página.",
       },
     ],
     relatedSlugs: ["arquitetos", "infoprodutores", "criadores-de-conteudo"],

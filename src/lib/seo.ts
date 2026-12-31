@@ -10,7 +10,9 @@ export const PRODUCTION_HOST = "linkmural.com";
  * Returns true only for the primary production domain (linkmural.com / www.linkmural.com).
  * Used to keep staging/beta (e.g. beta.linkmural.com) and local environments out of search indexes.
  */
-export function isProductionHost(hostHeader: string | null | undefined): boolean {
+export function isProductionHost(
+  hostHeader: string | null | undefined,
+): boolean {
   if (!hostHeader) return false;
   const hostname = hostHeader.split(":")[0]?.trim().toLowerCase();
   return hostname === PRODUCTION_HOST || hostname === `www.${PRODUCTION_HOST}`;
@@ -50,9 +52,9 @@ export function isPublicPageIndexable(page: PublicPageSeoInput): boolean {
   if (page.links.length === 0) return false;
   return Boolean(
     page.bio?.trim() ||
-      page.whatsapp?.trim() ||
-      page.phone?.trim() ||
-      page.email?.trim(),
+    page.whatsapp?.trim() ||
+    page.phone?.trim() ||
+    page.email?.trim(),
   );
 }
 
@@ -69,7 +71,7 @@ export function buildOrganizationSchema(baseUrl: string) {
     url: baseUrl,
     logo: `${baseUrl}/brand/linkmural-logo.svg`,
     description:
-      "Plataforma brasileira para criação de páginas de links na bio em Bento Grid para negócios, profissionais liberais e criadores.",
+      "Plataforma brasileira para criação de páginas de links na bio para negócios, profissionais liberais e criadores.",
   };
 }
 
@@ -83,18 +85,14 @@ function buildPlanOffers(baseUrl: string) {
       url: `${baseUrl}/cadastro`,
       availability: "https://schema.org/InStock",
       description:
-        "1 página publicada, até 5 links (formato barra 2x1), 3 modelos com Logo e Capa, e métricas de 7 ou 30 dias.",
+        "1 página publicada, até 5 links, 8 estilos com logo e capa, e métricas de 7 ou 30 dias.",
     },
   ];
 
   const paidPlans: Array<{ key: Exclude<Plan, "free">; desc: string }> = [
     {
       key: "pro",
-      desc: "Links ilimitados, Bento Grid (2x1, 1x1, 2x2), efeitos Glass e Glossy, Doodles, remoção da marca linkmural e métricas por link.",
-    },
-    {
-      key: "business",
-      desc: "Tudo do Pro + até 3 páginas, galeria de fotos em carrossel, vídeo do YouTube, cards de Serviços, domínio próprio e exportação CSV.",
+      desc: "Links ilimitados, galeria de fotos, vídeo do YouTube, cards de serviço, botões de contato, horário de funcionamento, fundo com imagem ou desenhos, 5 estilos de card, remoção da marca linkmural e métricas por link.",
     },
   ];
 
@@ -135,7 +133,7 @@ export function buildSoftwareApplicationSchema(baseUrl: string) {
     inLanguage: "pt-BR",
     url: baseUrl,
     description:
-      "Crie sua página de links na bio em Bento Grid com logo e capa personalizados, fotos gratuitas do Unsplash, WhatsApp, Pix, galeria em carrossel, vídeo do YouTube, cards de serviços e link rastreável.",
+      "Crie sua página de links na bio com logo e capa personalizados, fotos gratuitas do Unsplash, WhatsApp, Pix, galeria em carrossel, vídeo do YouTube, cards de serviço e link rastreável.",
     offers: buildPlanOffers(baseUrl),
   };
 }
@@ -206,28 +204,22 @@ export function buildLlmsTxt(baseUrl: string): string {
   const proMonthly = formatBrl(PLANS.pro.price.monthly);
   const proYearly = formatBrl(PLANS.pro.price.yearly);
   const proYearlyEq = formatBrl(monthlyEquivalent(PLANS.pro.price.yearly));
-  const studioMonthly = formatBrl(PLANS.business.price.monthly);
-  const studioYearly = formatBrl(PLANS.business.price.yearly);
-  const studioYearlyEq = formatBrl(
-    monthlyEquivalent(PLANS.business.price.yearly),
-  );
 
   return `# linkmural
 
-> Plataforma brasileira de páginas de links na bio em Bento Grid para negócios locais, profissionais liberais e criadores de conteúdo.
+> Plataforma brasileira de páginas de links na bio para negócios locais, profissionais liberais e criadores de conteúdo.
 
-linkmural permite criar uma página mobile-first em \`linkmural.com/<endereco>\` em menos de 3 minutos, com 3 modelos de layout, 8 estilos visuais, integração com WhatsApp, Pix, Unsplash, YouTube, galeria de fotos, cards de serviços e rastreamento de cliques sem cookies invasivos (LGPD).
+linkmural permite criar uma página mobile-first em \`linkmural.com/<endereco>\` em menos de 3 minutos, com 8 estilos visuais, integração com WhatsApp, Pix, Unsplash, YouTube, galeria de fotos, cards de serviços e rastreamento de cliques sem cookies invasivos (LGPD).
 
 ## Planos e Preços (BRL)
 
-- **Grátis (R$ 0):** 1 página publicada, até 5 links (formato barra 2x1), 3 modelos com Logo e Capa, fonte, cores e fundo sólido ou gradiente, métricas de 7 ou 30 dias.
-- **Pro (${proMonthly}/mês ou ${proYearly}/ano — ${proYearlyEq}/mês no anual, 50% de desconto de lançamento por 12 meses):** Links ilimitados, Bento Grid com cards 2x1, 1x1 e 2x2, efeitos Glass, Glossy, Doodles e Imagem, remoção de "Feito com linkmural" e métricas por link.
-- **Studio (${studioMonthly}/mês ou ${studioYearly}/ano — ${studioYearlyEq}/mês no anual, 50% de desconto de lançamento por 12 meses):** Tudo do Pro + até 3 páginas, galeria de fotos em carrossel, vídeo do YouTube embutido, cards de Serviços com preço/duração/CTA, domínio próprio e exportação CSV.
+- **Grátis (R$ 0):** 1 página publicada, até 5 links, 8 estilos com logo e capa, fonte, cores e fundo sólido ou gradiente, métricas de 7 ou 30 dias.
+- **Pro (${proMonthly}/mês ou ${proYearly}/ano — ${proYearlyEq}/mês no anual, 50% de desconto de lançamento por 12 meses):** Links ilimitados, galeria de fotos em carrossel, vídeo do YouTube, cards de serviço com preço e duração, botões de WhatsApp, salvar contato e como chegar, horário de funcionamento, fundo com imagem ou desenhos, 5 estilos de card, remoção de "Feito com linkmural" e métricas por link.
 
 ## Links Principais
 
-- [Página inicial](${baseUrl}/): Visão geral, modelos, funcionalidades e perguntas frequentes.
-- [Planos e preços](${baseUrl}/planos): Comparativo completo dos planos Grátis, Pro e Studio.
+- [Página inicial](${baseUrl}/): Visão geral, estilos, funcionalidades e perguntas frequentes.
+- [Planos e preços](${baseUrl}/planos): Comparativo completo dos planos Grátis e Pro.
 - [Comparativos](${baseUrl}/comparar): linkmural vs Linktree, Beacons.ai, Bio.site e Canva, e alternativa ao Bento.me (encerrado em 2026).
 - [Modelos por nicho](${baseUrl}/para): Páginas de link na bio para médicos, advogados, restaurantes, lojas, criadores e outros segmentos.
 - [Blog](${baseUrl}/blog): Guias práticos para divulgar e vender pelo celular.
@@ -253,15 +245,6 @@ export function buildLlmsFullTxt(
     ? formatBrl(PLANS.pro.listPrice.yearly)
     : proYearly;
 
-  const studioMonthly = formatBrl(PLANS.business.price.monthly);
-  const studioYearly = formatBrl(PLANS.business.price.yearly);
-  const studioListMonthly = PLANS.business.listPrice
-    ? formatBrl(PLANS.business.listPrice.monthly)
-    : studioMonthly;
-  const studioListYearly = PLANS.business.listPrice
-    ? formatBrl(PLANS.business.listPrice.yearly)
-    : studioYearly;
-
   return `# linkmural — Referência Completa para Agentes e LLMs
 
 > URL oficial: ${baseUrl}
@@ -270,22 +253,22 @@ export function buildLlmsFullTxt(
 
 ## O que é o linkmural
 
-O linkmural é uma plataforma SaaS brasileira para criação de páginas de link na bio e vitrines digitais em formato Bento Grid. Foi projetado para negócios locais, profissionais liberais (médicos, advogados, dentistas, arquitetos, psicólogos), prestadores de serviço e criadores de conteúdo que precisam converter visitantes do Instagram, TikTok e WhatsApp em contatos e vendas.
+O linkmural é uma plataforma SaaS brasileira para criação de páginas de link na bio feitas para o celular. Foi projetado para negócios locais, profissionais liberais (médicos, advogados, dentistas, arquitetos, psicólogos), prestadores de serviço e criadores de conteúdo que precisam converter visitantes do Instagram, TikTok e WhatsApp em contatos e vendas.
 
 ## Diferenciais Técnicos
 
 - **Arquitetura Mobile-First e Performance:** Páginas públicas renderizadas como Server Components com cache por tag e revalidação instantânea ao salvar, sem JavaScript desnecessário.
 - **Privacidade por Padrão (LGPD):** O rastreamento de cliques e visitas não armazena IP nem user-agent completo dos visitantes; registra apenas origem/UTM, país e tipo de aparelho.
-- **Identidade Visual:** 3 modelos estruturais × 8 estilos visuais pré-configurados, além de personalização de tipografia, paleta de cores, logo e capa com busca integrada de imagens gratuitas no Unsplash.
-- **Recursos de Conversão:** Botões diretos para WhatsApp, cópia de chave Pix, vCard para salvar contato (\`/<slug>/contato.vcf\`), QR Code automático (\`/<slug>/qr\`), links rastreáveis com parâmetros UTM, galeria de fotos em carrossel, vídeo do YouTube embutido e cards de serviços com preço e duração.
+- **Identidade Visual:** 8 estilos visuais pré-configurados, além de personalização de tipografia, paleta de cores, logo e capa com busca integrada de imagens gratuitas no Unsplash.
+- **Recursos de Conversão:** Link de WhatsApp, cópia de chave Pix, QR Code automático (\`/<slug>/qr\`) e links rastreáveis com parâmetros UTM em todos os planos. No Pro, também vCard para salvar contato (\`/<slug>/contato.vcf\`), galeria de fotos em carrossel, vídeo do YouTube embutido e cards de serviço com preço e duração.
 
 ## Tabela Detalhada de Planos (BRL)
 
 ### 1. Plano Grátis
 - **Preço:** R$ 0 para sempre (sem cartão de crédito)
 - **Páginas:** 1 página publicada
-- **Links:** Até 5 links no formato barra (2×1)
-- **Personalização:** 3 modelos com Logo e Capa, fonte, cores e fundo sólido ou gradiente
+- **Links:** Até 5 links
+- **Personalização:** 8 estilos, logo e capa, fonte, cores e fundo sólido ou gradiente
 - **Métricas:** Visitas e cliques totais (janela de 7 ou 30 dias)
 - **Marca d'água:** Exibe "Feito com linkmural" no rodapé
 
@@ -294,24 +277,16 @@ O linkmural é uma plataforma SaaS brasileira para criação de páginas de link
 - **Preço regular após 12 meses:** ${proListMonthly}/mês ou ${proListYearly}/ano
 - **Páginas:** 1 página publicada
 - **Links:** Ilimitados
-- **Layout:** Bento Grid completo com cards 2×1 (Faixa), 1×1 (Bloco) e 2×2 (Destaque)
-- **Estilos e efeitos:** Transparência (Glass), Glossy, Doodles e imagem de fundo
+- **Blocos exclusivos:** Galeria de fotos em carrossel, vídeo do YouTube e cards de serviço com preço, duração e botão
+- **Contato:** Botões de WhatsApp, salvar contato e como chegar, e horário de funcionamento com “Aberto agora”
+- **Estilos:** 5 estilos de card e fundo com imagem ou desenhos
 - **Métricas:** Cliques por link e por período
 - **Marca d'água:** Permite remover "Feito com linkmural" do rodapé
 
-### 3. Plano Studio
-- **Preço promocional (50% OFF nos primeiros 12 meses):** ${studioMonthly}/mês no plano mensal ou ${studioYearly}/ano no plano anual
-- **Preço regular após 12 meses:** ${studioListMonthly}/mês ou ${studioListYearly}/ano
-- **Páginas:** Até 3 páginas publicadas
-- **Links:** Ilimitados
-- **Blocos exclusivos:** Galeria de fotos em carrossel, vídeo do YouTube 16:9 embutido no grid, cards de Serviços com preço, duração e CTA
-- **Domínio:** Suporte a domínio próprio personalizado
-- **Métricas:** Completas com exportação em CSV
-
 ## Rotas Públicas Principais
 
-- \`${baseUrl}/\` — Página inicial com apresentação dos modelos, estilos, planos e FAQ.
-- \`${baseUrl}/planos\` — Comparativo de planos Grátis, Pro e Studio com alternância Anual/Mensal.
+- \`${baseUrl}/\` — Página inicial com apresentação dos estilos, planos e FAQ.
+- \`${baseUrl}/planos\` — Comparativo de planos Grátis e Pro com alternância Anual/Mensal.
 - \`${baseUrl}/comparar\` — Hub de comparativos diretos contra concorrentes.
 - \`${baseUrl}/para\` — Hub de casos de uso e modelos por nicho.
 - \`${baseUrl}/ferramentas/gerador-de-utm\` — Gerador de UTM gratuito com planilha editável, QR Code e exportação CSV/TSV sem login.

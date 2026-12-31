@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroShowcase } from "@/components/home/HeroShowcase";
-import { ModelExplorer } from "@/components/home/ModelExplorer";
+import { StyleExplorer } from "@/components/home/StyleExplorer";
 import { PlanCards, type PlanCard } from "@/components/home/PlanCards";
 import { SlugReserveForm } from "@/components/home/SlugReserveForm";
 import { StepsSection } from "@/components/home/StepsSection";
@@ -11,13 +11,14 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Alert, Icon } from "@/components/ui";
 import type { IconName } from "@/components/ui/icons";
-import {
-  NICHES,
-  VERTICAL_LABELS,
-  type NicheVertical,
-} from "@/lib/niches";
+import { NICHES, VERTICAL_LABELS, type NicheVertical } from "@/lib/niches";
 import { PLAN_COPY } from "@/lib/plan-copy";
-import { PLANS, formatBrl, monthlyEquivalent } from "@/lib/plans";
+import {
+  PLANS,
+  formatBrl,
+  monthlyEquivalent,
+  type PaidPlan,
+} from "@/lib/plans";
 import { siteUrl } from "@/lib/redirect";
 import {
   buildFaqPageSchema,
@@ -89,7 +90,7 @@ const FEATURES: {
     icon: "contact",
     tint: "bg-lilac-soft",
     title: "Salvar contato",
-    text: "Telefone, e-mail e endereço vão direto para a agenda do celular.",
+    text: "No Pro, telefone, e-mail e endereço vão direto para a agenda do celular.",
   },
   {
     icon: "payment",
@@ -101,7 +102,7 @@ const FEATURES: {
     icon: "clock",
     tint: "bg-accent-soft",
     title: "Aberto agora",
-    text: "Seu horário aparece no topo da página, sempre certo para o dia.",
+    text: "No Pro, seu horário aparece no topo da página, sempre certo para o dia.",
   },
   {
     icon: "link",
@@ -162,8 +163,8 @@ const FAQS = [
     a: "Não. O plano Grátis não expira e já inclui até 5 links, logo, capa, fotos gratuitas, WhatsApp, Pix e QR Code.",
   },
   {
-    q: `Qual a diferença entre ${PLANS.free.label}, ${PLANS.pro.label} e ${PLANS.business.label}?`,
-    a: `O ${PLANS.free.label} entrega sua página pronta com até 5 links. O ${PLANS.pro.label} libera links ilimitados, fontes e cores do seu jeito, cliques por link e tira o selo do Linkmural. O ${PLANS.business.label} inclui até 3 páginas, galeria em carrossel, vídeo do YouTube, cards de serviços e domínio próprio.`,
+    q: `Qual a diferença entre o ${PLANS.free.label} e o ${PLANS.pro.label}?`,
+    a: `O ${PLANS.free.label} entrega sua página pronta com até ${PLANS.free.maxLinks} links. O ${PLANS.pro.label} libera links ilimitados, galeria de fotos, vídeo do YouTube, cards de serviço, botões de contato, horário de funcionamento, cliques por link e tira o selo do Linkmural.`,
   },
   {
     q: "Funciona bem no celular?",
@@ -179,7 +180,7 @@ const FAQS = [
   },
 ];
 
-function planPrices(plan: "pro" | "business"): PlanCard["price"] {
+function planPrices(plan: PaidPlan): PlanCard["price"] {
   const info = PLANS[plan];
   return {
     year: {
@@ -222,15 +223,6 @@ export default async function Home({
       price: planPrices("pro"),
       cta: billingEnabled ? `Assinar ${PLANS.pro.label}` : "Criar conta grátis",
       highlight: true,
-    },
-    {
-      id: "business",
-      name: PLANS.business.label,
-      ...PLAN_COPY.business,
-      price: planPrices("business"),
-      cta: billingEnabled
-        ? `Assinar ${PLANS.business.label}`
-        : "Criar conta grátis",
     },
   ];
 
@@ -281,7 +273,10 @@ export default async function Home({
         <StepsSection />
 
         {/* Features: sticky intro + editorial list. */}
-        <section id="recursos" className="scroll-mt-16 border-t border-line bg-paper">
+        <section
+          id="recursos"
+          className="scroll-mt-16 border-t border-line bg-paper"
+        >
           <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-12 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
             <div className="flex flex-col gap-8 lg:sticky lg:top-28 lg:self-start">
               <div className="flex flex-col gap-5">
@@ -334,7 +329,9 @@ export default async function Home({
                           <h4 className="text-body-lg font-semibold text-ink">
                             {f.title}
                           </h4>
-                          <p className="text-body-lg text-ink-muted">{f.text}</p>
+                          <p className="text-body-lg text-ink-muted">
+                            {f.text}
+                          </p>
                         </div>
                       </li>
                     ))}
@@ -345,18 +342,18 @@ export default async function Home({
           </div>
         </section>
 
-        {/* Models × styles: ink band with a live preview. */}
-        <section id="modelos" className="scroll-mt-16 bg-ink text-paper">
+        {/* Styles: ink band with a live preview. */}
+        <section id="estilos" className="scroll-mt-16 bg-ink text-paper">
           <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-8 sm:py-28">
-            <ModelExplorer>
+            <StyleExplorer>
               <h2 className={`${H2} text-paper`}>
-                Três modelos e oito estilos para a cara do seu negócio
+                Oito estilos para a cara do seu negócio
               </h2>
               <p className="max-w-[50ch] text-body-lg text-paper/70">
                 Escolha agora e troque quando quiser. Seus links continuam no
                 lugar.
               </p>
-            </ModelExplorer>
+            </StyleExplorer>
           </div>
         </section>
 

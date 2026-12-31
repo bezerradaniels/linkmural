@@ -9,7 +9,7 @@ import { appHref } from "@/lib/redirect";
 
 const HOME_NAV = [
   { href: "#recursos", label: "Recursos" },
-  { href: "#modelos", label: "Modelos" },
+  { href: "#estilos", label: "Estilos" },
   { href: "#planos", label: "Planos" },
   { href: "#duvidas", label: "Dúvidas" },
 ];

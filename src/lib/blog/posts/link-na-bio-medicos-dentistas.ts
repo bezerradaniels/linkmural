@@ -78,7 +78,7 @@ export const linkNaBioMedicosDentistas: BlogPost = {
     },
     {
       type: "p",
-      text: "No Linkmural, o plano Grátis aceita até 5 links, o suficiente para essa lista. O botão de salvar contato põe o telefone do consultório direto na agenda do paciente.",
+      text: "No Linkmural, o plano Grátis aceita até 5 links, o suficiente para essa lista. No Pro, o botão de salvar contato põe o telefone do consultório direto na agenda do paciente.",
     },
   ],
   faqs: [

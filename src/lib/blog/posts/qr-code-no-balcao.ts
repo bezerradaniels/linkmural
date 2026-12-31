@@ -26,7 +26,7 @@ export const qrCodeNoBalcao: BlogPost = {
     { type: "h2", text: "O que o código deve abrir" },
     {
       type: "p",
-      text: "Um QR Code abre um endereço só. Se ele apontar apenas para o Instagram, quem não tem a rede fica de fora. Aponte para uma página que reúna WhatsApp, redes, cardápio ou catálogo e o botão de salvar contato.",
+      text: "Um QR Code abre um endereço só. Se ele apontar apenas para o Instagram, quem não tem a rede fica de fora. Aponte para uma página que reúna WhatsApp, redes, cardápio ou catálogo e a chave Pix.",
     },
     { type: "h2", text: "Escreva o motivo ao lado" },
     {

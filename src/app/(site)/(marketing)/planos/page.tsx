@@ -27,6 +27,7 @@ import { PLANS, SALE_PLANS, formatBrl } from "@/lib/plans";
 import { appHref, siteUrl } from "@/lib/redirect";
 import { buildFaqPageSchema, buildSoftwareApplicationSchema } from "@/lib/seo";
 import { isBillingEnabled } from "@/lib/stripe";
+import { CARD_STYLE_KEYS } from "@/lib/styles";
 
 // Whether billing is on depends on the environment at request time, not at build time.
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Planos",
   description:
-    "Comece grátis sem cartão. Conheça os planos Grátis, Pro e Studio do linkmural, com 50% de desconto de lançamento.",
+    "Comece grátis sem cartão. Conheça os planos Grátis e Pro do linkmural, com 50% de desconto de lançamento.",
   alternates: { canonical: `${siteUrl()}/planos` },
 };
 
@@ -44,7 +45,7 @@ const proList = PLANS.pro.listPrice;
 const FAQS = [
   {
     q: "Preciso de cartão de crédito para começar?",
-    a: `Não. O plano ${PLANS.free.label} não expira e não pede cartão. Você só informa um pagamento se decidir assinar o ${PLANS.pro.label} ou o ${PLANS.business.label}.`,
+    a: `Não. O plano ${PLANS.free.label} não expira e não pede cartão. Você só informa um pagamento se decidir assinar o ${PLANS.pro.label}.`,
   },
   {
     q: "Como funciona o plano anual?",
@@ -54,7 +55,7 @@ const FAQS = [
     ? [
         {
           q: "O desconto de lançamento vale para sempre?",
-          a: `Vale nos primeiros ${promo.months} meses da assinatura. Depois, o plano passa ao preço cheio, que aparece riscado em cada card. No ${PLANS.pro.label} mensal, por exemplo, ${formatBrl(proList.monthly)} por mês.`,
+          a: `Vale nos primeiros ${promo.months} meses da assinatura. Depois, o plano passa ao preço cheio, que aparece riscado no card. No ${PLANS.pro.label} mensal, por exemplo, ${formatBrl(proList.monthly)} por mês.`,
         },
       ]
     : []),
@@ -75,16 +76,16 @@ const no = (
 );
 
 const TABLE_ROWS = [
-  ["Páginas", "1", "1", String(PLANS.business.maxPages)],
-  ["Links", `Até ${PLANS.free.maxLinks}`, "Ilimitados", "Ilimitados"],
-  ["Tamanhos de bloco", "Barra larga", "3 tamanhos", "3 tamanhos"],
-  ["Logo, capa, fonte e cores", yes, yes, yes],
-  ["WhatsApp, Pix, QR Code e Salvar contato", yes, yes, yes],
-  ["Fundo com foto ou desenhos, efeito vidro", no, yes, yes],
-  ["Selo “Feito com linkmural”", "Sempre aparece", "Pode tirar", "Pode tirar"],
-  ["Métricas", "Total da página", "Por link", "Completas, com CSV"],
-  ["Galeria, vídeo do YouTube e serviços", no, no, yes],
-  ["Domínio próprio", no, no, yes],
+  ["Links", `Até ${PLANS.free.maxLinks}`, "Ilimitados"],
+  ["Logo, capa, fonte, cores e fundo liso ou degradê", yes, yes],
+  ["Link de WhatsApp, Pix e QR Code", yes, yes],
+  ["Botões de WhatsApp, salvar contato e como chegar", no, yes],
+  ["Horário de funcionamento e “Aberto agora”", no, yes],
+  ["Galeria, vídeo do YouTube e cards de serviço", no, yes],
+  ["Fundo com foto ou desenhos", no, yes],
+  ["Estilos de card", "Suave", `${CARD_STYLE_KEYS.length} estilos`],
+  ["Cliques", "Total da página", "De cada link"],
+  ["Selo “Feito com linkmural”", "Sempre aparece", "Pode tirar"],
 ];
 
 export default function PlanosPage() {
@@ -101,8 +102,8 @@ export default function PlanosPage() {
         title="Planos simples para crescer com você"
         lead={
           billingEnabled
-            ? `O ${PLANS.free.label} já coloca seu negócio no ar hoje. Quando precisar de mais, o ${PLANS.pro.label} e o ${PLANS.business.label} estão com desconto de lançamento.`
-            : `O ${PLANS.free.label} já coloca seu negócio no ar hoje. O ${PLANS.pro.label} e o ${PLANS.business.label} chegam em breve, com desconto de lançamento. Entre na lista de espera.`
+            ? `O ${PLANS.free.label} já coloca seu negócio no ar hoje. Quando precisar de mais, o ${PLANS.pro.label} está com desconto de lançamento.`
+            : `O ${PLANS.free.label} já coloca seu negócio no ar hoje. O ${PLANS.pro.label} chega em breve, com desconto de lançamento. Entre na lista de espera.`
         }
         fofo={{
           pose: "pro",
@@ -120,7 +121,7 @@ export default function PlanosPage() {
             }
           />
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:max-w-4xl lg:grid-cols-2">
             {SALE_PLANS.map((key) => {
               const info = PLANS[key];
               const copy = PLAN_COPY[key];
@@ -204,21 +205,15 @@ export default function PlanosPage() {
         <div className="flex max-w-2xl flex-col gap-5">
           <h2 className={H2}>O que muda entre os planos</h2>
           <p className="text-body-lg text-ink-muted">
-            Todos os planos têm os 3 modelos, os 8 estilos e a página rápida no
-            celular.
+            Os dois planos têm os 8 estilos e a página rápida no celular.
           </p>
         </div>
         <DataTable
           caption="Recursos de cada plano"
-          head={[
-            "Recurso",
-            PLANS.free.label,
-            PLANS.pro.label,
-            PLANS.business.label,
-          ]}
+          head={["Recurso", PLANS.free.label, PLANS.pro.label]}
           rows={TABLE_ROWS}
           highlight={2}
-          minWidth={680}
+          minWidth={520}
         />
       </Section>
 

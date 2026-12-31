@@ -67,7 +67,7 @@ export const listaOuMosaico: BlogPost = {
     { type: "h2", text: "No Linkmural" },
     {
       type: "p",
-      text: "Os três modelos, Balcão, Mosaico e Cartão, estão em todos os planos. No Grátis os links aparecem em barras, e você pode destacar um deles. Os cartões em tamanhos diferentes, quadrados e grandes, são do plano Pro.",
+      text: "A página do Linkmural é uma lista com um botão principal em destaque, e você arrasta os links para mudar a ordem. No plano Pro, dá para misturar galeria de fotos, vídeo e cards de serviço entre os links.",
     },
   ],
   faqs: [

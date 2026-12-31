@@ -67,7 +67,7 @@ export function PlanCards({
         {promoNote && <p className="text-small text-ink-muted">{promoNote}</p>}
       </fieldset>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:max-w-4xl lg:grid-cols-2">
         {plans.map((plan) => {
           const price = plan.price?.[interval];
           return (

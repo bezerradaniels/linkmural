@@ -71,7 +71,7 @@ export const linkNaBioRestaurante: BlogPost = {
       items: [
         {
           title: "Preencha as informações",
-          text: "Coloque WhatsApp, endereço e horário. Com isso a página mostra os botões de contato e se você está aberto agora.",
+          text: "Coloque WhatsApp, endereço e horário. No Pro, com isso a página mostra os botões de contato e se você está aberto agora.",
         },
         {
           title: "Adicione os links",
