@@ -5,7 +5,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 export const metadata: Metadata = {
   title: {
-    default: "Admin · linkmural",
+    default: "Visão geral · Admin",
     template: "%s · Admin · linkmural",
   },
   robots: { index: false, follow: false },
@@ -52,6 +52,10 @@ export default async function AdminLayout({
       .select("id", { count: "exact", head: true })
       .eq("status", "open"),
   ]);
+
+  if (openReportsRes.error) {
+    console.error("[admin] open reports:", openReportsRes.error.message);
+  }
 
   return (
     <AdminShell
