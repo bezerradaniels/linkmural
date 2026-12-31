@@ -7,6 +7,8 @@
  * GTM. Never send personal data (email, phone, Pix key, IP) in parameters.
  */
 
+import type { PaidPlan } from "./plans";
+
 export const GA_MEASUREMENT_ID = "G-JQDPFEB2Z9";
 
 export type GaEventMap = {
@@ -28,11 +30,11 @@ export type GaEventMap = {
     hero_variant?: string;
   };
   lista_espera_aberta: {
-    plano: "pro" | "business";
+    plano: PaidPlan;
     origem: string;
   };
   lista_espera_inscrita: {
-    plano: "pro" | "business";
+    plano: PaidPlan;
     origem: string;
   };
 
@@ -59,7 +61,6 @@ export type GaEventMap = {
     tipo_link: string;
   };
   aparencia_salva: {
-    modelo: string;
     estilo: string;
     plano: string;
   };
@@ -90,7 +91,6 @@ export type GaEventMap = {
   // Página pública
   pagina_publica_visualizada: {
     slug: string;
-    modelo: string;
     estilo: string;
   };
   link_publico_clicado: {
@@ -113,28 +113,28 @@ export type GaEventMap = {
 
   // Cobrança e Stripe
   clique_assinar_pro: {
-    plano: "pro" | "business";
+    plano: PaidPlan;
     periodicidade: "month" | "year";
     origem: "planos";
   };
   begin_checkout: {
     currency: "BRL";
     value: number;
-    plano: "pro" | "business";
+    plano: PaidPlan;
     periodicidade: "month" | "year";
   };
   purchase: {
     currency: "BRL";
     value: number;
     transaction_id: string;
-    plano: "pro" | "business";
+    plano: PaidPlan;
     periodicidade: "month" | "year";
   };
   checkout_cancelado: {
     origem: "painel_plano";
   };
   portal_assinatura_aberto: {
-    plano: "pro" | "business";
+    plano: PaidPlan;
   };
 };
 
@@ -173,7 +173,7 @@ function buildEcommerce(
     items: [
       {
         item_id: p.plano,
-        item_name: `Plano ${p.plano === "pro" ? "Pro" : "Negócios"}`,
+        item_name: "Plano Pro",
         item_variant: p.periodicidade,
         price: p.value,
         quantity: 1,

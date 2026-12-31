@@ -163,7 +163,6 @@ export function Showcase() {
           <Row>
             <Badge>Grátis</Badge>
             <Badge variant="pro">Pro</Badge>
-            <Badge variant="business">Negócios</Badge>
             <Badge variant="outline" dot="positive" live>
               Publicada
             </Badge>

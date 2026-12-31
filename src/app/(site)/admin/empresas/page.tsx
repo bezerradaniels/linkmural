@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { toPlan } from "@/lib/plans";
 import { PAID_STATUSES } from "@/lib/billing-core";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
@@ -43,50 +44,42 @@ export default async function AdminEmpresasPage({
   const admin = createAdminClient();
   const { nowMs, thirtyDaysAgoIso } = getSnapshotTime();
 
-  const [
-    profilesRes,
-    pagesRes,
-    subsRes,
-    linksRes,
-    clicksRes,
-    domainsRes,
-    originEventsRes,
-  ] = await Promise.all([
-    admin
-      .from("profiles")
-      .select(
-        "id, full_name, email, plan, role, stripe_customer_id, created_at, suspended_at",
-      )
-      .order("created_at", { ascending: false })
-      .limit(500),
-    admin
-      .from("pages")
-      .select(
-        "id, owner_id, slug, business_name, city, whatsapp, phone, published, blocked_at, onboarding_step, style, template",
-      )
-      .order("created_at", { ascending: false })
-      .limit(1000),
-    admin
-      .from("subscriptions")
-      .select(
-        "user_id, plan, billing_interval, status, current_period_end, cancel_at_period_end, created_at",
-      )
-      .order("created_at", { ascending: false })
-      .limit(500),
-    admin.from("links").select("page_id, active").limit(5000),
-    admin
-      .from("click_events")
-      .select("page_id, event")
-      .gte("occurred_at", thirtyDaysAgoIso)
-      .limit(30000),
-    admin.from("domains").select("page_id, hostname, status").limit(500),
-    admin
-      .from("onboarding_events")
-      .select("user_id, metadata")
-      .eq("event", "origem_capturada")
-      .order("occurred_at", { ascending: false })
-      .limit(1000),
-  ]);
+  const [profilesRes, pagesRes, subsRes, linksRes, clicksRes, originEventsRes] =
+    await Promise.all([
+      admin
+        .from("profiles")
+        .select(
+          "id, full_name, email, plan, role, stripe_customer_id, created_at, suspended_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(500),
+      admin
+        .from("pages")
+        .select(
+          "id, owner_id, slug, business_name, city, whatsapp, phone, published, blocked_at, onboarding_step, style",
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000),
+      admin
+        .from("subscriptions")
+        .select(
+          "user_id, plan, billing_interval, status, current_period_end, cancel_at_period_end, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(500),
+      admin.from("links").select("page_id, active").limit(5000),
+      admin
+        .from("click_events")
+        .select("page_id, event")
+        .gte("occurred_at", thirtyDaysAgoIso)
+        .limit(30000),
+      admin
+        .from("onboarding_events")
+        .select("user_id, metadata")
+        .eq("event", "origem_capturada")
+        .order("occurred_at", { ascending: false })
+        .limit(1000),
+    ]);
 
   // Primary page per owner
   type PageRecord = NonNullable<typeof pagesRes.data>[number];
@@ -122,18 +115,14 @@ export default async function AdminEmpresasPage({
     trafficByPage.set(c.page_id, cur);
   }
 
-  // Custom domain per page
-  const domainByPage = new Map<string, { hostname: string; status: string }>();
-  for (const d of domainsRes.data ?? []) {
-    domainByPage.set(d.page_id, { hostname: d.hostname, status: d.status });
-  }
-
   // Acquisition origin per user (from onboarding_events 'origem_capturada')
   const originByUser = new Map<string, EmpresaOrigin>();
   for (const ev of originEventsRes.data ?? []) {
     if (!ev.user_id || originByUser.has(ev.user_id)) continue;
     const meta =
-      ev.metadata && typeof ev.metadata === "object" && !Array.isArray(ev.metadata)
+      ev.metadata &&
+      typeof ev.metadata === "object" &&
+      !Array.isArray(ev.metadata)
         ? (ev.metadata as Record<string, unknown>)
         : {};
     const referer = readStr(meta, "referer");
@@ -170,7 +159,6 @@ export default async function AdminEmpresasPage({
     let linksCount = 0;
     let views30d = 0;
     let clicks30d = 0;
-    let hasDomain = false;
     let hasWhatsapp = false;
 
     for (const p of pages) {
@@ -180,7 +168,6 @@ export default async function AdminEmpresasPage({
         views30d += t.views;
         clicks30d += t.clicks;
       }
-      if (domainByPage.has(p.id)) hasDomain = true;
       if (p.whatsapp || p.phone) hasWhatsapp = true;
     }
 
@@ -212,7 +199,7 @@ export default async function AdminEmpresasPage({
       id: prof.id,
       full_name: prof.full_name,
       email: prof.email,
-      plan: prof.plan,
+      plan: toPlan(prof.plan),
       role: prof.role,
       created_at: prof.created_at,
       suspended_at: prof.suspended_at,
@@ -224,7 +211,6 @@ export default async function AdminEmpresasPage({
       published: Boolean(primary?.published),
       blocked: Boolean(primary?.blocked_at),
       onboarding_step: primary?.onboarding_step ?? 0,
-      template: primary?.template ?? null,
       sub_status: sub?.status ?? null,
       sub_interval: sub?.billing_interval ?? null,
       sub_period_end: sub?.current_period_end ?? null,
@@ -234,7 +220,6 @@ export default async function AdminEmpresasPage({
       views_30d: views30d,
       clicks_30d: clicks30d,
       has_whatsapp: hasWhatsapp,
-      has_domain: hasDomain,
       origin,
     };
   });

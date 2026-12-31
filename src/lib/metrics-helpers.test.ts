@@ -42,17 +42,53 @@ const BASE = Date.parse("2026-11-21T12:00:00Z");
 const DAY = 86_400_000;
 
 const EVENTS: MetricClickEvent[] = [
-  { link_id: "l2", event: "click", occurred_at: new Date(BASE - DAY).toISOString() },
-  { link_id: "l2", event: "click", occurred_at: new Date(BASE - 2 * DAY).toISOString() },
-  { link_id: "l2", event: "click", occurred_at: new Date(BASE - 3 * DAY).toISOString() },
-  { link_id: "l1", event: "click", occurred_at: new Date(BASE - DAY).toISOString() },
+  {
+    link_id: "l2",
+    event: "click",
+    occurred_at: new Date(BASE - DAY).toISOString(),
+  },
+  {
+    link_id: "l2",
+    event: "click",
+    occurred_at: new Date(BASE - 2 * DAY).toISOString(),
+  },
+  {
+    link_id: "l2",
+    event: "click",
+    occurred_at: new Date(BASE - 3 * DAY).toISOString(),
+  },
+  {
+    link_id: "l1",
+    event: "click",
+    occurred_at: new Date(BASE - DAY).toISOString(),
+  },
   // Outside 7-day window
-  { link_id: "l1", event: "click", occurred_at: new Date(BASE - 10 * DAY).toISOString() },
+  {
+    link_id: "l1",
+    event: "click",
+    occurred_at: new Date(BASE - 10 * DAY).toISOString(),
+  },
   // Action events (no link_id)
-  { link_id: null, event: "whatsapp", occurred_at: new Date(BASE - DAY).toISOString() },
-  { link_id: null, event: "contact", occurred_at: new Date(BASE - DAY).toISOString() },
-  { link_id: null, event: "qr", occurred_at: new Date(BASE - 2 * DAY).toISOString() },
-  { link_id: null, event: "qr", occurred_at: new Date(BASE - 12 * DAY).toISOString() },
+  {
+    link_id: null,
+    event: "whatsapp",
+    occurred_at: new Date(BASE - DAY).toISOString(),
+  },
+  {
+    link_id: null,
+    event: "contact",
+    occurred_at: new Date(BASE - DAY).toISOString(),
+  },
+  {
+    link_id: null,
+    event: "qr",
+    occurred_at: new Date(BASE - 2 * DAY).toISOString(),
+  },
+  {
+    link_id: null,
+    event: "qr",
+    occurred_at: new Date(BASE - 12 * DAY).toISOString(),
+  },
 ];
 
 describe("summarizeLinkClicks", () => {
@@ -83,12 +119,24 @@ describe("summarizeActionEvents", () => {
 
 describe("summarizeUtmSources", () => {
   const UTM_EVENTS: MetricUtmEvent[] = [
-    { utm_source: "instagram", occurred_at: new Date(BASE - DAY).toISOString() },
-    { utm_source: "instagram", occurred_at: new Date(BASE - 2 * DAY).toISOString() },
-    { utm_source: "instagram", occurred_at: new Date(BASE - 3 * DAY).toISOString() },
+    {
+      utm_source: "instagram",
+      occurred_at: new Date(BASE - DAY).toISOString(),
+    },
+    {
+      utm_source: "instagram",
+      occurred_at: new Date(BASE - 2 * DAY).toISOString(),
+    },
+    {
+      utm_source: "instagram",
+      occurred_at: new Date(BASE - 3 * DAY).toISOString(),
+    },
     { utm_source: "whatsapp", occurred_at: new Date(BASE - DAY).toISOString() },
     { utm_source: null, occurred_at: new Date(BASE - DAY).toISOString() },
-    { utm_source: "tiktok", occurred_at: new Date(BASE - 10 * DAY).toISOString() },
+    {
+      utm_source: "tiktok",
+      occurred_at: new Date(BASE - 10 * DAY).toISOString(),
+    },
   ];
 
   it("groups and sorts utm_source counts descending within the window", () => {

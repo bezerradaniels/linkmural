@@ -1,37 +1,31 @@
 import { PLANS, type Plan } from "@/lib/plans";
 
 /**
- * Marketing copy of each plan, shared by the home and /planos so both say
- * the same thing. Must match the limits in plans.ts and the server guards
- * (appearance.ts keeps font, colors and solid/gradient backgrounds on Free).
+ * Marketing copy of each plan, shared by the home, /planos and the panel so
+ * they all say the same thing. Must match the limits in plans.ts and the
+ * server guards (appearance.ts, links.ts, info.ts).
  */
 export const PLAN_COPY: Record<Plan, { summary: string; features: string[] }> =
   {
     free: {
       summary: "Sua página pronta para começar hoje.",
       features: [
-        "1 página com até 5 links",
+        `1 página com até ${PLANS.free.maxLinks} links`,
         "Logo, capa, fonte, cores e fundo liso ou degradê",
-        "3 modelos, WhatsApp, Pix, QR Code e Salvar contato",
+        "Link de WhatsApp, Pix com botão de copiar e QR Code",
         "Visitas e cliques da página em 7 ou 30 dias",
       ],
     },
     pro: {
       summary: "Para quem vende pela página todo dia.",
       features: [
-        "Links ilimitados em blocos de 3 tamanhos",
-        "Fundo com foto ou desenhos e cards com efeito vidro",
-        "Sem o selo “Feito com linkmural” no rodapé",
+        "Links ilimitados",
+        "Galeria de fotos, vídeo do YouTube e cards de serviço",
+        "Botões de WhatsApp, salvar contato e como chegar",
+        "Horário de funcionamento com “Aberto agora”",
+        "Fundo com foto ou desenhos e 5 estilos de card",
         "Cliques de cada link, por período",
-      ],
-    },
-    business: {
-      summary: "Para negócios com mais de uma marca ou unidade.",
-      features: [
-        `Tudo do ${PLANS.pro.label} em até 3 páginas`,
-        "Galeria de fotos em carrossel",
-        "Vídeo do YouTube e cards de serviços com preço",
-        "Domínio próprio e métricas completas com CSV",
+        "Sem o selo “Feito com linkmural” no rodapé",
       ],
     },
   };

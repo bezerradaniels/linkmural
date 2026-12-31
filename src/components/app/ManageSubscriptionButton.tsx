@@ -2,13 +2,14 @@
 
 import { Button } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
+import type { PaidPlan } from "@/lib/plans";
 
 /** Opens the Stripe Customer Portal and tracks the intent in GA4. */
 export function ManageSubscriptionButton({
   plan,
   variant = "outline",
 }: {
-  plan: "pro" | "business";
+  plan: PaidPlan;
   variant?: "outline" | "primary";
 }) {
   return (

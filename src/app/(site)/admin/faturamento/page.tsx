@@ -46,7 +46,7 @@ export default async function AdminFaturamentoPage() {
   ).length;
 
   const mrrCents = activeRows.reduce((sum, sub) => {
-    const tier = sub.plan === "business" ? PLANS.business : PLANS.pro;
+    const tier = PLANS.pro;
     const monthly =
       sub.billing_interval === "year"
         ? Math.round(tier.price.yearly / 12)
@@ -106,9 +106,7 @@ export default async function AdminFaturamentoPage() {
 
       <section className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold text-ink">
-            Assinaturas
-          </h2>
+          <h2 className="text-[17px] font-semibold text-ink">Assinaturas</h2>
           <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
             {rows.length}
           </span>
@@ -143,8 +141,7 @@ export default async function AdminFaturamentoPage() {
                         label: sub.status,
                         dot: "off" as const,
                       });
-                  const planLabel =
-                    sub.plan === "business" ? "Negócios" : "Pro";
+                  const planLabel = PLANS.pro.label;
                   const intervalLabel =
                     sub.billing_interval === "year"
                       ? "Anual"

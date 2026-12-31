@@ -3,7 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import type { OnboardingPageRow } from "@/lib/onboarding";
-import type { Plan } from "@/lib/plans";
+import { toPlan, type Plan } from "@/lib/plans";
 import type { Tables } from "@/utils/supabase/types";
 
 export type PanelProfile = Pick<
@@ -72,7 +72,7 @@ export const getPanelContext = cache(async (): Promise<PanelContext> => {
     suspended_at: null,
   };
 
-  const plan = profile.plan ?? "free";
+  const plan = toPlan(profile.plan);
 
   return {
     userId,

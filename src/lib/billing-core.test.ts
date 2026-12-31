@@ -30,12 +30,12 @@ function sub(
 }
 
 describe("planFromPrice", () => {
-  it("reads the plan from metadata first", () => {
-    expect(planFromPrice({ metadata: { plan: "business" } })).toBe("business");
+  it("reads the plan from metadata first (retired Studio counts as Pro)", () => {
+    expect(planFromPrice({ metadata: { plan: "business" } })).toBe("pro");
   });
   it("falls back to the lookup key", () => {
     expect(planFromPrice({ lookup_key: "pro_yearly" })).toBe("pro");
-    expect(planFromPrice({ lookup_key: "business_monthly" })).toBe("business");
+    expect(planFromPrice({ lookup_key: "business_monthly" })).toBe("pro");
   });
   it("returns null for prices we do not sell", () => {
     expect(planFromPrice({ lookup_key: "other" })).toBeNull();

@@ -39,7 +39,6 @@ export type EmpresaRow = {
   published: boolean;
   blocked: boolean;
   onboarding_step: number;
-  template: string | null;
   sub_status: string | null;
   sub_interval: string | null;
   sub_period_end: string | null;
@@ -49,7 +48,6 @@ export type EmpresaRow = {
   views_30d: number;
   clicks_30d: number;
   has_whatsapp: boolean;
-  has_domain: boolean;
   origin: EmpresaOrigin;
 };
 
@@ -62,18 +60,20 @@ export type EmpresasKpis = {
   withTraffic: number;
 };
 
-type SortField = "created_at" | "name" | "links_count" | "views_30d" | "clicks_30d";
+type SortField =
+  "created_at" | "name" | "links_count" | "views_30d" | "clicks_30d";
 type SortDir = "asc" | "desc";
 
 type FilterState = {
   createdWindow: "all" | "today" | "7d" | "30d";
-  plan: "all" | "free" | "pro" | "business";
+  plan: "all" | "free" | "pro";
   origin: "all" | "utm" | "direct";
   subStatus: "all" | "active" | "trialing" | "past_due" | "canceled" | "none";
-  pageStatus: "all" | "published" | "draft" | "blocked" | "no_page" | "suspended";
+  pageStatus:
+    "all" | "published" | "draft" | "blocked" | "no_page" | "suspended";
   links: "all" | "with" | "without";
   traffic: "all" | "with" | "without";
-  channels: "all" | "whatsapp" | "domain";
+  channels: "all" | "whatsapp";
 };
 
 const INITIAL_FILTERS: FilterState = {
@@ -90,7 +90,6 @@ const INITIAL_FILTERS: FilterState = {
 const PLAN_LABELS: Record<string, string> = {
   free: "Grátis",
   pro: "Pro",
-  business: "Negócios",
 };
 
 const SUB_STATUS_META: Record<
@@ -221,7 +220,7 @@ function SortButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap font-semibold transition-colors ${
+      className={`inline-flex cursor-pointer items-center gap-1 font-semibold whitespace-nowrap transition-colors ${
         active ? "text-ink" : "text-ink-muted hover:text-ink"
       }`}
     >
@@ -361,9 +360,9 @@ export function EmpresasTable({
       if (filters.origin !== "all") {
         const hasUtm = Boolean(
           row.origin.source ||
-            row.origin.campaign ||
-            row.origin.medium ||
-            row.origin.referer,
+          row.origin.campaign ||
+          row.origin.medium ||
+          row.origin.referer,
         );
         if (filters.origin === "utm" && !hasUtm) return false;
         if (filters.origin === "direct" && hasUtm) return false;
@@ -410,7 +409,6 @@ export function EmpresasTable({
         return false;
 
       if (filters.channels === "whatsapp" && !row.has_whatsapp) return false;
-      if (filters.channels === "domain" && !row.has_domain) return false;
 
       return true;
     });
@@ -422,8 +420,18 @@ export function EmpresasTable({
           cmp = a.created_at.localeCompare(b.created_at);
           break;
         case "name": {
-          const na = (a.business_name || a.full_name || a.email || "").toLowerCase();
-          const nb = (b.business_name || b.full_name || b.email || "").toLowerCase();
+          const na = (
+            a.business_name ||
+            a.full_name ||
+            a.email ||
+            ""
+          ).toLowerCase();
+          const nb = (
+            b.business_name ||
+            b.full_name ||
+            b.email ||
+            ""
+          ).toLowerCase();
           cmp = na.localeCompare(nb, "pt-BR");
           break;
         }
@@ -491,8 +499,8 @@ export function EmpresasTable({
             Empresas
           </h1>
           <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
-            Pesquise contas, acompanhe a saúde das assinaturas e gerencie páginas
-            publicadas.
+            Pesquise contas, acompanhe a saúde das assinaturas e gerencie
+            páginas publicadas.
           </p>
         </div>
 
@@ -598,9 +606,7 @@ export function EmpresasTable({
         {filtersOpen && (
           <aside className="w-full shrink-0 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm lg:w-60">
             <div className="mb-2 flex items-center justify-between border-b border-line pb-2.5">
-              <h2 className="text-[15px] font-semibold text-ink">
-                Filtros
-              </h2>
+              <h2 className="text-[15px] font-semibold text-ink">Filtros</h2>
               {activeFiltersCount > 0 && (
                 <button
                   type="button"
@@ -647,7 +653,6 @@ export function EmpresasTable({
                     ["all", "Todos os planos"],
                     ["free", "Grátis"],
                     ["pro", "Pro"],
-                    ["business", "Negócios"],
                   ] as const
                 ).map(([val, label]) => (
                   <FilterOption
@@ -659,10 +664,7 @@ export function EmpresasTable({
                 ))}
               </FilterAccordion>
 
-              <FilterAccordion
-                title="Origem"
-                active={filters.origin !== "all"}
-              >
+              <FilterAccordion title="Origem" active={filters.origin !== "all"}>
                 {(
                   [
                     ["all", "Todas as origens"],
@@ -777,7 +779,6 @@ export function EmpresasTable({
                   [
                     ["all", "Todos"],
                     ["whatsapp", "Com WhatsApp/Telefone"],
-                    ["domain", "Com domínio próprio"],
                   ] as const
                 ).map(([val, label]) => (
                   <FilterOption
@@ -800,9 +801,7 @@ export function EmpresasTable({
               <button
                 type="button"
                 onClick={() => setFiltersOpen((v) => !v)}
-                aria-label={
-                  filtersOpen ? "Ocultar filtros" : "Mostrar filtros"
-                }
+                aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
                 title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
                 className={`inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border transition-colors ${
                   filtersOpen
@@ -847,7 +846,7 @@ export function EmpresasTable({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar empresa, e-mail, /slug..."
                   aria-label="Buscar empresa, e-mail ou endereço"
-                  className="h-9 w-full rounded-lg border border-line bg-paper pr-3 pl-8.5 text-[14px] text-ink placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="h-9 w-full rounded-lg border border-line bg-paper pr-3 pl-8.5 text-[14px] text-ink placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -911,9 +910,7 @@ export function EmpresasTable({
                   <th className="py-3 pr-3 text-center font-semibold">
                     Origem
                   </th>
-                  <th className="py-3 pr-3 text-center font-semibold">
-                    Plano
-                  </th>
+                  <th className="py-3 pr-3 text-center font-semibold">Plano</th>
                   <th className="py-3 pr-3 text-center font-semibold">
                     Status
                   </th>
@@ -1021,7 +1018,7 @@ export function EmpresasTable({
                         className="transition-colors hover:bg-paper/45"
                       >
                         {/* Criada UTC-3 (two lines) */}
-                        <td className="py-3.5 pr-3 pl-4 align-middle whitespace-nowrap text-caption">
+                        <td className="py-3.5 pr-3 pl-4 align-middle text-caption whitespace-nowrap">
                           <div className="flex flex-col leading-tight">
                             <span className="font-medium text-ink">
                               {createdParts.date}
@@ -1105,11 +1102,9 @@ export function EmpresasTable({
                             }
                             aria-haspopup="dialog"
                             className={`inline-flex min-h-7 cursor-pointer items-center rounded-pill px-3 py-1 text-caption font-semibold transition-opacity hover:opacity-85 ${
-                              row.plan === "business"
-                                ? "bg-accent text-on-accent"
-                                : row.plan === "pro"
-                                  ? "bg-positive-soft text-positive"
-                                  : "border border-line bg-paper text-ink-soft hover:border-line-strong"
+                              row.plan === "pro"
+                                ? "bg-positive-soft text-positive"
+                                : "border border-line bg-paper text-ink-soft hover:border-line-strong"
                             }`}
                           >
                             {PLAN_LABELS[row.plan] ?? row.plan}
@@ -1221,18 +1216,8 @@ export function EmpresasTable({
               left: openMenu.left,
               transform: openMenu.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="animate-pop-in fixed z-50 flex w-48 flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 text-left shadow-lg"
+            className="fixed z-50 flex w-48 animate-pop-in flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 text-left shadow-lg"
           >
-            {menuRow.page_id && (
-              <Link
-                href={`/editor/${menuRow.page_id}`}
-                onClick={() => setOpenMenu(null)}
-                className="flex min-h-9 items-center rounded-xl px-3 text-caption font-medium text-ink hover:bg-hover"
-              >
-                Abrir no Editor Visual
-              </Link>
-            )}
-
             {menuRow.slug && (
               <Link
                 href={siteHref(`/${menuRow.slug}`)}
@@ -1367,25 +1352,20 @@ export function EmpresasTable({
                           : "Sem página",
                   ],
                   ["Assinatura", subMeta],
-                  ["Modelo", activeRow.template ?? "—"],
                   [
                     "WhatsApp",
                     activeRow.has_whatsapp ? "Configurado" : "Não configurado",
                   ],
-                  [
-                    "Domínio próprio",
-                    activeRow.has_domain ? "Conectado" : "linkmural.com",
-                  ],
                 ];
 
         return (
-          <div className="animate-fade-in fixed inset-0 z-50 grid place-items-center bg-overlay/35 p-4 backdrop-blur-[1px]">
+          <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-overlay/35 p-4 backdrop-blur-[1px]">
             <div
               ref={modalCardRef}
               role="dialog"
               aria-modal="true"
               aria-label={`${modalTitle} de ${activeName}`}
-              className="animate-pop-in w-full max-w-md rounded-2xl border border-line bg-surface p-5 text-left shadow-lg"
+              className="w-full max-w-md animate-pop-in rounded-2xl border border-line bg-surface p-5 text-left shadow-lg"
             >
               <div className="mb-3.5 flex items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="min-w-0">

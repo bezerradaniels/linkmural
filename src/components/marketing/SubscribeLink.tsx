@@ -6,11 +6,11 @@ import { buttonClasses } from "@/components/ui";
 import type { ButtonSize, ButtonVariant } from "@/components/ui/Button";
 import { trackGaEvent } from "@/lib/gtm";
 
-import { PLANS } from "@/lib/plans";
+import { PLANS, type PaidPlan } from "@/lib/plans";
 import { appHref } from "@/lib/redirect";
 
 /**
- * "Assinar o Pro / Studio" on the public price page. A visitor has to sign in (and own
+ * "Assinar o Pro" on the public price page. A visitor has to sign in (and own
  * a page) before paying, so this goes to the login and then to the Plano
  * screen with the interval chosen in the toggle already selected.
  */
@@ -20,7 +20,7 @@ export function SubscribeLink({
   variant = "secondary",
   size = "md",
 }: {
-  plan?: "pro" | "business";
+  plan?: PaidPlan;
   label?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;

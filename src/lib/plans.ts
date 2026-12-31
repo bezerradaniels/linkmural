@@ -1,83 +1,66 @@
 /**
  * Plans, limits and features. The single source for the app; the database
- * enforces pages, links, branding and domains on its own (docs/HANDOFF.md §1, §5).
+ * enforces pages, links and branding on its own (docs/HANDOFF.md §1, §5).
  */
 
-export type Plan = "free" | "pro" | "business";
+export type Plan = "free" | "pro";
+/** Plans a customer can pay for. */
+export type PaidPlan = Exclude<Plan, "free">;
 
 export type PlanInfo = {
   label: string;
-  /** Sold today? Business stays out of the price pages until Phase 6. */
-  onSale: boolean;
   /** What the customer pays, monthly and yearly, in cents (BRL), launch discount included. */
   price: { monthly: number; yearly: number };
   /** Regular price in cents (BRL), shown crossed out while the launch discount runs. */
   listPrice?: { monthly: number; yearly: number };
   /** Launch discount: percentage off, applied for this many months after signup. */
   promo?: { percentOff: number; months: number };
-  maxPages: number;
   /** null = unlimited. */
   maxLinks: number | null;
-  /** Font, palette, card size, fill and corners. */
+  /** Doodle and photo backgrounds, card styles. */
   customTheme: boolean;
   /** Can hide "Feito com linkmural". */
   removeBranding: boolean;
-  customDomain: boolean;
-  metrics: "total" | "per_link" | "full";
-  businessFeatures: boolean;
+  metrics: "total" | "per_link";
+  /** Gallery, YouTube video and service cards. */
+  richBlocks: boolean;
+  /** WhatsApp, call, directions and save contact buttons. */
+  quickActions: boolean;
+  /** Opening hours and the "Aberto agora" status. */
+  openingHours: boolean;
 };
 
 export const PLANS: Record<Plan, PlanInfo> = {
   free: {
     label: "Grátis",
-    onSale: true,
     price: { monthly: 0, yearly: 0 },
-    maxPages: 1,
     maxLinks: 5,
     customTheme: false,
     removeBranding: false,
-    customDomain: false,
     metrics: "total",
-    businessFeatures: false,
+    richBlocks: false,
+    quickActions: false,
+    openingHours: false,
   },
   pro: {
     label: "Pro",
-    onSale: true,
     // 50% off the regular price (R$ 9,98 and R$ 60,00) for 12 months:
     // 998 × 0,5 = 499 and 6000 × 0,5 = 3000. After that the price doubles at most.
     price: { monthly: 499, yearly: 3000 },
     listPrice: { monthly: 998, yearly: 6000 },
     promo: { percentOff: 50, months: 12 },
-    maxPages: 1,
     maxLinks: null,
     customTheme: true,
     removeBranding: true,
-    customDomain: false,
     metrics: "per_link",
-    businessFeatures: false,
-  },
-  business: {
-    label: "Studio",
-    onSale: true,
-    // 50% off the regular price (R$ 39,80 and R$ 298,00) for 12 months:
-    // 3980 × 0,5 = 1990 and 29800 × 0,5 = 14900.
-    price: { monthly: 1990, yearly: 14900 },
-    listPrice: { monthly: 3980, yearly: 29800 },
-    promo: { percentOff: 50, months: 12 },
-    maxPages: 3,
-    maxLinks: null,
-    customTheme: true,
-    removeBranding: true,
-    customDomain: true,
-    metrics: "full",
-    businessFeatures: true,
+    richBlocks: true,
+    quickActions: true,
+    openingHours: true,
   },
 };
 
 /** Plans shown on the price pages, in display order. */
-export const SALE_PLANS: Plan[] = (
-  ["free", "pro", "business"] as Plan[]
-).filter((p) => PLANS[p].onSale);
+export const SALE_PLANS: Plan[] = ["free", "pro"];
 
 /** 499 → "R$ 4,99"; 0 → "R$ 0". */
 export function formatBrl(cents: number): string {
@@ -102,6 +85,14 @@ export function yearlySavingsPercent(prices: {
   return Math.round((1 - prices.yearly / (prices.monthly * 12)) * 100);
 }
 
-export function planInfo(plan: Plan | null | undefined): PlanInfo {
-  return PLANS[plan ?? "free"] ?? PLANS.free;
+/**
+ * Plan stored in the database. The enum still has the retired "business"
+ * (Studio) value; nobody can buy it, and it is read as Pro.
+ */
+export function toPlan(value: string | null | undefined): Plan {
+  return value === "pro" || value === "business" ? "pro" : "free";
+}
+
+export function planInfo(plan: string | null | undefined): PlanInfo {
+  return PLANS[toPlan(plan)];
 }

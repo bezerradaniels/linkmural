@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Button, Dialog, Icon, Input } from "@/components/ui";
 import type { ButtonSize, ButtonVariant } from "@/components/ui/Button";
 import { trackGaEvent } from "@/lib/gtm";
+import { PLANS, type PaidPlan } from "@/lib/plans";
 
 export function WaitlistButton({
   plan,
@@ -13,7 +14,7 @@ export function WaitlistButton({
   variant = "primary",
   size = "md",
 }: {
-  plan: "pro" | "business";
+  plan: PaidPlan;
   label?: string;
   source?: string;
   defaultEmail?: string;
@@ -26,7 +27,7 @@ export function WaitlistButton({
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const planName = plan === "pro" ? "Pro" : "Studio";
+  const planName = PLANS[plan].label;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

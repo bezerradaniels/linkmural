@@ -1,13 +1,12 @@
 import type { HTMLAttributes } from "react";
 import { cx } from "./cx";
 
-export type BadgeVariant = "neutral" | "pro" | "business" | "outline";
+export type BadgeVariant = "neutral" | "pro" | "outline";
 export type DotTone = "positive" | "warning" | "negative" | "off";
 
 const variants: Record<BadgeVariant, string> = {
   neutral: "bg-hover text-ink",
   pro: "bg-accent text-on-accent",
-  business: "bg-ink text-paper",
   outline:
     "bg-transparent text-ink shadow-[inset_0_0_0_1px_var(--line-strong)]",
 };
@@ -46,7 +45,7 @@ export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
   live?: boolean;
 };
 
-/** Plan (Grátis, Pro, Negócios) or status label. */
+/** Plan (Grátis, Pro) or status label. */
 export function Badge({
   variant = "neutral",
   dot,

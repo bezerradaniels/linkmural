@@ -121,7 +121,7 @@ describe("gtm", () => {
     trackGaEvent("begin_checkout", {
       currency: "BRL",
       value: 290,
-      plano: "business",
+      plano: "pro",
       periodicidade: "year",
     });
 

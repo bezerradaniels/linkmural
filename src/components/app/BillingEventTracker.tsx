@@ -2,14 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { trackGaEvent } from "@/lib/gtm";
-import type { BillingInterval } from "@/lib/plans";
+import type { BillingInterval, PaidPlan } from "@/lib/plans";
 
 type BillingEventProps =
   | {
       kind: "purchase";
       transactionId: string;
       value: number;
-      plan: "pro" | "business";
+      plan: PaidPlan;
       interval: BillingInterval;
     }
   | {

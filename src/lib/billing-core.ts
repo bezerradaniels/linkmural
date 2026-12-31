@@ -61,12 +61,10 @@ export function planFromPrice(price: {
   metadata?: Record<string, string> | null;
 }): Plan | null {
   const fromMetadata = price.metadata?.plan;
-  if (fromMetadata === "pro" || fromMetadata === "business") {
-    return fromMetadata;
-  }
+  // "business" is the retired Studio plan: whoever still pays for it gets Pro.
+  if (fromMetadata === "pro" || fromMetadata === "business") return "pro";
   const key = price.lookup_key ?? "";
-  if (key.startsWith("pro_")) return "pro";
-  if (key.startsWith("business_")) return "business";
+  if (key.startsWith("pro_") || key.startsWith("business_")) return "pro";
   return null;
 }
 

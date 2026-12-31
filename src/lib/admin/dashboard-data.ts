@@ -1,5 +1,5 @@
 import { PAID_STATUSES } from "@/lib/billing-core";
-import { PLANS, formatBrl } from "@/lib/plans";
+import { PLANS, formatBrl, toPlan } from "@/lib/plans";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 export const SAO_PAULO_TZ = "America/Sao_Paulo";
@@ -124,7 +124,10 @@ export function parseAdminDateRange(params: {
   const toDt = parseIsoDay(toKey) ?? now;
   const daysCount = Math.max(
     1,
-    Math.min(180, Math.round((toDt.getTime() - fromDt.getTime()) / 86_400_000) + 1),
+    Math.min(
+      180,
+      Math.round((toDt.getTime() - fromDt.getTime()) / 86_400_000) + 1,
+    ),
   );
 
   const prevToKey = addDaysIso(fromKey, -1);
@@ -305,11 +308,9 @@ export async function getAdminDashboardData(
   let newProfilesPrev = 0;
   let freeCount = 0;
   let proCount = 0;
-  let businessCount = 0;
 
   for (const p of allProfiles) {
-    if (p.plan === "business") businessCount++;
-    else if (p.plan === "pro") proCount++;
+    if (toPlan(p.plan) === "pro") proCount++;
     else freeCount++;
 
     const day = spDateKey(new Date(p.created_at));
@@ -362,7 +363,7 @@ export async function getAdminDashboardData(
 
   for (const sub of activeSubs) {
     paidSubOwners.add(sub.user_id);
-    const tier = sub.plan === "business" ? PLANS.business : PLANS.pro;
+    const tier = PLANS.pro;
     const monthly =
       sub.billing_interval === "year"
         ? Math.round(tier.price.yearly / 12)
@@ -370,7 +371,8 @@ export async function getAdminDashboardData(
     mrrCents += monthly;
     const day = spDateKey(new Date(sub.created_at));
     if (day >= range.fromKey && day <= range.toKey) newMrrCur += monthly;
-    else if (day >= range.prevFromKey && day <= range.prevToKey) newMrrPrev += monthly;
+    else if (day >= range.prevFromKey && day <= range.prevToKey)
+      newMrrPrev += monthly;
   }
 
   // 4. Clicks & Views (current + previous range)
@@ -464,7 +466,8 @@ export async function getAdminDashboardData(
   };
 
   const convCur = signupCur > 0 ? pctOf(subscribedCohortCur, signupCur) : 0;
-  const activationCur = signupCur > 0 ? pctOf(publishedCohortCur, signupCur) : 0;
+  const activationCur =
+    signupCur > 0 ? pctOf(publishedCohortCur, signupCur) : 0;
   const abandonCur = Number((100 - activationCur).toFixed(1));
 
   const activationPrev =
@@ -546,9 +549,7 @@ export async function getAdminDashboardData(
       label: "Abandono no funil",
       value: `${abandonCur.toFixed(1)}%`,
       deltaPct:
-        signupPrev > 0
-          ? Number((abandonCur - abandonPrev).toFixed(1))
-          : 0,
+        signupPrev > 0 ? Number((abandonCur - abandonPrev).toFixed(1)) : 0,
       positiveIsGood: false,
       compareLabel: `vs ${range.prevRangeLabel}`,
       color: "#EF4444",
@@ -557,7 +558,7 @@ export async function getAdminDashboardData(
   ];
 
   const openReports = openReportsRes.count ?? 0;
-  const totalPlans = Math.max(1, freeCount + proCount + businessCount);
+  const totalPlans = Math.max(1, freeCount + proCount);
 
   const performanceRows: PerformanceRowDatum[] = [
     {
@@ -569,17 +570,6 @@ export async function getAdminDashboardData(
       color: "#5B4FE9",
       bgTint: "#EEF0FF",
       series: publishedSpark,
-      trendPositive: true,
-    },
-    {
-      id: "business",
-      label: "Plano Business",
-      sublabel: `${businessCount} assinantes`,
-      metric: `${pctOf(businessCount, totalPlans)}%`,
-      href: "/admin/faturamento",
-      color: "#0EA5E9",
-      bgTint: "#E0F2FE",
-      series: clicksSpark,
       trendPositive: true,
     },
     {
@@ -601,7 +591,9 @@ export async function getAdminDashboardData(
       href: "/admin/empresas",
       color: "#F59E0B",
       bgTint: "#FEF3C7",
-      series: signupsSpark.map((v, i) => Math.max(0, v - (publishedSpark[i] ?? 0))),
+      series: signupsSpark.map((v, i) =>
+        Math.max(0, v - (publishedSpark[i] ?? 0)),
+      ),
       trendPositive: true,
     },
     {

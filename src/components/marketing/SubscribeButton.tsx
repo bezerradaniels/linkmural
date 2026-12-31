@@ -3,7 +3,7 @@
 import { useBillingInterval } from "@/components/marketing/BillingInterval";
 import { Button } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
-import { PLANS } from "@/lib/plans";
+import { PLANS, type PaidPlan } from "@/lib/plans";
 
 /**
  * "Assinar Pro" for the interval chosen in the BillingToggle. A plain form
@@ -13,7 +13,7 @@ export function SubscribeButton({
   plan = "pro",
   label,
 }: {
-  plan?: "pro" | "business";
+  plan?: PaidPlan;
   label?: string;
 }) {
   const interval = useBillingInterval();
@@ -37,7 +37,6 @@ export function SubscribeButton({
       }
     >
       <input type="hidden" name="interval" value={interval} />
-      <input type="hidden" name="plan" value={plan} />
       <Button type="submit" variant="primary" size="md" className="w-full">
         {buttonLabel}
       </Button>

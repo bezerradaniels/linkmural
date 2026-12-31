@@ -1,4 +1,5 @@
 import "server-only";
+import { planInfo } from "@/lib/plans";
 import { appUrl } from "@/lib/redirect";
 import { escapeHtml, sendEmail } from "./send";
 
@@ -64,7 +65,10 @@ export async function notifyAdminNewUser(params: {
   });
 }
 
-function formatAmount(amountTotal: number | null, currency: string | null): string | null {
+function formatAmount(
+  amountTotal: number | null,
+  currency: string | null,
+): string | null {
   if (amountTotal === null || !currency) return null;
   try {
     return new Intl.NumberFormat("pt-BR", {
@@ -93,14 +97,17 @@ export async function notifyAdminNewSubscriber(params: {
   if (!to) return false;
 
   const emailText = params.email?.trim() || "(sem e-mail)";
-  const planLabel = params.plan === "business" ? "Negócios" : "Pro";
+  const planLabel = planInfo(params.plan).label;
   const intervalLabel =
     params.interval === "month"
       ? "mensal"
       : params.interval === "year"
         ? "anual"
         : "recorrente";
-  const amountText = formatAmount(params.amountTotal ?? null, params.currency ?? null);
+  const amountText = formatAmount(
+    params.amountTotal ?? null,
+    params.currency ?? null,
+  );
   const adminUrl = `${appUrl()}/admin`;
 
   const html = `

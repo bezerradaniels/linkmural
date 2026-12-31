@@ -6,11 +6,11 @@ import { createClient } from "@/utils/supabase/server";
 
 const bodySchema = z.object({
   email: z.string().trim().toLowerCase().email("Informe um e-mail válido."),
-  plan: z.enum(["pro", "business"]),
+  plan: z.enum(["pro"]),
   source: z.string().trim().max(60).optional().default("planos"),
 });
 
-/** POST /api/waitlist — registers interest in Pro or Business plans. */
+/** POST /api/waitlist — registers interest in the Pro plan. */
 export async function POST(request: Request) {
   const rl = checkRateLimit(request, {
     bucket: "api:waitlist",
