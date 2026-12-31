@@ -140,9 +140,16 @@ test.describe("Client dashboard end-to-end", () => {
         page.getByRole("button", { name: "Excluir Site temporário" }),
       ).toHaveCount(0);
 
+      // The fixed button opens the live preview
+      await page.getByRole("button", { name: "Prévia", exact: true }).click();
+      const stage = page.getByRole("dialog", { name: "Prévia ao vivo" });
+      await expect(stage.getByText("Instagram").first()).toBeVisible();
+      await stage.getByRole("button", { name: "Fechar prévia" }).click();
+      await expect(stage).toBeHidden();
+
       // 2. Aparência: switch style
       await page.goto("/app/aparencia");
-      await page.getByRole("tab", { name: /Estilo & Fundo/ }).click();
+      await page.getByRole("tab", { name: "Estilo" }).click();
       await page.getByRole("radio", { name: /Pop/i }).click();
       await page
         .getByRole("button", { name: "Salvar aparência" })
@@ -157,8 +164,15 @@ test.describe("Client dashboard end-to-end", () => {
       await page.getByLabel("Nome do negócio *").fill(updatedName);
       await page.getByLabel("Descrição (opcional)").fill(updatedBio);
       await expect(page.getByLabel("Segunda")).toHaveCount(0);
-      await expect(page.getByText("Disponível no plano Pro")).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Conhecer o Pro" }),
+      ).toBeVisible();
       await page.getByLabel("WhatsApp", { exact: true }).fill("21 97777-6666");
+      await page
+        .getByRole("group", { name: "Adicionar rede" })
+        .getByRole("button", { name: "TikTok" })
+        .click();
+      await page.getByLabel("TikTok", { exact: true }).fill("@padariateste");
       await page
         .getByRole("button", { name: "Salvar informações" })
         .first()
@@ -189,6 +203,17 @@ test.describe("Client dashboard end-to-end", () => {
       await expect(
         page.getByRole("link", { name: /Instagram/ }).first(),
       ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "TikTok", exact: true }),
+      ).toHaveAttribute("href", "https://tiktok.com/@padariateste");
+
+      // 5. The share sheet holds the QR code; Free shows the invitation
+      await page.getByRole("button", { name: "Compartilhar página" }).click();
+      await page.getByRole("button", { name: "Mostrar QR Code" }).click();
+      await expect(page.getByAltText(/QR Code para/)).toBeVisible();
+      await page.getByRole("button", { name: "Fechar" }).click();
+      await page.getByRole("button", { name: /Criar minha página/ }).click();
+      await expect(page.getByLabel("Endereço da sua página")).toBeVisible();
     } finally {
       if (userId) {
         await admin.auth.admin.deleteUser(userId);

@@ -115,7 +115,7 @@ test.describe("Onboarding end-to-end", () => {
 
       // 5. Step 6 · Estilo
       await expect(page).toHaveURL(/\/onboarding\/6$/);
-      await page.getByRole("radio", { name: /Sport/i }).click();
+      await page.getByRole("radio", { name: /Esportivo/i }).click();
       await page.getByRole("button", { name: "Continuar" }).click();
 
       // 6. Step 7 · Publicar
