@@ -173,7 +173,7 @@ export default async function PlanoPage({
 
       {/* Current Usage */}
       <section>
-        <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-surface p-4 sm:p-5">
+        <div className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-small font-semibold">Links</span>
             <span className="text-small text-ink-muted">
@@ -211,7 +211,7 @@ export default async function PlanoPage({
         <BillingIntervalProvider
           initial={params.periodo === "month" ? "month" : "year"}
         >
-          <BillingToggle />
+          <BillingToggle className="self-start" />
 
           {/* Plans grid */}
           <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -222,19 +222,23 @@ export default async function PlanoPage({
               return (
                 <div
                   key={key}
-                  className={`flex flex-col justify-between gap-5 rounded-xl border p-5 ${
+                  className={`flex flex-col justify-between gap-5 rounded-[16px] border p-5 shadow-sm ${
                     isCurrent
-                      ? "border-ink bg-surface shadow-sm"
-                      : "border-line bg-surface"
+                      ? "border-positive bg-surface"
+                      : "border-line/70 bg-surface"
                   }`}
                 >
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-display text-title">{info.label}</h2>
+                      <h2 className="font-display text-title font-semibold">
+                        {info.label}
+                      </h2>
                       {isCurrent ? (
                         <Badge variant="neutral">Plano atual</Badge>
                       ) : key === "pro" ? (
-                        <Badge variant="pro">Popular</Badge>
+                        <Badge variant="pro">
+                          {billingEnabled ? "Popular" : "Em breve"}
+                        </Badge>
                       ) : null}
                     </div>
 
@@ -267,7 +271,7 @@ export default async function PlanoPage({
                   ) : (
                     <WaitlistButton
                       plan={key}
-                      label="Entrar na lista de espera"
+                      label="Quero ser avisado"
                       source="painel"
                       defaultEmail={email ?? ""}
                       variant="primary"

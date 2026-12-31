@@ -131,7 +131,6 @@ beforeEach(() => {
     id: `l${i}`,
     page_id: "p1",
     active: true,
-    featured: false,
     position: i,
   }));
 });

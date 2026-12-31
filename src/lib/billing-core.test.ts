@@ -114,7 +114,6 @@ describe("linksToDeactivate", () => {
     Array.from({ length: n }, (_, i) => ({
       id: `l${i}`,
       active: true,
-      featured: false,
       position: i,
     }));
 
@@ -123,13 +122,6 @@ describe("linksToDeactivate", () => {
   });
   it("does nothing within the free limit", () => {
     expect(linksToDeactivate(make(5))).toEqual([]);
-  });
-  it("keeps the featured link even when it is far down", () => {
-    const links = make(8);
-    links[7].featured = true;
-    const off = linksToDeactivate(links);
-    expect(off).not.toContain("l7");
-    expect(off).toHaveLength(3);
   });
   it("ignores links that are already inactive", () => {
     const links = make(7);

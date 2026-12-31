@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Button, Dialog, Input } from "@/components/ui";
+import { Button, Dialog, Input, optionClasses } from "@/components/ui";
 import { filterIconGroups, iconLabel } from "@/lib/panel-helpers";
 import { LinkIconGlyph } from "./LinkIconGlyph";
 
@@ -107,11 +107,10 @@ export function IconPicker({
                           onSelect(ref);
                           onClose();
                         }}
-                        className={`grid size-11 cursor-pointer place-items-center rounded-md border transition-colors ${
-                          selected
-                            ? "border-2 border-ink bg-accent-soft"
-                            : "border-line bg-paper hover:border-ink-muted"
-                        }`}
+                        className={optionClasses(
+                          selected,
+                          "grid size-11 place-items-center rounded-[12px]",
+                        )}
                       >
                         <LinkIconGlyph iconRef={ref} size={20} />
                       </button>

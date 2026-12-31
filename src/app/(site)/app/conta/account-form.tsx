@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { CookiePreferencesButton } from "@/components/site/CookieNotice";
 import { signOut } from "@/app/auth/actions";
 import {
   deleteAccountAction,
@@ -55,18 +56,13 @@ export function AccountForm({
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <div>
-        <h1 className="font-display text-display-md tracking-[-0.03em]">
-          Minha conta
-        </h1>
-        <p className="text-small text-ink-muted">
-          Dados de acesso e exclusão de conta (LGPD).
-        </p>
-      </div>
+      <h1 className="font-display text-display-md tracking-[-0.03em]">
+        Minha conta
+      </h1>
 
       <form
         onSubmit={handleSaveName}
-        className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5"
+        className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
       >
         {error && (
           <Alert tone="error" title="Não foi possível salvar">
@@ -86,19 +82,21 @@ export function AccountForm({
           label="E-mail de acesso"
           value={email}
           disabled
-          help="Usado para entrar com Google ou link mágico."
+          help="Usado para entrar com o Google ou com o link que enviamos."
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <Button type="submit" size="md" loading={saving}>
+          <Button type="submit" variant="success" size="md" loading={saving}>
             {saving ? "Salvando…" : "Salvar nome"}
           </Button>
         </div>
       </form>
 
-      <section className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-5">
+      <section className="flex items-center justify-between gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
         <div>
-          <h2 className="text-small font-semibold">Encerrar sessão</h2>
+          <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+            Encerrar sessão
+          </h2>
           <p className="text-caption text-ink-muted">
             Sai da sua conta neste navegador.
           </p>
@@ -110,8 +108,8 @@ export function AccountForm({
         </form>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-negative/40 bg-negative-soft/30 p-5">
-        <h2 className="text-small font-semibold text-negative">
+      <section className="flex flex-col gap-3 rounded-[16px] border border-negative/40 bg-negative-soft/30 p-5">
+        <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-negative">
           Excluir minha conta
         </h2>
         <p className="text-small text-ink-muted">
@@ -133,6 +131,8 @@ export function AccountForm({
           Excluir conta
         </Button>
       </section>
+
+      <CookiePreferencesButton className="inline-flex min-h-11 items-center self-start text-body font-medium text-accent-text underline-offset-4 hover:underline" />
 
       <Dialog
         open={deleteOpen}

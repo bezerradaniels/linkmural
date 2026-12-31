@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Icon, useToast } from "@/components/ui";
+import { buttonClasses, Icon, useToast } from "@/components/ui";
 import { siteHref } from "@/lib/redirect";
 
 type QuickShareBarProps = {
@@ -25,25 +25,23 @@ export function QuickShareBar({ slug, pageUrl }: QuickShareBarProps) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-[16px] border border-line/70 bg-surface px-3.5 py-2 shadow-sm">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="inline-grid size-7 shrink-0 place-items-center rounded-[8px] bg-paper text-ink-muted">
-          <Icon name="link" size={14} />
-        </span>
-        <span className="truncate text-caption font-medium text-ink">
-          linkmural.com/<strong className="font-semibold">{slug}</strong>
-        </span>
-      </div>
+    <div className="flex items-center justify-between gap-2 rounded-[16px] border border-line/70 bg-surface py-2 pr-2 pl-4 shadow-sm">
+      {/* A long address breaks after the domain instead of being cut. */}
+      <p className="flex min-w-0 flex-1 flex-wrap text-small leading-snug text-ink-muted">
+        <span>linkmural.com/</span>
+        <strong className="max-w-full truncate font-semibold text-ink">
+          {slug}
+        </strong>
+      </p>
 
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
           onClick={handleCopy}
-          className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-caption font-semibold transition-all active:scale-[0.98] ${
-            copied
-              ? "bg-positive text-white dark:bg-[#1e7a43]"
-              : "bg-accent text-on-accent hover:opacity-90"
-          }`}
+          className={buttonClasses({
+            variant: copied ? "success" : "primary",
+            size: "sm",
+          })}
         >
           <Icon name={copied ? "check" : "copy"} size={14} />
           <span>{copied ? "Copiado" : "Copiar"}</span>
@@ -53,9 +51,10 @@ export function QuickShareBar({ slug, pageUrl }: QuickShareBarProps) {
           href={siteHref(`/${slug}`)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-line bg-paper px-3 text-caption font-semibold text-ink transition-colors hover:border-line-strong active:scale-[0.98]"
+          aria-label="Abrir página"
+          className={buttonClasses({ variant: "outline", size: "sm" })}
         >
-          <span>Abrir</span>
+          <span className="max-sm:hidden">Abrir</span>
           <Icon name="external" size={14} />
         </a>
       </div>

@@ -118,7 +118,7 @@ export async function applyDowngrade(userId: string): Promise<void> {
   const admin = createAdminClient();
   const { data: pages } = await admin
     .from("pages")
-    .select("id, slug, links(id, active, featured, position)")
+    .select("id, slug, links(id, active, position)")
     .eq("owner_id", userId);
 
   for (const page of pages ?? []) {

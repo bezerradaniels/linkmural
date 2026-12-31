@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { cx } from "@/components/ui";
+import { deltaColor } from "@/lib/panel-helpers";
 
 type KpiTone = "positive" | "negative" | "neutral";
 
@@ -11,7 +12,6 @@ type KpiSparkCardProps = {
   subtitle: ReactNode;
   periodLabel?: string;
   deltaLabel?: string | null;
-  deltaPositive?: boolean;
   tone?: KpiTone;
   series?: number[];
   animationDelay?: string;
@@ -62,7 +62,6 @@ export function KpiSparkCard({
   subtitle,
   periodLabel,
   deltaLabel,
-  deltaPositive = true,
   tone = "neutral",
   series = [],
   animationDelay,
@@ -70,7 +69,13 @@ export function KpiSparkCard({
 }: KpiSparkCardProps) {
   const gradId = useId();
   const effectiveTone: KpiTone =
-    deltaLabel != null ? (deltaPositive ? "positive" : "negative") : tone;
+    deltaLabel == null
+      ? tone
+      : deltaLabel.startsWith("+")
+        ? "positive"
+        : deltaLabel.startsWith("-")
+          ? "negative"
+          : "neutral";
 
   const strokeColor =
     effectiveTone === "positive"
@@ -90,7 +95,7 @@ export function KpiSparkCard({
       href={href}
       style={animationDelay ? { animationDelay } : undefined}
       className={cx(
-        "animate-rise group relative flex min-h-[126px] flex-col justify-between overflow-hidden rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm no-underline",
+        "group relative flex min-h-[126px] animate-rise flex-col justify-between overflow-hidden rounded-[16px] border border-line/70 bg-surface p-4 no-underline shadow-sm",
         "transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md",
       )}
     >
@@ -149,20 +154,18 @@ export function KpiSparkCard({
         <span className="truncate text-caption font-semibold text-ink">
           {title}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium">
+        <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium">
           {deltaLabel && (
             <span
               className={cx(
                 "font-semibold tabular-nums",
-                deltaPositive ? "text-positive" : "text-negative",
+                deltaColor(deltaLabel),
               )}
             >
-              {deltaPositive ? "↑" : "↓"} {deltaLabel.replace(/^[+-]/, "")}
+              {deltaLabel}
             </span>
           )}
-          {periodLabel && (
-            <span className="text-ink-muted">{periodLabel}</span>
-          )}
+          {periodLabel && <span className="text-ink-muted">{periodLabel}</span>}
         </span>
       </div>
 

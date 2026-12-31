@@ -20,9 +20,10 @@ export default async function PreviaPage() {
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur-sm">
         <Link
           href="/app/pagina"
-          className={buttonClasses({ variant: "ghost", size: "md" })}
+          className={buttonClasses({ variant: "outline", size: "md" })}
         >
-          ← Voltar
+          <Icon name="chevron" size={16} className="rotate-180" />
+          Voltar
         </Link>
         <span className="truncate text-small font-semibold">
           linkmural.com/{page.slug}

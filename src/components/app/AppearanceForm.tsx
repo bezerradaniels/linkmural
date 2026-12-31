@@ -1,12 +1,21 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { saveAppearanceAction } from "@/app/(site)/app/actions/appearance";
 import {
   ImageCropModal,
   type CroppedImageResult,
 } from "@/components/app/ImageCropModal";
+import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import { PhonePreview } from "@/components/app/PhonePreview";
 import { UnsplashPicker } from "@/components/app/UnsplashPicker";
 import {
@@ -14,14 +23,19 @@ import {
   Avatar,
   Badge,
   Button,
-  Dialog,
   DraftNotice,
   Icon,
-  Segmented,
+  InfoTip,
   Switch,
   useToast,
+  type IconName,
+  ProTag,
+  buttonClasses,
+  optionClasses,
+  cx,
 } from "@/components/ui";
-import { mix } from "@/lib/color";
+import { DoodleOverlay } from "@/components/public-page/parts";
+import { bestOn, mix } from "@/lib/color";
 import { planInfo, type Plan } from "@/lib/plans";
 import { trackGaEvent } from "@/lib/gtm";
 import { publicFont } from "@/lib/public-fonts";
@@ -33,6 +47,7 @@ import {
   BG_IMAGE_PRESETS,
   CARD_STYLES,
   CARD_STYLE_KEYS,
+  COLOR_PRESETS,
   COVER_STYLES,
   DEFAULT_CARD_STYLE,
   FONTS,
@@ -47,22 +62,87 @@ import {
   type BgType,
   type CardStyleKey,
   type CoverStyleKey,
-  type FontName,
   type HeaderAlignKey,
   type LogoShapeKey,
   type Palette,
   type StyleKey,
 } from "@/lib/styles";
-import { resolveTheme, type Theme } from "@/lib/theme";
+import {
+  hasStyleOverrides,
+  resolveTheme,
+  withoutStyleOverrides,
+  type Theme,
+} from "@/lib/theme";
 import { createClient } from "@/utils/supabase/client";
 
 type AppearanceSection = "cabecalho" | "cards" | "estilo";
+
+/** Each area has its own color, repeated in the section titles inside it. */
+const TABS: {
+  id: AppearanceSection;
+  label: string;
+  icon: IconName;
+  tile: string;
+}[] = [
+  { id: "cabecalho", label: "Cabeçalho", icon: "image", tile: "bg-accent" },
+  { id: "cards", label: "Cards", icon: "link", tile: "bg-peach" },
+  { id: "estilo", label: "Estilo", icon: "palette", tile: "bg-lilac" },
+];
+
+function IconTile({ icon, tile }: { icon: IconName; tile: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "grid size-8 shrink-0 place-items-center rounded-[10px] text-on-accent",
+        tile,
+      )}
+    >
+      <Icon name={icon} size={20} />
+    </span>
+  );
+}
+
+/** Title of a section: colored icon, name, help and an optional action. */
+function SectionTitle({
+  icon,
+  tile,
+  title,
+  tip,
+  action,
+}: {
+  icon: IconName;
+  tile: string;
+  title: string;
+  tip?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="relative -my-1.5 flex min-h-11 items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center">
+        <IconTile icon={icon} tile={tile} />
+        <h2 className="ml-2.5 min-w-0 text-body leading-5 font-semibold">
+          {title}
+        </h2>
+        {tip && <InfoTip label={title}>{tip}</InfoTip>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+const textLink =
+  "inline-flex min-h-11 shrink-0 cursor-pointer items-center text-small font-semibold text-accent-text underline-offset-4 hover:underline";
 
 const MAX_LOGO_PX = 512;
 const MAX_COVER_PX = 1280;
 const MAX_BG_PX = 1080;
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+/** Real photo that stands for the "Imagem" background. */
+const PHOTO_SAMPLE =
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=360&q=70";
 
 /** A small sample of the card look, in the colors of the page. */
 function CardStyleOption({
@@ -112,20 +192,20 @@ function CardStyleOption({
       </span>
       <span className="flex items-center justify-between gap-2 text-small font-semibold">
         {label}
-        {locked && <Icon name="lock" size={12} />}
+        {locked && <ProTag />}
         {selected && <Icon name="check" size={14} />}
       </span>
     </>
   );
   const box =
-    "flex cursor-pointer flex-col gap-2 rounded-[8px] border-2 p-2 text-left transition-[transform,border-color] active:scale-[0.98]";
+    "flex flex-col gap-2 rounded-[12px] p-2 pb-3 text-left no-underline";
 
   if (locked) {
     return (
       <Link
         href="/app/plano"
         aria-label={`${label} (disponível no plano Pro)`}
-        className={`${box} border-line text-ink-muted no-underline hover:border-ink-muted`}
+        className={optionClasses(false, box)}
       >
         {content}
       </Link>
@@ -136,12 +216,204 @@ function CardStyleOption({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`${box} text-ink ${selected ? "border-ink" : "border-line hover:border-ink-muted"}`}
+      className={optionClasses(selected, box)}
     >
       {content}
     </button>
   );
 }
+
+/** One visual choice: a small sample with its name below. */
+function SampleOption({
+  label,
+  selected,
+  locked = false,
+  onSelect,
+  sampleStyle,
+  children,
+}: {
+  label: string;
+  selected: boolean;
+  /** Pro only: leads to the plans instead of selecting. */
+  locked?: boolean;
+  onSelect: () => void;
+  sampleStyle: CSSProperties;
+  children?: ReactNode;
+}) {
+  const box = optionClasses(
+    selected,
+    "flex flex-col gap-2 rounded-[12px] p-1.5 pb-2.5 text-center no-underline",
+  );
+  const content = (
+    <>
+      <span
+        aria-hidden
+        className="relative block h-14 w-full overflow-hidden rounded-[7px]"
+        style={sampleStyle}
+      >
+        {children}
+      </span>
+      <span className="flex flex-1 items-center justify-center gap-1 pb-0.5 text-caption leading-tight font-semibold">
+        {label}
+        {locked && <ProTag />}
+      </span>
+    </>
+  );
+  if (locked) {
+    return (
+      <Link
+        href="/app/plano"
+        aria-label={`${label} (disponível no plano Pro)`}
+        className={box}
+      >
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={box}
+    >
+      {content}
+    </button>
+  );
+}
+
+/** A palette as solid bands: background, accent and text. */
+function PaletteSample({ colors }: { colors: string[] }) {
+  return (
+    <span className="flex size-full">
+      {colors.map((color, i) => (
+        <span
+          key={i}
+          className={i === 0 ? "flex-[2]" : "flex-1"}
+          style={{ backgroundColor: color }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Small circle inside a 44px touch target. */
+const dot =
+  "grid size-7 place-items-center rounded-full transition-transform duration-(--duration-fast) ease-out group-hover:scale-110";
+const dotSelected = "ring-2 ring-ink ring-offset-2 ring-offset-surface";
+
+/** Five ready-made colors, plus one circle for any other color. */
+function ColorDots({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const isCustom = !COLOR_PRESETS.some(
+    (c) => c.hex.toLowerCase() === value.toLowerCase(),
+  );
+  const inkOn = (hex: string) => bestOn(hex, ["#FFFFFF", "#000000"]);
+  return (
+    <div role="group" aria-label={label} className="flex flex-col">
+      <span className="flex items-baseline gap-2 text-small font-medium">
+        {label}
+        <span className="text-caption text-ink-muted uppercase">{value}</span>
+      </span>
+      <div className="-ml-2 flex">
+        {COLOR_PRESETS.map(({ label: name, hex }) => {
+          const selected = hex.toLowerCase() === value.toLowerCase();
+          return (
+            <button
+              key={hex}
+              type="button"
+              aria-label={name}
+              aria-pressed={selected}
+              title={name}
+              onClick={() => onChange(hex)}
+              className="group grid size-11 cursor-pointer place-items-center rounded-full"
+            >
+              <span
+                className={`${dot} ${selected ? dotSelected : ""}`}
+                style={{ backgroundColor: hex, color: inkOn(hex) }}
+              >
+                {selected && <Icon name="check" size={14} />}
+              </span>
+            </button>
+          );
+        })}
+        <label
+          title="Outra cor"
+          className="group relative grid size-11 cursor-pointer place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-(--focus)"
+        >
+          <span
+            className={`${dot} ${isCustom ? dotSelected : "border border-line-strong text-ink"}`}
+            style={
+              isCustom
+                ? { backgroundColor: value, color: inkOn(value) }
+                : undefined
+            }
+          >
+            <Icon name={isCustom ? "check" : "plus"} size={14} />
+          </span>
+          <input
+            type="color"
+            aria-label={`${label}: outra cor`}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
+/** The page's own cover with one of the finishes. */
+function CoverSample({
+  styleKey,
+  coverUrl,
+  palette,
+}: {
+  styleKey: CoverStyleKey;
+  coverUrl: string | null;
+  palette: Palette;
+}) {
+  return (
+    <>
+      {coverUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={coverUrl} alt="" className="size-full object-cover" />
+      )}
+      {styleKey === "fade" && (
+        <span
+          className="absolute inset-x-0 bottom-0 h-3/4"
+          style={{
+            background: `linear-gradient(to top, ${palette.bg} 10%, transparent)`,
+          }}
+        />
+      )}
+      {styleKey === "tint" && (
+        <span
+          className="absolute inset-0 opacity-40 mix-blend-multiply"
+          style={{ backgroundColor: palette.accent }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Networks shown in the icon color sample. */
+const SAMPLE_ICONS = ["si:instagram", "si:whatsapp", "si:youtube"];
+
+/** Logo corners in the 40px sample, in proportion to the public page. */
+const LOGO_SAMPLE_RADIUS: Record<LogoShapeKey, number> = {
+  rounded: 12,
+  circle: 20,
+  square: 3,
+};
 
 export function AppearanceForm({
   userId,
@@ -198,7 +470,6 @@ export function AppearanceForm({
   const [unsplashTarget, setUnsplashTarget] = useState<
     "cover" | "background" | null
   >(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
@@ -347,20 +618,28 @@ export function AppearanceForm({
     }
   }
 
-  function resetHeader() {
+  function resetHeader(
+    keys: ("coverStyle" | "logoShape" | "headerAlign")[],
+    message: string,
+  ) {
     setTheme((prev) => {
       const next = { ...prev };
-      delete next.coverStyle;
-      delete next.logoShape;
-      delete next.headerAlign;
+      for (const key of keys) delete next[key];
       return next;
     });
-    toast("Padrão aplicado ao cabeçalho");
+    toast(message);
   }
 
-  const hasHeaderOverrides = Boolean(
-    theme.coverStyle || theme.logoShape || theme.headerAlign,
-  );
+  function pickStyle(key: StyleKey) {
+    setStyle(key);
+    setTheme(withoutStyleOverrides);
+  }
+  const styleAdjusted = hasStyleOverrides(style, theme);
+  const bgType = theme.bgType ?? "solid";
+  const customBg = theme.background ?? STYLES[style].palette.bg;
+  const solidBg =
+    theme.palette === "custom" ? customBg : STYLES[style].palette.bg;
+  const customAccent = theme.accent ?? STYLES[style].palette.accent;
 
   function handleSave() {
     setError(null);
@@ -395,6 +674,21 @@ export function AppearanceForm({
     });
   }
 
+  /** Only exists while there is something to save. */
+  const saveButton = (
+    <Button
+      variant="success"
+      aria-label="Salvar aparência"
+      loading={saving}
+      disabled={uploadingLogo || uploadingCover || uploadingBg}
+      onClick={handleSave}
+      className="animate-rise drop-shadow-lg xl:drop-shadow-none"
+    >
+      {!saving && <Icon name="check" size={18} />}
+      {saving ? "Salvando…" : "Salvar"}
+    </Button>
+  );
+
   const previewTheme = resolveTheme(style, theme, plan);
 
   const livePreview: PublicPage = {
@@ -409,44 +703,49 @@ export function AppearanceForm({
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-display-md tracking-[-0.03em]">
-              Aparência
-            </h1>
-            <p className="text-small text-ink-muted">
-              Personalize o cabeçalho (logo e capa), os cards de links e o fundo
-              da sua página.
-            </p>
+        <h1 className="font-display text-display-md tracking-[-0.03em]">
+          Aparência
+        </h1>
+
+        {/* Desktop: the tabs stay on screen; wide ones also get the save button, next to the preview. */}
+        <div className="-mt-4 lg:sticky lg:top-0 lg:z-10 lg:flex lg:min-h-15 lg:items-center lg:justify-between lg:gap-6 lg:bg-paper/95 lg:py-2 lg:backdrop-blur-sm">
+          <div
+            role="tablist"
+            aria-label="Áreas de edição da aparência"
+            className="relative grid grid-cols-3 border-b border-line lg:max-w-md lg:min-w-0 lg:flex-1"
+          >
+            {TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls={`panel-${tab.id}`}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex min-h-13 cursor-pointer items-center justify-center gap-2 text-small font-semibold transition-colors max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:pb-2 ${
+                    active ? "text-ink" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <IconTile icon={tab.icon} tile={tab.tile} />
+                  {tab.label}
+                </button>
+              );
+            })}
+            {/* The underline slides to the active tab. */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -bottom-px left-0 h-[3px] w-1/3 rounded-full bg-ink transition-transform duration-300 ease-out motion-reduce:transition-none"
+              style={{
+                transform: `translateX(${TABS.findIndex((t) => t.id === activeTab) * 100}%)`,
+              }}
+            />
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(true)}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink transition-colors hover:border-ink xl:hidden"
-            >
-              <Icon name="eye" size={15} />
-              Ver prévia
-            </button>
-            <button
-              type="button"
-              disabled={
-                saving || uploadingLogo || uploadingCover || uploadingBg
-              }
-              onClick={handleSave}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm bg-positive px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#1e7a43] dark:hover:bg-[#196839]"
-            >
-              <Icon name="check" size={15} />
-              {saving ? "Salvando…" : "Salvar aparência"}
-              {isDirty && !saving && (
-                <span
-                  aria-hidden
-                  title="Alterações não salvas"
-                  className="size-1.5 rounded-full bg-white/95"
-                />
-              )}
-            </button>
-          </div>
+          {isDirty && (
+            <div className="hidden shrink-0 xl:block">{saveButton}</div>
+          )}
         </div>
 
         {draftRestored && <DraftNotice onDiscard={discardDraft} />}
@@ -456,60 +755,6 @@ export function AppearanceForm({
             {error}
           </Alert>
         )}
-
-        {/* Section Tabs: Logo & Capa | Cards dos Links | Estilo & Fundo */}
-        <div
-          role="tablist"
-          aria-label="Áreas de edição da aparência"
-          className="grid grid-cols-3 gap-1.5 rounded-[12px] border border-line bg-surface p-1"
-        >
-          {(
-            [
-              {
-                id: "cabecalho",
-                label: "Logo & Capa",
-                sub: "Logo, capa e alinhamento",
-              },
-              {
-                id: "cards",
-                label: "Cards dos Links",
-                sub: "Ícones e formato",
-              },
-              {
-                id: "estilo",
-                label: "Estilo & Fundo",
-                sub: "Cores, fonte e fundo",
-              },
-            ] as { id: AppearanceSection; label: string; sub: string }[]
-          ).map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls={`panel-${tab.id}`}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[8px] px-3 py-1.5 text-center transition-colors ${
-                  active
-                    ? "bg-ink text-paper shadow-xs"
-                    : "bg-transparent text-ink hover:bg-paper"
-                }`}
-              >
-                <span className="text-small font-semibold">{tab.label}</span>
-                <span
-                  className={`hidden text-[11px] sm:inline ${
-                    active ? "text-paper/75" : "text-ink-muted"
-                  }`}
-                >
-                  {tab.sub}
-                </span>
-              </button>
-            );
-          })}
-        </div>
 
         {uploadError && (
           <Alert tone="error" title="Upload de imagem">
@@ -525,237 +770,278 @@ export function AppearanceForm({
             aria-labelledby="tab-cabecalho"
             className="flex flex-col gap-5"
           >
-            {/* Upload de Logo e Capa */}
+            {/* Everything about the logo */}
             <section className="flex flex-col gap-5 rounded-[12px] border border-line bg-surface p-5">
-              <div>
-                <h2 className="text-small font-semibold">
-                  Imagens de Logo e Capa
-                </h2>
-                <p className="text-caption text-ink-muted">
-                  Sua capa aparece no topo da página com o logo em destaque.
-                </p>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                {/* Logo Box */}
-                <div className="flex flex-col justify-between gap-3 rounded-[8px] border border-line bg-paper p-4">
-                  <div className="flex items-center gap-3.5">
-                    <Avatar
-                      src={avatarPreview}
-                      name={previewBase.business_name || previewBase.slug}
-                      size={64}
-                      square={
-                        (theme.logoShape ?? HEADER_DEFAULTS.logoShape) !==
-                        "circle"
-                      }
-                    />
-                    <div className="flex min-w-0 flex-col">
-                      <span className="text-small font-semibold">
-                        Logo / Foto de perfil
-                      </span>
-                      <span className="text-caption text-ink-muted">
-                        PNG, JPG ou WEBP (quadrada recomendada).
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <input
-                      ref={logoInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="sr-only"
-                      onChange={(e) => handleUploadMedia(e, "logo")}
-                    />
-                    <Button
+              <SectionTitle
+                icon="user"
+                tile="bg-accent"
+                title="Logo ou foto de perfil"
+                tip="PNG, JPG ou WEBP. Prefira uma imagem quadrada."
+                action={
+                  (theme.logoShape || theme.headerAlign) && (
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      radius="sm"
-                      className="min-h-9! border-0 bg-line/60! px-3 text-caption hover:bg-line!"
-                      loading={uploadingLogo}
-                      onClick={() => logoInputRef.current?.click()}
+                      aria-label="Restaurar padrão do logo"
+                      onClick={() =>
+                        resetHeader(
+                          ["logoShape", "headerAlign"],
+                          "Padrão aplicado ao logo",
+                        )
+                      }
+                      className={textLink}
                     >
-                      {avatarPreview ? "Trocar" : "Escolher"}
-                    </Button>
-                    {avatarPreview && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        radius="sm"
-                        className="min-h-9! px-3 text-caption text-negative hover:bg-negative/10!"
-                        onClick={() => {
-                          setAvatarPath("");
-                          setAvatarPreview(null);
-                        }}
-                      >
-                        Remover
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Cover Box */}
-                <div className="flex flex-col gap-3 rounded-[8px] border border-line bg-paper p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-col">
-                      <span className="text-small font-semibold">
-                        Imagem de Capa
-                      </span>
-                      <span className="text-caption text-ink-muted">
-                        Horizontal (1200×480px). Sem foto, usa a cor de acento.
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <input
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        onChange={(e) => handleUploadMedia(e, "cover")}
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        radius="sm"
-                        className="min-h-9! border-0 bg-line/60! px-3 text-caption hover:bg-line!"
-                        loading={uploadingCover}
-                        onClick={() => coverInputRef.current?.click()}
-                      >
-                        {coverPreview ? "Trocar" : "Escolher"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        radius="sm"
-                        className="min-h-9! border-0 bg-line/60! px-3 text-caption hover:bg-line!"
-                        onClick={() => setUnsplashTarget("cover")}
-                      >
-                        Pesquisar na web
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div
-                    className="relative aspect-[16/6] w-full overflow-hidden rounded-[8px] border border-line"
-                    style={{
-                      backgroundColor:
-                        theme.accent ?? STYLES[style].palette.accent,
-                    }}
-                  >
-                    {coverPreview ? (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={coverPreview}
-                          alt="Prévia da capa"
-                          className="size-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          aria-label="Remover imagem de capa"
-                          onClick={() => {
-                            setCoverPath("");
-                            setCoverPreview(null);
-                          }}
-                          className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full bg-negative text-on-negative shadow-sm transition-transform hover:scale-105 active:scale-95"
-                        >
-                          <Icon name="trash" size={15} />
-                        </button>
-                      </>
-                    ) : (
-                      <div className="grid size-full place-items-center">
-                        <span className="rounded-pill bg-surface/85 px-3 py-1 text-caption font-semibold text-ink shadow-xs">
-                          Cor de acento do tema
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Customização visual do Logo & Capa */}
-            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-small font-semibold">
-                    Formato do cabeçalho
-                  </h2>
-                  <p className="text-caption text-ink-muted">
-                    Ajuste o posicionamento, formato do logo e estilo da capa.
-                  </p>
-                </div>
-                {hasHeaderOverrides && (
+                      Restaurar
+                    </button>
+                  )
+                }
+              />
+              <div className="flex items-center gap-4">
+                <Avatar
+                  src={avatarPreview}
+                  name={previewBase.business_name || previewBase.slug}
+                  size={64}
+                  square={
+                    (theme.logoShape ?? HEADER_DEFAULTS.logoShape) !== "circle"
+                  }
+                />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    onChange={(e) => handleUploadMedia(e, "logo")}
+                  />
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={resetHeader}
+                    radius="sm"
+                    loading={uploadingLogo}
+                    onClick={() => logoInputRef.current?.click()}
                   >
-                    Restaurar padrão
+                    {avatarPreview ? "Trocar" : "Escolher"}
                   </Button>
-                )}
+                  {avatarPreview && (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      radius="sm"
+                      onClick={() => {
+                        setAvatarPath("");
+                        setAvatarPreview(null);
+                      }}
+                    >
+                      Remover
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-small font-semibold">
+                  Formato do logo
+                </span>
+                <div
+                  role="group"
+                  aria-label="Formato do logo"
+                  className="grid max-w-md grid-cols-3 gap-2"
+                >
+                  {(Object.keys(LOGO_SHAPES) as LogoShapeKey[]).map((k) => (
+                    <SampleOption
+                      key={k}
+                      label={LOGO_SHAPES[k]}
+                      selected={previewTheme.logoShape === k}
+                      onSelect={() => setTheme((p) => ({ ...p, logoShape: k }))}
+                      sampleStyle={{
+                        backgroundColor: previewTheme.palette.bg,
+                      }}
+                    >
+                      <span className="grid size-full place-items-center">
+                        <span
+                          className="block size-10 overflow-hidden"
+                          style={{
+                            borderRadius: LOGO_SAMPLE_RADIUS[k],
+                            backgroundColor: previewTheme.palette.accent,
+                          }}
+                        >
+                          {avatarPreview && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={avatarPreview}
+                              alt=""
+                              className="size-full object-cover"
+                            />
+                          )}
+                        </span>
+                      </span>
+                    </SampleOption>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-col gap-2">
                 <span className="text-small font-semibold">
                   Alinhamento do logo e título
                 </span>
-                <Segmented<HeaderAlignKey>
-                  label="Alinhamento do cabeçalho"
-                  value={theme.headerAlign ?? HEADER_DEFAULTS.headerAlign}
-                  onChange={(headerAlign) =>
-                    setTheme((p) => ({ ...p, headerAlign }))
-                  }
-                  options={(Object.keys(HEADER_ALIGNS) as HeaderAlignKey[]).map(
-                    (k) => ({
-                      value: k,
-                      label: HEADER_ALIGNS[k],
-                    }),
-                  )}
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <span className="text-small font-semibold">
-                    Formato do logo
-                  </span>
-                  <Segmented<LogoShapeKey>
-                    label="Formato do logo"
-                    value={theme.logoShape ?? HEADER_DEFAULTS.logoShape}
-                    onChange={(logoShape) =>
-                      setTheme((p) => ({ ...p, logoShape }))
-                    }
-                    options={(Object.keys(LOGO_SHAPES) as LogoShapeKey[]).map(
-                      (k) => ({
-                        value: k,
-                        label: LOGO_SHAPES[k],
-                      }),
-                    )}
-                  />
+                <div
+                  role="group"
+                  aria-label="Alinhamento do cabeçalho"
+                  className="grid max-w-md grid-cols-2 gap-2"
+                >
+                  {(Object.keys(HEADER_ALIGNS) as HeaderAlignKey[]).map((k) => (
+                    <SampleOption
+                      key={k}
+                      label={HEADER_ALIGNS[k]}
+                      selected={previewTheme.headerAlign === k}
+                      onSelect={() =>
+                        setTheme((p) => ({ ...p, headerAlign: k }))
+                      }
+                      sampleStyle={{ backgroundColor: previewTheme.palette.bg }}
+                    >
+                      <span
+                        className={`flex size-full flex-col justify-center gap-1 px-3 ${k === "center" ? "items-center" : "items-start"}`}
+                      >
+                        <span
+                          className="size-5 rounded-full"
+                          style={{
+                            backgroundColor: previewTheme.palette.accent,
+                          }}
+                        />
+                        <span
+                          className="h-1.5 w-14 rounded-full"
+                          style={{ backgroundColor: previewTheme.palette.ink }}
+                        />
+                        <span
+                          className="h-1 w-9 rounded-full opacity-50"
+                          style={{ backgroundColor: previewTheme.palette.ink }}
+                        />
+                      </span>
+                    </SampleOption>
+                  ))}
                 </div>
+              </div>
+            </section>
 
-                <div className="flex flex-col gap-2">
-                  <span className="text-small font-semibold">
-                    Acabamento da capa
-                  </span>
-                  <Segmented<CoverStyleKey>
-                    label="Acabamento da capa"
-                    value={theme.coverStyle ?? HEADER_DEFAULTS.coverStyle}
-                    onChange={(coverStyle) =>
-                      setTheme((p) => ({ ...p, coverStyle }))
-                    }
-                    options={(Object.keys(COVER_STYLES) as CoverStyleKey[]).map(
-                      (k) => ({
-                        value: k,
-                        label: COVER_STYLES[k],
-                      }),
-                    )}
+            {/* Everything about the cover */}
+            <section className="flex flex-col gap-5 rounded-[12px] border border-line bg-surface p-5">
+              <SectionTitle
+                icon="image"
+                tile="bg-accent"
+                title="Capa"
+                tip="Imagem horizontal (1200×480px). Sem foto, usa a cor de acento."
+                action={
+                  theme.coverStyle && (
+                    <button
+                      type="button"
+                      aria-label="Restaurar padrão da capa"
+                      onClick={() =>
+                        resetHeader(["coverStyle"], "Padrão aplicado à capa")
+                      }
+                      className={textLink}
+                    >
+                      Restaurar
+                    </button>
+                  )
+                }
+              />
+              <div className="flex flex-col gap-3">
+                <div
+                  className="relative aspect-[16/6] w-full max-w-md overflow-hidden rounded-[8px] border border-line"
+                  style={{
+                    backgroundColor:
+                      theme.accent ?? STYLES[style].palette.accent,
+                  }}
+                >
+                  {coverPreview ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={coverPreview}
+                        alt="Prévia da capa"
+                        className="size-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Remover imagem de capa"
+                        onClick={() => {
+                          setCoverPath("");
+                          setCoverPreview(null);
+                        }}
+                        className={buttonClasses({
+                          variant: "danger",
+                          iconOnly: true,
+                          className: "absolute top-2 right-2",
+                        })}
+                      >
+                        <Icon name="trash" size={15} />
+                      </button>
+                    </>
+                  ) : (
+                    <div className="grid size-full place-items-center">
+                      <span className="rounded-pill bg-surface/85 px-3 py-1 text-caption font-semibold text-ink shadow-xs">
+                        Cor de acento do tema
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    onChange={(e) => handleUploadMedia(e, "cover")}
                   />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    radius="sm"
+                    loading={uploadingCover}
+                    onClick={() => coverInputRef.current?.click()}
+                  >
+                    {coverPreview ? "Trocar" : "Escolher"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    radius="sm"
+                    onClick={() => setUnsplashTarget("cover")}
+                  >
+                    Pesquisar na web
+                  </Button>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-small font-semibold">
+                  Acabamento da capa
+                </span>
+                <div
+                  role="group"
+                  aria-label="Acabamento da capa"
+                  className="grid max-w-md grid-cols-3 gap-2"
+                >
+                  {(Object.keys(COVER_STYLES) as CoverStyleKey[]).map((k) => (
+                    <SampleOption
+                      key={k}
+                      label={COVER_STYLES[k]}
+                      selected={previewTheme.coverStyle === k}
+                      onSelect={() =>
+                        setTheme((p) => ({ ...p, coverStyle: k }))
+                      }
+                      sampleStyle={{
+                        backgroundColor: previewTheme.palette.accent,
+                      }}
+                    >
+                      <CoverSample
+                        styleKey={k}
+                        coverUrl={coverPreview}
+                        palette={previewTheme.palette}
+                      />
+                    </SampleOption>
+                  ))}
                 </div>
               </div>
             </section>
@@ -772,44 +1058,74 @@ export function AppearanceForm({
           >
             {/* Cor dos ícones (todos os planos) */}
             <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-surface p-5">
-              <div>
-                <h2 className="text-small font-semibold">Ícones dos cards</h2>
-                <p className="text-caption text-ink-muted">
-                  Escolha entre exibir a cor oficial de cada rede social ou
-                  seguir a paleta do estilo.
-                </p>
-              </div>
-              <Segmented<"brand" | "style">
-                label="Cor dos ícones"
-                value={theme.iconColor ?? "brand"}
-                onChange={(iconColor) =>
-                  setTheme((prev) => ({ ...prev, iconColor }))
-                }
-                options={[
-                  { value: "brand", label: "Cor oficial" },
-                  { value: "style", label: "Cor do estilo" },
-                ]}
+              <SectionTitle
+                icon="sparkle"
+                tile="bg-peach"
+                title="Ícones dos cards"
+                tip="Escolha entre exibir a cor oficial de cada rede social ou seguir a paleta do estilo."
               />
+              <div
+                role="group"
+                aria-label="Cor dos ícones"
+                className="grid max-w-md grid-cols-2 gap-2"
+              >
+                {(
+                  [
+                    ["brand", "Cor oficial"],
+                    ["style", "Cor do estilo"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <SampleOption
+                    key={value}
+                    label={label}
+                    selected={previewTheme.iconColor === value}
+                    onSelect={() =>
+                      setTheme((prev) => ({ ...prev, iconColor: value }))
+                    }
+                    sampleStyle={{ backgroundColor: previewTheme.palette.bg }}
+                  >
+                    <span className="flex size-full items-center justify-center gap-1.5">
+                      {SAMPLE_ICONS.map((icon) => (
+                        <span
+                          key={icon}
+                          className="grid size-8 place-items-center rounded-[8px]"
+                          style={{
+                            backgroundColor:
+                              previewTheme.vars["--card-icon-bg"],
+                            color: previewTheme.vars["--card-icon-ink"],
+                          }}
+                        >
+                          <LinkIconGlyph
+                            iconRef={icon}
+                            size={16}
+                            monochrome={value === "style"}
+                          />
+                        </span>
+                      ))}
+                    </span>
+                  </SampleOption>
+                ))}
+              </div>
             </section>
 
             {/* Estilos prontos dos cards */}
             <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-small font-semibold">Estilo dos cards</h2>
-                  <p className="text-caption text-ink-muted">
-                    Escolha o formato dos botões da sua página.
-                  </p>
-                </div>
-                {!limits.customTheme && (
-                  <Link
-                    href="/app/plano"
-                    className="inline-flex min-h-11 items-center text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
-                  >
-                    Mais estilos no Pro
-                  </Link>
-                )}
-              </div>
+              <SectionTitle
+                icon="link"
+                tile="bg-peach"
+                title="Estilo dos cards"
+                tip="Escolha o formato dos botões da sua página."
+                action={
+                  !limits.customTheme && (
+                    <Link
+                      href="/app/plano"
+                      className={buttonClasses({ size: "sm" })}
+                    >
+                      Mais no Pro
+                    </Link>
+                  )
+                }
+              />
               <div
                 role="group"
                 aria-label="Estilo dos cards"
@@ -840,7 +1156,16 @@ export function AppearanceForm({
           >
             {/* 8 Styles */}
             <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-surface p-5">
-              <h2 className="text-small font-semibold">Estilos prontos</h2>
+              <SectionTitle
+                icon="palette"
+                tile="bg-lilac"
+                title="Estilos prontos"
+              />
+              <p className="text-caption text-ink-muted">
+                {styleAdjusted
+                  ? `${STYLES[style].label} com ajustes seus. Toque em um estilo para aplicá-lo por inteiro.`
+                  : "Cada estilo troca a fonte, as cores e o fundo da página."}
+              </p>
               <div
                 role="radiogroup"
                 aria-label="Estilos disponíveis"
@@ -856,12 +1181,15 @@ export function AppearanceForm({
                       type="button"
                       role="radio"
                       aria-checked={selected}
-                      onClick={() => setStyle(key)}
-                      className={`flex min-h-[108px] cursor-pointer flex-col justify-between rounded-[8px] border-2 p-3 text-left transition-[transform,border-color] active:scale-[0.98] ${
-                        selected
-                          ? "border-ink ring-2 ring-accent ring-offset-2 ring-offset-surface"
-                          : "border-line hover:border-ink-muted"
-                      }`}
+                      onClick={() => pickStyle(key)}
+                      className={optionClasses(
+                        selected,
+                        cx(
+                          "flex min-h-[112px] flex-col justify-between rounded-[12px] p-3 pb-4 text-left",
+                          selected &&
+                            "ring-2 ring-positive ring-offset-2 ring-offset-surface",
+                        ),
+                      )}
                       style={{
                         backgroundColor: def.palette.bg,
                         color: def.palette.ink,
@@ -875,7 +1203,7 @@ export function AppearanceForm({
                           {def.label}
                         </span>
                         {selected && (
-                          <span className="grid size-5 shrink-0 place-items-center rounded-pill bg-ink text-accent">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-pill bg-positive text-surface">
                             <Icon name="check" size={12} />
                           </span>
                         )}
@@ -900,242 +1228,265 @@ export function AppearanceForm({
             </section>
 
             {/* Font, Colors & Background */}
-            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
-              <div>
-                <h2 className="text-small font-semibold">
-                  Fonte, cores e fundo
-                </h2>
-                <p className="text-caption text-ink-muted">
-                  Personalize a tipografia, paleta de cores e o preset de fundo
-                  da página.
-                </p>
-              </div>
+            <section className="flex flex-col gap-6 rounded-[12px] border border-line bg-surface p-5">
+              <SectionTitle
+                icon="edit"
+                tile="bg-lilac"
+                title="Fonte, cores e fundo"
+                tip="Ajuste o estilo escolhido. As amostras usam as cores da sua página."
+              />
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="custom-font"
-                  className="text-small font-semibold"
+              <div className="flex flex-col gap-2">
+                <span className="text-small font-semibold">Fonte</span>
+                <div
+                  role="group"
+                  aria-label="Fonte"
+                  className="grid max-w-md grid-cols-3 gap-2"
                 >
-                  Fonte
-                </label>
-                <select
-                  id="custom-font"
-                  value={theme.font ?? STYLES[style].font}
-                  onChange={(e) =>
-                    setTheme((p) => ({
-                      ...p,
-                      font: e.target.value as FontName,
-                    }))
-                  }
-                  className="h-11 rounded-md border border-line-strong bg-surface px-3 text-small"
-                >
-                  {FONTS.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
+                  {FONTS.map((f) => {
+                    const font = publicFont(f);
+                    return (
+                      <SampleOption
+                        key={f}
+                        label={f}
+                        selected={previewTheme.font === f}
+                        onSelect={() => setTheme((p) => ({ ...p, font: f }))}
+                        sampleStyle={{
+                          backgroundColor: previewTheme.palette.bg,
+                          color: previewTheme.palette.ink,
+                        }}
+                      >
+                        <span
+                          className={`${font.className} grid size-full place-items-center text-[32px] leading-none font-bold tracking-[-0.03em]`}
+                          style={{ fontFamily: font.family }}
+                        >
+                          Aa
+                        </span>
+                      </SampleOption>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="flex flex-col gap-2">
                 <span className="text-small font-semibold">Cores</span>
-                <Segmented<"style" | "custom">
-                  label="Paleta"
-                  value={theme.palette ?? "style"}
-                  onChange={(palette) =>
-                    setTheme((p) => ({
-                      ...p,
-                      palette,
-                      background: p.background ?? STYLES[style].palette.bg,
-                      accent: p.accent ?? STYLES[style].palette.accent,
-                    }))
-                  }
-                  options={[
-                    { value: "style", label: "Do estilo" },
-                    { value: "custom", label: "Personalizada" },
-                  ]}
-                />
+                <div
+                  role="group"
+                  aria-label="Paleta"
+                  className="grid max-w-md grid-cols-2 gap-2"
+                >
+                  <SampleOption
+                    label="Do estilo"
+                    selected={theme.palette !== "custom"}
+                    onSelect={() =>
+                      setTheme((p) => ({ ...p, palette: "style" }))
+                    }
+                    sampleStyle={{}}
+                  >
+                    <PaletteSample
+                      colors={[
+                        STYLES[style].palette.bg,
+                        STYLES[style].palette.accent,
+                        STYLES[style].palette.ink,
+                      ]}
+                    />
+                  </SampleOption>
+                  <SampleOption
+                    label="Personalizada"
+                    selected={theme.palette === "custom"}
+                    onSelect={() =>
+                      setTheme((p) => ({
+                        ...p,
+                        palette: "custom",
+                        background: customBg,
+                        accent: customAccent,
+                      }))
+                    }
+                    sampleStyle={{}}
+                  >
+                    <PaletteSample
+                      colors={[
+                        customBg,
+                        customAccent,
+                        bestOn(customBg, ["#151515", "#F4F4F5"]),
+                      ]}
+                    />
+                  </SampleOption>
+                </div>
                 {theme.palette === "custom" && (
-                  <div className="mt-1 flex flex-wrap gap-4">
-                    {(theme.bgType ?? "solid") !== "gradient" &&
-                      (theme.bgType ?? "solid") !== "image" && (
-                        <label className="flex items-center gap-2 text-small">
-                          <span>Fundo</span>
-                          <input
-                            type="color"
-                            value={theme.background ?? STYLES[style].palette.bg}
-                            onChange={(e) =>
-                              setTheme((p) => ({
-                                ...p,
-                                background: e.target.value,
-                              }))
-                            }
-                            className="size-10 cursor-pointer rounded border border-line"
-                          />
-                        </label>
-                      )}
-                    <label className="flex items-center gap-2 text-small">
-                      <span>Acento</span>
-                      <input
-                        type="color"
-                        value={theme.accent ?? STYLES[style].palette.accent}
-                        onChange={(e) =>
-                          setTheme((p) => ({ ...p, accent: e.target.value }))
+                  <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3">
+                    {bgType !== "gradient" && bgType !== "image" && (
+                      <ColorDots
+                        label="Fundo"
+                        value={customBg}
+                        onChange={(background) =>
+                          setTheme((p) => ({ ...p, background }))
                         }
-                        className="size-10 cursor-pointer rounded border border-line"
                       />
-                    </label>
+                    )}
+                    <ColorDots
+                      label="Acento"
+                      value={customAccent}
+                      onChange={(accent) => setTheme((p) => ({ ...p, accent }))}
+                    />
                   </div>
                 )}
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex min-h-11 items-center justify-between gap-2">
                   <span className="text-small font-semibold">
                     Tipo de fundo
                   </span>
                   {!limits.customTheme && (
                     <Link
                       href="/app/plano"
-                      className="text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+                      className={buttonClasses({ size: "sm" })}
                     >
-                      Ilustrações e Imagem no Pro
+                      Mais fundos no Pro
                     </Link>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div
+                  role="group"
+                  aria-label="Tipo de fundo"
+                  className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4"
+                >
                   {(
                     [
-                      { value: "solid", label: "Cor sólida", pro: false },
-                      { value: "gradient", label: "Gradiente", pro: false },
-                      { value: "doodles", label: "Ilustrações", pro: true },
-                      { value: "image", label: "Imagem", pro: true },
-                    ] as { value: BgType; label: string; pro: boolean }[]
-                  ).map((opt) => {
-                    const locked = opt.pro && !limits.customTheme;
-                    const active = (theme.bgType ?? "solid") === opt.value;
-                    if (locked) {
-                      return (
-                        <Link
-                          key={opt.value}
-                          href="/app/plano"
-                          aria-label={`${opt.label} (disponível no plano Pro)`}
-                          title="Disponível no plano Pro"
-                          className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-line bg-paper px-3 text-small font-medium text-ink-muted no-underline transition-colors hover:border-ink-muted hover:text-ink"
-                        >
-                          <span>{opt.label}</span>
-                          <Icon name="lock" size={12} />
-                        </Link>
-                      );
-                    }
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() =>
-                          setTheme((p) => ({ ...p, bgType: opt.value }))
-                        }
-                        className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border px-3 text-small font-medium transition-colors ${
-                          active
-                            ? "border-ink bg-ink text-paper"
-                            : "border-line bg-surface text-ink hover:border-ink-muted"
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
+                      {
+                        value: "solid",
+                        label: "Cor sólida",
+                        background: solidBg,
+                      },
+                      {
+                        value: "gradient",
+                        label: "Gradiente",
+                        background:
+                          BG_GRADIENTS[theme.bgGradient ?? "aurora"].css,
+                      },
+                      {
+                        value: "doodles",
+                        label: "Ilustrações",
+                        background: solidBg,
+                      },
+                      {
+                        value: "image",
+                        label: "Imagem",
+                        background: `url("${theme.bgImageUrl ?? PHOTO_SAMPLE}") center / cover`,
+                      },
+                    ] as {
+                      value: BgType;
+                      label: string;
+                      background: string;
+                    }[]
+                  ).map((opt) => (
+                    <SampleOption
+                      key={opt.value}
+                      label={opt.label}
+                      selected={previewTheme.bgType === opt.value}
+                      locked={
+                        !limits.customTheme &&
+                        (opt.value === "doodles" || opt.value === "image")
+                      }
+                      onSelect={() =>
+                        setTheme((p) => ({ ...p, bgType: opt.value }))
+                      }
+                      sampleStyle={{
+                        background: opt.background,
+                        color: bestOn(solidBg, ["#151515", "#F4F4F5"]),
+                        boxShadow: "inset 0 0 0 1px var(--line)",
+                      }}
+                    >
+                      {opt.value === "doodles" && (
+                        <DoodleOverlay
+                          doodle={theme.bgDoodle ?? "organic"}
+                          preview
+                          className="text-current! opacity-70"
+                        />
+                      )}
+                    </SampleOption>
+                  ))}
                 </div>
 
-                {(theme.bgType ?? "solid") === "gradient" && (
-                  <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {bgType === "gradient" && (
+                  <div
+                    role="group"
+                    aria-label="Gradiente"
+                    className="grid max-w-md grid-cols-3 gap-2"
+                  >
                     {(Object.keys(BG_GRADIENTS) as BgGradientKey[]).map(
-                      (gk) => {
-                        const g = BG_GRADIENTS[gk];
-                        const selected = (theme.bgGradient ?? "aurora") === gk;
-                        return (
-                          <button
-                            key={gk}
-                            type="button"
-                            onClick={() =>
-                              setTheme((p) => ({ ...p, bgGradient: gk }))
-                            }
-                            className={`flex h-14 cursor-pointer flex-col justify-end rounded-[8px] border-2 p-1.5 text-left transition-transform active:scale-[0.98] ${
-                              selected
-                                ? "border-ink ring-2 ring-accent ring-offset-1"
-                                : "border-line"
-                            }`}
-                            style={{ background: g.css }}
-                          >
-                            <span className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-[10px] font-semibold text-ink">
-                              {g.label}
-                            </span>
-                          </button>
-                        );
-                      },
+                      (gk) => (
+                        <SampleOption
+                          key={gk}
+                          label={BG_GRADIENTS[gk].label}
+                          selected={previewTheme.bgGradient === gk}
+                          onSelect={() =>
+                            setTheme((p) => ({ ...p, bgGradient: gk }))
+                          }
+                          sampleStyle={{ background: BG_GRADIENTS[gk].css }}
+                        />
+                      ),
                     )}
                   </div>
                 )}
 
-                {limits.customTheme && theme.bgType === "doodles" && (
-                  <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {(Object.keys(BG_DOODLES) as BgDoodleKey[]).map((dk) => {
-                      const selected = (theme.bgDoodle ?? "dots") === dk;
-                      return (
-                        <button
-                          key={dk}
-                          type="button"
-                          onClick={() =>
-                            setTheme((p) => ({ ...p, bgDoodle: dk }))
-                          }
-                          className={`min-h-11 cursor-pointer rounded-[8px] border px-3 text-small font-medium ${
-                            selected
-                              ? "border-ink bg-accent-soft font-semibold text-ink"
-                              : "border-line bg-paper text-ink-muted hover:text-ink"
-                          }`}
-                        >
-                          {BG_DOODLES[dk].label}
-                        </button>
-                      );
-                    })}
+                {limits.customTheme && bgType === "doodles" && (
+                  <div
+                    role="group"
+                    aria-label="Ilustração"
+                    className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4"
+                  >
+                    {(Object.keys(BG_DOODLES) as BgDoodleKey[]).map((dk) => (
+                      <SampleOption
+                        key={dk}
+                        label={BG_DOODLES[dk].label}
+                        selected={previewTheme.bgDoodle === dk}
+                        onSelect={() =>
+                          setTheme((p) => ({ ...p, bgDoodle: dk }))
+                        }
+                        sampleStyle={{
+                          backgroundColor: previewTheme.palette.bg,
+                          color: previewTheme.palette.ink,
+                        }}
+                      >
+                        <DoodleOverlay
+                          doodle={dk}
+                          preview
+                          className="text-current! opacity-50"
+                        />
+                      </SampleOption>
+                    ))}
                   </div>
                 )}
 
                 {limits.customTheme && theme.bgType === "image" && (
                   <div className="mt-1 flex flex-col gap-3">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div
+                      role="group"
+                      aria-label="Imagem de fundo"
+                      className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4"
+                    >
                       {(
                         Object.keys(BG_IMAGE_PRESETS) as BgImagePresetKey[]
-                      ).map((ik) => {
-                        const img = BG_IMAGE_PRESETS[ik];
-                        const selected =
-                          !theme.bgImageUrl &&
-                          (theme.bgImage ?? "mesh-lime") === ik;
-                        return (
-                          <button
-                            key={ik}
-                            type="button"
-                            onClick={() =>
-                              setTheme((p) => {
-                                const next = { ...p, bgImage: ik };
-                                delete next.bgImageUrl;
-                                delete next.bgImageColor;
-                                return next;
-                              })
-                            }
-                            className={`flex h-14 cursor-pointer flex-col justify-end rounded-[8px] border-2 p-1.5 text-left ${
-                              selected
-                                ? "border-ink ring-2 ring-accent ring-offset-1"
-                                : "border-line"
-                            }`}
-                            style={{ background: img.css }}
-                          >
-                            <span className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-[10px] font-semibold text-ink">
-                              {img.label}
-                            </span>
-                          </button>
-                        );
-                      })}
+                      ).map((ik) => (
+                        <SampleOption
+                          key={ik}
+                          label={BG_IMAGE_PRESETS[ik].label}
+                          selected={
+                            !theme.bgImageUrl && previewTheme.bgImage === ik
+                          }
+                          onSelect={() =>
+                            setTheme((p) => {
+                              const next = { ...p, bgImage: ik };
+                              delete next.bgImageUrl;
+                              delete next.bgImageColor;
+                              return next;
+                            })
+                          }
+                          sampleStyle={{ background: BG_IMAGE_PRESETS[ik].css }}
+                        />
+                      ))}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-line bg-paper p-3">
@@ -1209,7 +1560,33 @@ export function AppearanceForm({
             </section>
 
             {/* Rodapé / Branding */}
-            <section className="flex items-center justify-between gap-4 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
+              <SectionTitle
+                icon="heart"
+                tile="bg-lilac"
+                title="Rodapé “Feito com linkmural”"
+              />
+              <div
+                aria-hidden
+                className="grid h-24 place-items-center rounded-[8px] border border-line"
+                style={{
+                  background: previewTheme.bgCss,
+                  color: previewTheme.palette.muted,
+                }}
+              >
+                <span
+                  className={`text-[20px] font-medium tracking-[-0.02em] transition-opacity duration-(--duration-base) ${livePreview.show_branding ? "" : "line-through opacity-40"}`}
+                  style={{ fontFamily: publicFont(previewTheme.font).family }}
+                >
+                  Feito com{" "}
+                  <span
+                    className="font-bold"
+                    style={{ color: previewTheme.palette.ink }}
+                  >
+                    linkmural
+                  </span>
+                </span>
+              </div>
               {limits.removeBranding ? (
                 <Switch
                   label="Mostrar “Feito com linkmural” no rodapé"
@@ -1217,67 +1594,30 @@ export function AppearanceForm({
                   onChange={(e) => setShowBranding(e.target.checked)}
                 />
               ) : (
-                <>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-small font-semibold">
-                      Rodapé “Feito com linkmural”
-                    </span>
-                    <span className="text-caption text-ink-muted">
-                      Remova a assinatura do Linkmural no plano Pro.
-                    </span>
-                  </div>
-                  <Link href="/app/plano">
-                    <Badge variant="pro">
-                      <Icon name="lock" size={12} />
-                      Pro
-                    </Badge>
-                  </Link>
-                </>
+                <Link
+                  href="/app/plano"
+                  className="-my-2 flex min-h-11 items-center justify-between gap-4 text-ink no-underline"
+                >
+                  <span className="text-caption font-medium">
+                    Remova a assinatura do Linkmural no plano Pro.
+                  </span>
+                  <Badge variant="pro">
+                    <Icon name="lock" size={12} />
+                    Pro
+                  </Badge>
+                </Link>
               )}
             </section>
           </div>
         )}
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            disabled={saving || uploadingLogo || uploadingCover || uploadingBg}
-            onClick={handleSave}
-            className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm bg-positive px-4 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto dark:bg-[#1e7a43] dark:hover:bg-[#196839]"
-          >
-            <Icon name="check" size={15} />
-            {saving ? "Salvando…" : "Salvar aparência"}
-            {isDirty && !saving && (
-              <span
-                aria-hidden
-                title="Alterações não salvas"
-                className="size-1.5 rounded-full bg-white/95"
-              />
-            )}
-          </button>
-        </div>
       </div>
 
-      <PhonePreview page={livePreview} pageUrl={pageUrl} />
-
-      <Dialog
-        open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        title="Prévia ao vivo"
-        actions={
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPreviewOpen(false)}
-          >
-            Fechar
-          </Button>
-        }
-      >
-        <div className="mx-auto w-full max-w-[340px] [&>aside]:flex! [&>aside]:w-full!">
-          <PhonePreview page={livePreview} pageUrl={pageUrl} />
-        </div>
-      </Dialog>
+      <PhonePreview
+        page={livePreview}
+        pageUrl={pageUrl}
+        unsaved={isDirty}
+        action={isDirty && saveButton}
+      />
 
       <UnsplashPicker
         open={unsplashTarget !== null}

@@ -5,7 +5,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useTransition,
 } from "react";
@@ -13,20 +12,20 @@ import {
   changeSlugAction,
   saveInfoAction,
 } from "@/app/(site)/app/actions/info";
-import {
-  ImageCropModal,
-  type CroppedImageResult,
-} from "@/components/app/ImageCropModal";
+import { ProLink } from "@/components/app/ProLink";
 import { PhonePreview } from "@/components/app/PhonePreview";
+import { SocialsEditor } from "@/components/app/SocialsEditor";
 import {
   Alert,
-  Avatar,
   Button,
   DraftNotice,
   Icon,
   Input,
+  cx,
+  fieldClasses,
   Spinner,
   Switch,
+  Textarea,
   useToast,
 } from "@/components/ui";
 import { CityInput } from "@/components/ui/CityInput";
@@ -47,21 +46,19 @@ import {
   normalizeSlugInput,
   type SlugStatus,
 } from "@/lib/slug";
-import { createClient } from "@/utils/supabase/client";
-
-const MAX_LOGO_PX = 512;
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+import {
+  mergeActions,
+  parseSocials,
+  socialsFromLinks,
+  type Social,
+} from "@/lib/socials";
 
 export function InfoForm({
-  userId,
   pageId,
   initialSlug,
   initialBusinessName,
   initialKind,
   initialBio,
-  initialAvatarPath,
-  initialAvatarUrl,
   initialWhatsapp,
   initialPhone,
   initialEmail,
@@ -73,14 +70,11 @@ export function InfoForm({
   pageUrl,
   canUseHours,
 }: {
-  userId: string;
   pageId: string;
   initialSlug: string;
   initialBusinessName: string;
   initialKind: string;
   initialBio: string;
-  initialAvatarPath: string;
-  initialAvatarUrl: string | null;
   initialWhatsapp: string;
   initialPhone: string;
   initialEmail: string;
@@ -97,10 +91,6 @@ export function InfoForm({
   const [businessName, setBusinessName] = useState(initialBusinessName);
   const [kind, setKind] = useState(initialKind);
   const [bio, setBio] = useState(initialBio);
-  const [avatarPath, setAvatarPath] = useState(initialAvatarPath);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(
-    initialAvatarUrl,
-  );
   const [whatsapp, setWhatsapp] = useState(() =>
     formatBrPhoneMask(initialWhatsapp),
   );
@@ -113,20 +103,18 @@ export function InfoForm({
   );
   const [allowIndexing, setAllowIndexing] = useState(initialAllowIndexing);
 
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [socials, setSocials] = useState<Social[]>(() =>
+    parseSocials(previewBase.actions),
+  );
+
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const infoDraft = useMemo(
     () => ({
       businessName,
       kind,
       bio,
-      avatarPath,
-      avatarPreview,
       whatsapp,
       phone,
       email,
@@ -134,13 +122,12 @@ export function InfoForm({
       city,
       hoursState,
       allowIndexing,
+      socials,
     }),
     [
       businessName,
       kind,
       bio,
-      avatarPath,
-      avatarPreview,
       whatsapp,
       phone,
       email,
@@ -148,14 +135,15 @@ export function InfoForm({
       city,
       hoursState,
       allowIndexing,
+      socials,
     ],
   );
+  const infoKey = JSON.stringify(infoDraft);
+  const [savedInfoKey, setSavedInfoKey] = useState(infoKey);
   const restoreInfoDraft = useCallback((d: typeof infoDraft) => {
     if (typeof d.businessName === "string") setBusinessName(d.businessName);
     if (typeof d.kind === "string") setKind(d.kind);
     if (typeof d.bio === "string") setBio(d.bio);
-    if (typeof d.avatarPath === "string") setAvatarPath(d.avatarPath);
-    if (d.avatarPreview !== undefined) setAvatarPreview(d.avatarPreview);
     if (typeof d.whatsapp === "string")
       setWhatsapp(formatBrPhoneMask(d.whatsapp));
     if (typeof d.phone === "string") setPhone(formatBrPhoneMask(d.phone));
@@ -165,6 +153,8 @@ export function InfoForm({
     if (d.hoursState && typeof d.hoursState === "object")
       setHoursState(d.hoursState);
     if (typeof d.allowIndexing === "boolean") setAllowIndexing(d.allowIndexing);
+    // Through the parser: a draft may come from an older version.
+    if (Array.isArray(d.socials)) setSocials(parseSocials(d));
   }, []);
   const {
     clear: clearInfoDraft,
@@ -210,49 +200,6 @@ export function InfoForm({
     };
   }, [finalizedSlug, slugChanged]);
 
-  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadError(null);
-    if (!ALLOWED_TYPES.has(file.type)) {
-      setUploadError("Envie uma imagem PNG, JPG ou WEBP.");
-      if (fileRef.current) fileRef.current.value = "";
-      return;
-    }
-    setCropFile(file);
-    if (fileRef.current) fileRef.current.value = "";
-  }
-
-  async function handleCroppedLogoConfirm(result: CroppedImageResult) {
-    setCropFile(null);
-    setUploading(true);
-    try {
-      const { blob, ext, contentType } = result;
-      if (blob.size > MAX_UPLOAD_BYTES) {
-        setUploadError("A imagem ficou acima de 2 MB.");
-        setUploading(false);
-        return;
-      }
-      const path = `${userId}/${pageId}-logo-${Date.now()}.${ext}`;
-      const supabase = createClient();
-      const { error } = await supabase.storage
-        .from("media")
-        .upload(path, blob, { contentType, upsert: true });
-      if (error) {
-        setUploadError("Não conseguimos enviar o logo agora.");
-        setUploading(false);
-        return;
-      }
-      const { data } = supabase.storage.from("media").getPublicUrl(path);
-      setAvatarPath(path);
-      setAvatarPreview(data.publicUrl);
-    } catch {
-      setUploadError("Não foi possível processar essa imagem.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
   function updateDay(
     day: DayKey,
     updater: (prev: HoursEditorState[DayKey]) => HoursEditorState[DayKey],
@@ -269,7 +216,6 @@ export function InfoForm({
         business_name: businessName,
         kind,
         bio,
-        avatar_path: avatarPath,
         whatsapp,
         phone,
         email,
@@ -277,9 +223,12 @@ export function InfoForm({
         city,
         hours: serializedHours,
         allow_indexing: allowIndexing,
+        // A network added but left empty is simply not saved.
+        socials: socials.filter((s) => s.url.trim()),
       });
       if (res.ok) {
         clearInfoDraft();
+        setSavedInfoKey(infoKey);
         toast("Salvo");
       } else {
         setSaveError(res.error);
@@ -318,36 +267,39 @@ export function InfoForm({
     business_name: businessName || currentSlug,
     kind: kind || null,
     bio: bio || null,
-    avatarUrl: avatarPreview,
     whatsapp: whatsapp || null,
     phone: phone || null,
     email: email || null,
     address: address || null,
     city: city || null,
     hours: editorStateToHours(hoursState),
+    actions: mergeActions(previewBase.actions, { socials }),
   };
+
+  const isDirty = infoKey !== savedInfoKey;
+  /** Only exists while there is something to save. */
+  const saveButton = isDirty && (
+    <Button
+      type="submit"
+      form="info-main-form"
+      variant="success"
+      aria-label="Salvar informações"
+      loading={saving}
+      className="animate-rise drop-shadow-lg xl:drop-shadow-none"
+    >
+      {!saving && <Icon name="check" size={18} />}
+      {saving ? "Salvando…" : "Salvar"}
+    </Button>
+  );
 
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-display-md tracking-[-0.03em]">
-              Informações
-            </h1>
-            <p className="text-small text-ink-muted">
-              Dados do negócio, contato, horários e endereço da página.
-            </p>
-          </div>
-          <Button
-            type="submit"
-            form="info-main-form"
-            size="md"
-            loading={saving}
-            disabled={uploading}
-          >
-            {saving ? "Salvando…" : "Salvar informações"}
-          </Button>
+        <div className="flex min-h-11 items-center justify-between gap-3 xl:sticky xl:top-0 xl:z-10 xl:bg-paper/95 xl:py-2 xl:backdrop-blur-sm">
+          <h1 className="font-display text-display-md tracking-[-0.03em]">
+            Informações
+          </h1>
+          <div className="hidden xl:block">{saveButton}</div>
         </div>
 
         <form
@@ -364,61 +316,17 @@ export function InfoForm({
           )}
 
           {/* Identity */}
-          <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-small font-semibold">Identidade</h2>
-
-            <div className="flex items-center gap-4">
-              <Avatar
-                src={avatarPreview}
-                name={businessName || currentSlug}
-                size={64}
-                square
-              />
-              <div className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="sr-only"
-                    onChange={handleLogoUpload}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="md"
-                    loading={uploading}
-                    onClick={() => fileRef.current?.click()}
-                  >
-                    {uploading
-                      ? "Enviando…"
-                      : avatarPreview
-                        ? "Trocar logo"
-                        : "Enviar logo"}
-                  </Button>
-                  {avatarPreview && !uploading && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="md"
-                      onClick={() => {
-                        setAvatarPath("");
-                        setAvatarPreview(null);
-                      }}
-                    >
-                      Remover
-                    </Button>
-                  )}
-                </div>
-                <span className="text-caption text-ink-muted">
-                  PNG, JPG ou WEBP (ajustado para 512 px).
-                </span>
-                {uploadError && (
-                  <span className="text-caption text-negative">
-                    {uploadError}
-                  </span>
-                )}
-              </div>
+          <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+                Identidade
+              </h2>
+              <Link
+                href="/app/aparencia"
+                className="inline-flex min-h-11 items-center text-small font-semibold text-accent-text underline-offset-4 hover:underline"
+              >
+                Trocar logo e capa
+              </Link>
             </div>
 
             <Input
@@ -438,28 +346,28 @@ export function InfoForm({
               placeholder="Ex.: Academia · Treino funcional"
             />
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="info-bio" className="text-small font-semibold">
-                Descrição (opcional)
-              </label>
-              <textarea
-                id="info-bio"
-                rows={3}
-                maxLength={160}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Conte em poucas palavras o que o seu negócio faz."
-                className="w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:shadow-[0_0_0_3px_var(--accent)] focus:outline-none"
-              />
-              <span className="text-caption text-ink-muted">
-                {bio.length}/160 caracteres
-              </span>
-            </div>
+            <Textarea
+              label="Descrição (opcional)"
+              rows={3}
+              maxLength={160}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Conte em poucas palavras o que o seu negócio faz."
+              help={`${bio.length}/160 caracteres`}
+            />
           </section>
 
+          <SocialsEditor
+            value={socials}
+            onChange={setSocials}
+            suggestions={socialsFromLinks(previewBase.links)}
+          />
+
           {/* Contact */}
-          <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-small font-semibold">Contato e localização</h2>
+          <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+            <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+              Contato e localização
+            </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 label="WhatsApp"
@@ -471,14 +379,14 @@ export function InfoForm({
                 placeholder="(11) 99999-9999"
               />
               <Input
-                label="Telefone (Ligar e vCard)"
+                label="Telefone"
                 type="tel"
                 inputMode="tel"
                 maxLength={15}
                 value={phone}
                 onChange={(e) => setPhone(formatBrPhoneMask(e.target.value))}
                 placeholder="(11) 3333-4444"
-                help="Se vazio, usa o WhatsApp."
+                help="Usado em “Ligar” e “Salvar contato”. Vazio, vale o WhatsApp."
               />
             </div>
 
@@ -504,9 +412,9 @@ export function InfoForm({
           </section>
 
           {/* Opening Hours */}
-          <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
+          <section className="flex flex-col gap-3 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
             <div>
-              <h2 className="text-small font-semibold">
+              <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
                 Horário de funcionamento
               </h2>
               <p className="text-caption text-ink-muted">
@@ -547,7 +455,8 @@ export function InfoForm({
                               }))
                             }
                           >
-                            + Intervalo
+                            <Icon name="plus" size={14} />
+                            Intervalo
                           </Button>
                         )}
                       </div>
@@ -573,7 +482,7 @@ export function InfoForm({
                                     ),
                                   }))
                                 }
-                                className="h-11 rounded-md border border-line-strong bg-paper px-3 text-small"
+                                className={cx(fieldClasses, "h-11 w-auto!")}
                               />
                               <span className="text-small text-ink-muted">
                                 às
@@ -592,7 +501,7 @@ export function InfoForm({
                                     ),
                                   }))
                                 }
-                                className="h-11 rounded-md border border-line-strong bg-paper px-3 text-small"
+                                className={cx(fieldClasses, "h-11 w-auto!")}
                               />
                               {entry.ranges.length > 1 && (
                                 <Button
@@ -621,19 +530,15 @@ export function InfoForm({
                 })}
               </div>
             ) : (
-              <Link
-                href="/app/plano"
-                className="inline-flex min-h-11 items-center gap-1.5 self-start text-small font-semibold text-accent-text underline underline-offset-2"
-              >
-                <Icon name="lock" size={14} />
-                Disponível no plano Pro
-              </Link>
+              <ProLink />
             )}
           </section>
 
           {/* Search Engine Indexing */}
-          <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-small font-semibold">Aparecer no Google</h2>
+          <section className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+            <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+              Aparecer no Google
+            </h2>
             <Switch
               label="Mostrar minha página nas buscas do Google"
               checked={allowIndexing}
@@ -645,24 +550,14 @@ export function InfoForm({
               contato preenchidos. O Google pode levar alguns dias para mostrar.
             </p>
           </section>
-
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full sm:w-auto"
-              loading={saving}
-              disabled={uploading}
-            >
-              {saving ? "Salvando…" : "Salvar informações"}
-            </Button>
-          </div>
         </form>
 
         {/* Page Slug */}
-        <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+        <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
           <div>
-            <h2 className="text-small font-semibold">Endereço da página</h2>
+            <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+              Endereço da página
+            </h2>
             <p className="text-caption text-ink-muted">
               Ao trocar o endereço, o link antigo para de funcionar.
             </p>
@@ -723,15 +618,11 @@ export function InfoForm({
         </section>
       </div>
 
-      <PhonePreview page={livePreview} pageUrl={pageUrl} />
-
-      <ImageCropModal
-        file={cropFile}
-        onClose={() => setCropFile(null)}
-        aspectRatio={1}
-        maxWidth={MAX_LOGO_PX}
-        title="Recortar logo ou foto de perfil"
-        onConfirm={handleCroppedLogoConfirm}
+      <PhonePreview
+        page={livePreview}
+        pageUrl={pageUrl}
+        unsaved={isDirty}
+        action={saveButton}
       />
     </div>
   );

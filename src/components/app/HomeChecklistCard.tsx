@@ -1,22 +1,23 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- QR code served by /[slug]/qr and local avatar preview */
-import { useRef, useState, useTransition } from "react";
+/* eslint-disable @next/next/no-img-element -- QR code served by /[slug]/qr */
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveAppearanceAction } from "@/app/(site)/app/actions/appearance";
 import { saveInfoAction } from "@/app/(site)/app/actions/info";
 import { createLinkAction } from "@/app/(site)/app/actions/links";
-import { ImageCropModal } from "@/components/app/ImageCropModal";
 import {
-  Avatar,
+  buttonClasses,
   Button,
   Dialog,
   Icon,
   Input,
-  Progress,
+  Textarea,
   cx,
   useToast,
+  optionClasses,
 } from "@/components/ui";
+import type { IconName } from "@/components/ui/icons";
 import { DAYS, parseHours, type DayKey, type Hours } from "@/lib/hours";
 import { formatWhatsappInputMask } from "@/lib/onboarding-links";
 import { STYLES, STYLE_KEYS, type StyleKey } from "@/lib/styles";
@@ -38,11 +39,57 @@ export type ChecklistItem = {
   done: boolean;
 };
 
+/** Icon, reason and button of each step. */
+const STEP: Record<
+  ChecklistModalKind,
+  { icon: IconName; hint: string; action: string }
+> = {
+  logo: {
+    icon: "image",
+    hint: "Aparece no topo da sua página.",
+    action: "Enviar logo",
+  },
+  bio: {
+    icon: "edit",
+    hint: "Conte em uma frase o que você faz.",
+    action: "Escrever descrição",
+  },
+  whatsapp: {
+    icon: "chat",
+    hint: "Salve o número do seu negócio.",
+    action: "Adicionar WhatsApp",
+  },
+  hours: {
+    icon: "clock",
+    hint: "Mostre quando você está aberto.",
+    action: "Definir horários",
+  },
+  first_link: {
+    icon: "link",
+    hint: "Crie o primeiro botão da página.",
+    action: "Adicionar link",
+  },
+  style: {
+    icon: "palette",
+    hint: "Escolha as cores e a fonte.",
+    action: "Escolher estilo",
+  },
+  copy_link: {
+    icon: "copy",
+    hint: "Cole o endereço na bio das suas redes.",
+    action: "Pegar o link",
+  },
+  qr: {
+    icon: "qr",
+    hint: "Imprima e deixe à vista dos clientes.",
+    action: "Baixar QR code",
+  },
+};
+
 type BaseInfo = {
   business_name: string;
   kind: string;
   bio: string;
-  avatar_path: string;
   whatsapp: string;
   phone: string;
   email: string;
@@ -67,9 +114,6 @@ const DAY_NAMES: Record<DayKey, string> = {
   fri: "Sexta",
   sat: "Sábado",
 };
-
-const MAX_LOGO_BYTES = 2 * 1024 * 1024;
-const ALLOWED_LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 async function trackOnboardingEvent(
   pageId: string,
@@ -104,7 +148,6 @@ export function HomeChecklistCard({
   pageId,
   slug,
   pageUrl,
-  avatarUrl,
   info,
   appearance,
   items,
@@ -112,14 +155,12 @@ export function HomeChecklistCard({
   pageId: string;
   slug: string;
   pageUrl: string;
-  avatarUrl: string | null;
   info: BaseInfo;
   appearance: BaseAppearance;
   items: ChecklistItem[];
 }) {
   const router = useRouter();
   const toast = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const [activeModal, setActiveModal] = useState<ChecklistModalKind | null>(
     null,
@@ -138,8 +179,6 @@ export function HomeChecklistCard({
   const [selectedStyle, setSelectedStyle] = useState<StyleKey>(
     appearance.style,
   );
-  const [cropFile, setCropFile] = useState<File | null>(null);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [showDone, setShowDone] = useState(false);
 
   const doneCount = items.filter((c) => c.done).length;
@@ -149,6 +188,11 @@ export function HomeChecklistCard({
   const doneItems = items.filter((c) => c.done);
 
   function openModal(id: ChecklistModalKind) {
+    // The logo has one editor, with its shape and crop.
+    if (id === "logo") {
+      router.push("/app/aparencia");
+      return;
+    }
     setError(null);
     if (id === "bio") setBio(info.bio);
     if (id === "whatsapp") {
@@ -164,7 +208,7 @@ export function HomeChecklistCard({
   }
 
   function closeModal() {
-    if (saving || uploadingLogo) return;
+    if (saving) return;
     setActiveModal(null);
     setError(null);
   }
@@ -184,52 +228,6 @@ export function HomeChecklistCard({
       setActiveModal(null);
       router.refresh();
     });
-  }
-
-  async function handleLogoCropped(res: {
-    blob: Blob;
-    ext: "webp" | "jpg";
-    contentType: string;
-  }) {
-    setUploadingLogo(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.set("kind", "logo");
-      fd.set(
-        "file",
-        new File([res.blob], `logo.${res.ext}`, { type: res.contentType }),
-      );
-      const uploadRes = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-      });
-      const json = (await uploadRes.json().catch(() => null)) as {
-        path?: string;
-        error?: string;
-      } | null;
-      if (!uploadRes.ok || !json?.path) {
-        setError(json?.error ?? "Não deu para enviar a imagem.");
-        return;
-      }
-
-      const saveRes = await saveInfoAction({
-        ...info,
-        avatar_path: json.path,
-      });
-      if (!saveRes.ok) {
-        setError(saveRes.error);
-        return;
-      }
-      toast("Logo atualizado!");
-      setCropFile(null);
-      setActiveModal(null);
-      router.refresh();
-    } catch {
-      setError("Não deu para enviar a imagem agora.");
-    } finally {
-      setUploadingLogo(false);
-    }
   }
 
   function handleSaveFirstLink() {
@@ -300,38 +298,31 @@ export function HomeChecklistCard({
     router.refresh();
   }
 
-  function renderChecklistItem(item: ChecklistItem) {
+  const [next, ...later] = pendingItems;
+
+  function renderRow(item: ChecklistItem) {
     return (
       <li key={item.id}>
         <button
           type="button"
           onClick={() => openModal(item.id)}
-          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 py-2 text-left text-small transition-colors hover:text-ink"
+          className="-mx-2 flex min-h-12 w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-[10px] px-2 text-left text-small font-medium text-ink transition-colors hover:bg-hover"
         >
-          <span className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className={`grid size-5 shrink-0 place-items-center rounded-full border ${
-                item.done
-                  ? "border-ink bg-ink text-accent"
-                  : "border-line-strong bg-paper text-transparent"
-              }`}
-            >
-              <Icon name="check" size={12} />
-            </span>
-            <span
-              className={
-                item.done
-                  ? "text-caption text-ink-muted line-through"
-                  : "text-small font-medium text-ink"
-              }
-            >
-              {item.label}
-            </span>
+          <span
+            aria-hidden
+            className={cx(
+              "grid size-8 shrink-0 place-items-center rounded-[10px]",
+              item.done
+                ? "bg-positive-soft text-positive"
+                : "bg-paper text-ink-muted",
+            )}
+          >
+            <Icon name={item.done ? "check" : STEP[item.id].icon} size={16} />
           </span>
-          {!item.done && (
-            <Icon name="arrow" size={14} className="text-ink-muted" />
-          )}
+          <span className={cx("flex-1", item.done && "text-ink-muted")}>
+            {item.label}
+          </span>
+          <Icon name="chevron" size={14} className="text-ink-muted" />
         </button>
       </li>
     );
@@ -341,108 +332,87 @@ export function HomeChecklistCard({
     <>
       <section
         style={{ animationDelay: "210ms" }}
-        className="flex animate-rise flex-col gap-3.5 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
+        className="flex animate-rise flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
       >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
-            Primeiros passos
-          </h2>
-          <span className="rounded-pill bg-accent-soft px-2.5 py-0.5 text-caption font-semibold text-ink">
-            {doneCount}/{items.length}
-          </span>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+              Primeiros passos
+            </h2>
+            <span className="text-caption text-ink-muted">
+              {doneCount} de {items.length} prontos
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Primeiros passos"
+            aria-valuemin={0}
+            aria-valuemax={items.length}
+            aria-valuenow={doneCount}
+            className="flex gap-1"
+          >
+            {items.map((item, i) => (
+              <span
+                key={item.id}
+                className={cx(
+                  "h-1.5 flex-1 rounded-pill",
+                  i < doneCount ? "bg-positive" : "bg-line",
+                )}
+              />
+            ))}
+          </div>
         </div>
 
-        <Progress value={doneCount} max={items.length} label="Progresso" />
+        <div className="flex flex-col gap-4 rounded-[12px] bg-paper p-4">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-accent text-on-accent"
+            >
+              <Icon name={STEP[next.id].icon} size={22} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-body leading-snug font-semibold text-ink">
+                {next.label}
+              </h3>
+              <p className="text-small leading-snug text-ink-muted">
+                {STEP[next.id].hint}
+              </p>
+            </div>
+          </div>
+          <Button className="w-full" onClick={() => openModal(next.id)}>
+            {STEP[next.id].action}
+          </Button>
+        </div>
 
-        <ul className="flex flex-col divide-y divide-line/60">
-          {pendingItems.map(renderChecklistItem)}
-        </ul>
+        {later.length > 0 && (
+          <ul className="flex flex-col">{later.map(renderRow)}</ul>
+        )}
 
-        {doneCount > 0 && doneCount < items.length && (
-          <div className="border-t border-line/60 pt-1">
+        {doneCount > 0 && (
+          <div className="-mb-3 border-t border-line pt-1">
             <button
               type="button"
               aria-expanded={showDone}
               onClick={() => setShowDone((v) => !v)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-caption font-semibold text-ink-muted transition-colors hover:text-ink"
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-small font-medium text-ink-muted transition-colors hover:text-ink"
             >
-              <span>{`${doneCount} concluídos`}</span>
+              {showDone ? "Esconder prontos" : `Ver prontos (${doneCount})`}
               <Icon
                 name="chevron"
                 size={14}
                 className={cx(
                   "transition-transform duration-200",
-                  showDone ? "rotate-90" : "",
+                  showDone ? "-rotate-90" : "rotate-90",
                 )}
               />
             </button>
             {showDone && (
-              <ul className="flex flex-col divide-y divide-line/60">
-                {doneItems.map(renderChecklistItem)}
-              </ul>
+              <ul className="flex flex-col pb-3">{doneItems.map(renderRow)}</ul>
             )}
           </div>
         )}
       </section>
-
-      {/* Logo Modal */}
-      <Dialog
-        open={activeModal === "logo"}
-        onClose={closeModal}
-        title="Logo da página"
-        description="Envie uma imagem para aparecer no topo do seu mural."
-        actions={
-          <>
-            <Button variant="ghost" onClick={closeModal} disabled={saving}>
-              Fechar
-            </Button>
-            {info.avatar_path && (
-              <Button
-                variant="outline"
-                disabled={saving}
-                onClick={() =>
-                  saveInfoPatch({ avatar_path: "" }, "Logo removido.")
-                }
-              >
-                Remover
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              loading={uploadingLogo || saving}
-              onClick={() => fileRef.current?.click()}
-            >
-              {info.avatar_path ? "Trocar logo" : "Escolher imagem"}
-            </Button>
-          </>
-        }
-      >
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          className="sr-only"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            if (!ALLOWED_LOGO_TYPES.has(file.type)) {
-              setError("Use uma imagem PNG, JPG ou WEBP.");
-              return;
-            }
-            if (file.size > MAX_LOGO_BYTES) {
-              setError("A imagem precisa ter no máximo 2 MB.");
-              return;
-            }
-            setError(null);
-            setCropFile(file);
-          }}
-        />
-        <div className="flex flex-col items-center gap-3 py-2">
-          <Avatar src={avatarUrl} name={info.business_name || slug} size={64} />
-          {error && <p className="text-caption text-negative">{error}</p>}
-        </div>
-      </Dialog>
 
       {/* Descrição Modal */}
       <Dialog
@@ -465,26 +435,16 @@ export function HomeChecklistCard({
           </>
         }
       >
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="modal-bio" className="text-small font-semibold">
-            Descrição da página
-          </label>
-          <textarea
-            id="modal-bio"
-            rows={3}
-            maxLength={160}
-            placeholder="Ex.: Doces artesanais por encomenda em São Paulo."
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            className="w-full rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-action focus:shadow-[0_0_0_1px_var(--action)] focus:outline-none"
-          />
-          <div className="flex items-center justify-between text-caption text-ink-muted">
-            <span>
-              {error ? <span className="text-negative">{error}</span> : null}
-            </span>
-            <span className="tabular-nums">{bio.trim().length}/160</span>
-          </div>
-        </div>
+        <Textarea
+          label="Descrição da página"
+          rows={3}
+          maxLength={160}
+          placeholder="Ex.: Doces artesanais por encomenda em São Paulo."
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          error={error ?? undefined}
+          help={`${bio.trim().length}/160 caracteres`}
+        />
       </Dialog>
 
       {/* WhatsApp Modal */}
@@ -557,7 +517,10 @@ export function HomeChecklistCard({
               onClick={() =>
                 setHours(buildPresetHours(["mon", "tue", "wed", "thu", "fri"]))
               }
-              className="inline-flex min-h-10 cursor-pointer items-center rounded-pill border border-line bg-paper px-3 text-caption font-medium text-ink hover:border-line-strong"
+              className={optionClasses(
+                false,
+                "inline-flex h-10 items-center rounded-[10px] px-3 text-caption font-semibold",
+              )}
             >
               Seg a Sex · 09h–18h
             </button>
@@ -568,14 +531,20 @@ export function HomeChecklistCard({
                   buildPresetHours(["mon", "tue", "wed", "thu", "fri", "sat"]),
                 )
               }
-              className="inline-flex min-h-10 cursor-pointer items-center rounded-pill border border-line bg-paper px-3 text-caption font-medium text-ink hover:border-line-strong"
+              className={optionClasses(
+                false,
+                "inline-flex h-10 items-center rounded-[10px] px-3 text-caption font-semibold",
+              )}
             >
               Seg a Sáb · 09h–18h
             </button>
             <button
               type="button"
               onClick={() => setHours(buildPresetHours(DAYS, "08:00", "20:00"))}
-              className="inline-flex min-h-10 cursor-pointer items-center rounded-pill border border-line bg-paper px-3 text-caption font-medium text-ink hover:border-line-strong"
+              className={optionClasses(
+                false,
+                "inline-flex h-10 items-center rounded-[10px] px-3 text-caption font-semibold",
+              )}
             >
               Todos os dias · 08h–20h
             </button>
@@ -723,11 +692,9 @@ export function HomeChecklistCard({
                   backgroundColor: st.palette.bg,
                   color: st.palette.ink,
                 }}
-                className={cx(
-                  "flex cursor-pointer items-center justify-between gap-2 rounded-[12px] border p-3 text-left transition-all",
-                  active
-                    ? "border-ink ring-2 ring-accent"
-                    : "border-line hover:border-line-strong",
+                className={optionClasses(
+                  active,
+                  "flex items-center justify-between gap-2 rounded-[12px] p-3 text-left",
                 )}
               >
                 <span className="text-small font-semibold">{st.label}</span>
@@ -794,7 +761,7 @@ export function HomeChecklistCard({
               href={`/${slug}/qr?format=png`}
               download={`${slug}-qrcode.png`}
               onClick={() => handleQrDownload("png")}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-action px-4 text-small font-semibold text-on-action no-underline transition-colors hover:bg-action-strong"
+              className={buttonClasses({ className: "px-4" })}
             >
               <Icon name="download" size={16} />
               Baixar PNG
@@ -803,7 +770,10 @@ export function HomeChecklistCard({
               href={`/${slug}/qr?format=svg`}
               download={`${slug}-qrcode.svg`}
               onClick={() => handleQrDownload("svg")}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-small font-semibold text-ink no-underline transition-colors hover:border-ink"
+              className={buttonClasses({
+                variant: "outline",
+                className: "px-4",
+              })}
             >
               <Icon name="download" size={16} />
               Baixar SVG
@@ -811,15 +781,6 @@ export function HomeChecklistCard({
           </div>
         </div>
       </Dialog>
-
-      <ImageCropModal
-        file={cropFile}
-        onClose={() => setCropFile(null)}
-        aspectRatio={1}
-        maxWidth={512}
-        title="Recortar logo"
-        onConfirm={handleLogoCropped}
-      />
     </>
   );
 }

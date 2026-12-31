@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dialog, Icon, Input, useToast } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  Icon,
+  Input,
+  useToast,
+  optionClasses,
+} from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
 import {
   buildUrlWithUtm,
@@ -71,11 +78,11 @@ function UtmBuilderForm({
   const [baseUrl, setBaseUrl] = useState(() =>
     stripUtmFromUrl(initialUrl).trim(),
   );
-  const [source, setSource] = useState(() =>
-    initialParsed.source || (mode === "link" ? "linkmural" : ""),
+  const [source, setSource] = useState(
+    () => initialParsed.source || (mode === "link" ? "linkmural" : ""),
   );
-  const [medium, setMedium] = useState(() =>
-    initialParsed.medium || (mode === "link" ? "bio" : ""),
+  const [medium, setMedium] = useState(
+    () => initialParsed.medium || (mode === "link" ? "bio" : ""),
   );
   const [campaign, setCampaign] = useState(() => initialParsed.campaign);
   const [content, setContent] = useState(() => initialParsed.content);
@@ -182,11 +189,10 @@ function UtmBuilderForm({
                 key={item.value}
                 type="button"
                 onClick={() => setSource(item.value)}
-                className={`cursor-pointer rounded-pill border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "border-ink bg-ink text-paper"
-                    : "border-line bg-paper text-ink-muted hover:border-ink hover:text-ink"
-                }`}
+                className={optionClasses(
+                  active,
+                  "h-9 rounded-[10px] px-3 text-caption font-semibold",
+                )}
               >
                 {item.label}
               </button>
@@ -212,11 +218,10 @@ function UtmBuilderForm({
                 key={item.value}
                 type="button"
                 onClick={() => setMedium(item.value)}
-                className={`cursor-pointer rounded-pill border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "border-ink bg-ink text-paper"
-                    : "border-line bg-paper text-ink-muted hover:border-ink hover:text-ink"
-                }`}
+                className={optionClasses(
+                  active,
+                  "h-9 rounded-[10px] px-3 text-caption font-semibold",
+                )}
               >
                 {item.label}
               </button>
@@ -248,14 +253,14 @@ function UtmBuilderForm({
               label="Conteúdo (utm_content)"
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Ex.: botao_principal, card_destaque"
+              placeholder="Ex.: botao_principal, foto_do_story"
               maxLength={64}
             />
             {mode === "link" && suggestedContent && (
               <button
                 type="button"
                 onClick={() => setContent(suggestedContent)}
-                className="self-start cursor-pointer text-[11px] font-medium text-ink underline underline-offset-2"
+                className="cursor-pointer self-start text-caption font-medium text-ink underline underline-offset-2"
               >
                 Usar título do card: “{suggestedContent}”
               </button>
@@ -273,7 +278,7 @@ function UtmBuilderForm({
 
       {/* Live Preview */}
       <div className="flex flex-col gap-1 rounded-lg border border-line bg-paper p-3">
-        <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wide">
+        <span className="text-caption font-semibold text-ink-muted">
           Prévia do link gerado
         </span>
         {generatedUrl ? (
@@ -290,10 +295,10 @@ function UtmBuilderForm({
       </div>
 
       {mode === "page" && (
-        <p className="m-0 text-[11px] text-ink-muted">
+        <p className="m-0 text-caption text-ink-muted">
           As visitas recebidas com este link aparecem em{" "}
-          <strong>Métricas → Origem das visitas (UTM)</strong> aqui na
-          plataforma e no Google Analytics.
+          <strong>Métricas, em Origem das visitas,</strong> aqui na plataforma e
+          no Google Analytics.
         </p>
       )}
 

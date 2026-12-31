@@ -107,18 +107,15 @@ export function subscriptionRow(
 
 /**
  * Downgrade rule (docs/HANDOFF.md §12): above the free limit, links are
- * deactivated, never deleted. The featured link and the first ones in order stay.
+ * deactivated, never deleted. The first ones in order stay.
  */
 export function linksToDeactivate(
-  links: { id: string; active: boolean; featured: boolean; position: number }[],
+  links: { id: string; active: boolean; position: number }[],
   limit: number = PLANS.free.maxLinks ?? 5,
 ): string[] {
   const active = links
     .filter((l) => l.active)
-    .sort(
-      (a, b) =>
-        Number(b.featured) - Number(a.featured) || a.position - b.position,
-    );
+    .sort((a, b) => a.position - b.position);
   return active.slice(limit).map((l) => l.id);
 }
 

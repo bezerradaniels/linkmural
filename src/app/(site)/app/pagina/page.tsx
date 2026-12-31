@@ -5,7 +5,7 @@ import { getPanelContext } from "@/lib/panel-data";
 import { siteUrl } from "@/lib/redirect";
 
 export const metadata: Metadata = {
-  title: "Página",
+  title: "Links",
 };
 
 export default async function PaginaPage() {

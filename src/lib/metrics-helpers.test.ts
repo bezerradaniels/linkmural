@@ -15,7 +15,6 @@ const LINKS: MetricLinkInput[] = [
     url: "https://instagram.com/loja",
     kind: "link",
     active: true,
-    featured: false,
     position: 0,
   },
   {
@@ -24,7 +23,6 @@ const LINKS: MetricLinkInput[] = [
     url: "https://loja.com/cardapio",
     kind: "link",
     active: true,
-    featured: true,
     position: 1,
   },
   {
@@ -33,7 +31,6 @@ const LINKS: MetricLinkInput[] = [
     url: "https://antigo.com",
     kind: "link",
     active: false,
-    featured: false,
     position: 2,
   },
 ];

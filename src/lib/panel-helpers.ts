@@ -223,6 +223,12 @@ export function formatDelta(delta: number | null): string | null {
   return delta > 0 ? `+${delta}%` : `${delta}%`;
 }
 
+/** Text color for a formatted delta: green up, red down, gray when equal. */
+export function deltaColor(delta: string): string {
+  if (delta.startsWith("+")) return "text-positive";
+  return delta.startsWith("-") ? "text-negative" : "text-ink-muted";
+}
+
 /**
  * When the page WhatsApp number changes, returns the WhatsApp link URL
  * pointing to the new number (keeping any ?text= message), or null when the

@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Button, Dialog, Icon, Input, Spinner } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  Icon,
+  Input,
+  Spinner,
+  optionClasses,
+} from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
 import {
   CURATED_UNSPLASH_PHOTOS,
@@ -105,7 +112,10 @@ export function UnsplashPicker({
                 setQuery(t.label);
                 void runSearch(t.query);
               }}
-              className="cursor-pointer rounded-[6px] border border-line bg-paper px-2.5 py-1 text-caption font-medium text-ink-muted transition-[border-color,color] duration-(--duration-fast) ease-out hover:border-ink hover:text-ink"
+              className={optionClasses(
+                false,
+                "h-9 rounded-[10px] px-3 text-caption font-semibold",
+              )}
             >
               {t.label}
             </button>

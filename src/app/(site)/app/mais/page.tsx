@@ -1,68 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
-import { Avatar, Badge, Icon } from "@/components/ui";
+import { Badge, buttonClasses, Icon } from "@/components/ui";
 import { getPanelContext } from "@/lib/panel-data";
 import { PLANS } from "@/lib/plans";
-import { mediaUrl } from "@/lib/public-page";
-import { siteHref } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Mais",
 };
 
 export default async function MaisPage() {
-  const { profile, page, email, plan } = await getPanelContext();
-  const avatarUrl = mediaUrl(page.avatar_path);
-  const displayName = page.business_name || page.slug;
+  const { profile, email, plan } = await getPanelContext();
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-display text-display-md tracking-[-0.03em]">
-          Mais
-        </h1>
-        <span className="text-caption text-ink-muted">
-          linkmural.com/{page.slug}
-        </span>
-      </div>
-
-      {/* Business & Account Identity Card */}
-      <section className="relative overflow-hidden rounded-[16px] border border-line/80 bg-surface p-4 shadow-sm">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-accent-soft opacity-50 blur-2xl"
-        />
-        <div className="relative flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <Avatar src={avatarUrl} name={displayName} size={48} />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="truncate font-display text-body font-semibold text-ink">
-                  {displayName}
-                </p>
-                <Badge variant={plan === "free" ? "neutral" : "pro"}>
-                  {PLANS[plan].label}
-                </Badge>
-              </div>
-              <p className="truncate text-caption text-ink-muted">{email}</p>
-            </div>
-          </div>
-
-          <a
-            href={siteHref(`/${page.slug}`)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-line bg-paper px-3 text-caption font-semibold text-ink transition-colors hover:border-line-strong"
-          >
-            <span>Abrir</span>
-            <Icon name="external" size={13} />
-          </a>
-        </div>
-      </section>
+      <h1 className="font-display text-display-md tracking-[-0.03em]">Mais</h1>
 
       {/* Negócio & Plano */}
-      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/80 bg-surface shadow-sm">
+      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/70 bg-surface shadow-sm">
         <Link
           href="/app/informacoes"
           className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-small font-semibold text-ink transition-colors hover:bg-hover"
@@ -94,14 +49,14 @@ export default async function MaisPage() {
               <span>Plano e cobrança</span>
               <span className="text-caption font-normal text-ink-muted">
                 {plan === "free"
-                  ? "Desbloquear links ilimitados e estilos"
-                  : `Plano ${PLANS[plan].label} ativo`}
+                  ? "Conhecer o Pro: links ilimitados e mais estilos"
+                  : "Assinatura e cobrança"}
               </span>
             </span>
           </span>
           <span className="flex items-center gap-2">
-            <Badge variant={plan === "free" ? "pro" : "neutral"}>
-              {plan === "free" ? "Upgrade" : PLANS[plan].label}
+            <Badge variant={plan === "free" ? "neutral" : "pro"}>
+              {PLANS[plan].label}
             </Badge>
             <Icon name="chevron" size={16} className="text-ink-muted" />
           </span>
@@ -122,7 +77,7 @@ export default async function MaisPage() {
       </div>
 
       {/* Conta & Suporte */}
-      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/80 bg-surface shadow-sm">
+      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/70 bg-surface shadow-sm">
         <Link
           href="/app/conta"
           className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-small font-semibold text-ink transition-colors hover:bg-hover"
@@ -131,7 +86,12 @@ export default async function MaisPage() {
             <span className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper text-ink">
               <Icon name="contact" size={18} />
             </span>
-            <span>Minha conta</span>
+            <span className="flex min-w-0 flex-col">
+              <span>Minha conta</span>
+              <span className="truncate text-caption font-normal text-ink-muted">
+                {email}
+              </span>
+            </span>
           </span>
           <Icon name="chevron" size={16} className="text-ink-muted" />
         </Link>
@@ -158,7 +118,7 @@ export default async function MaisPage() {
               <span className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper text-ink">
                 <Icon name="lock" size={18} />
               </span>
-              <span>Painel Admin</span>
+              <span>Admin</span>
             </span>
             <Icon name="chevron" size={16} className="text-ink-muted" />
           </Link>
@@ -168,7 +128,7 @@ export default async function MaisPage() {
       <form action={signOut}>
         <button
           type="submit"
-          className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-line bg-surface px-4 text-small font-semibold text-negative shadow-sm transition-colors hover:bg-negative-soft/60 active:scale-[0.99]"
+          className={buttonClasses({ variant: "danger", className: "w-full" })}
         >
           <Icon name="logout" size={16} />
           <span>Sair da conta</span>

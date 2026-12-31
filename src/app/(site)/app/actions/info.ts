@@ -8,7 +8,15 @@ import { planInfo } from "@/lib/plans";
 import { retargetWhatsappUrl } from "@/lib/panel-helpers";
 import { phoneDigits } from "@/lib/public-actions";
 import { finalizeSlug, isValidSlug } from "@/lib/slug";
+import {
+  mergeActions,
+  normalizeSocial,
+  socialNetwork,
+  socialsSchema,
+  type Social,
+} from "@/lib/socials";
 import { createAdminClient } from "@/utils/supabase/admin";
+import type { Json } from "@/utils/supabase/types";
 import type { ActionResult } from "./links";
 import { refreshPublicPage } from "./revalidate";
 
@@ -30,7 +38,6 @@ const infoSchema = z.object({
     .max(160, "Use no máximo 160 caracteres.")
     .optional()
     .default(""),
-  avatar_path: z.string().trim().max(300).optional().default(""),
   whatsapp: z.string().trim().max(30).optional().default(""),
   phone: z.string().trim().max(30).optional().default(""),
   email: z
@@ -57,6 +64,7 @@ const infoSchema = z.object({
     .default(""),
   hours: z.unknown().optional(),
   allow_indexing: z.boolean().optional().default(false),
+  socials: socialsSchema.optional(),
 });
 
 export async function saveInfoAction(
@@ -84,11 +92,6 @@ export async function saveInfoAction(
     return { ok: false, error: "Confira o telefone: informe DDD e número." };
   }
 
-  const avatarPath = parsed.data.avatar_path || null;
-  if (avatarPath && !avatarPath.startsWith(`${userId}/`)) {
-    return { ok: false, error: "Caminho de imagem inválido." };
-  }
-
   const hours =
     parsed.data.hours === null || parsed.data.hours === undefined
       ? null
@@ -97,10 +100,23 @@ export async function saveInfoAction(
     return { ok: false, error: "Horários inválidos. Confira as faixas." };
   }
 
+  const socials: Social[] = [];
+  for (const { network, url } of parsed.data.socials ?? []) {
+    const href = normalizeSocial(network, url);
+    if (!href) {
+      return {
+        ok: false,
+        error: `Confira o endereço em ${socialNetwork(network).label}.`,
+      };
+    }
+    if (!socials.some((s) => s.network === network))
+      socials.push({ network, url: href });
+  }
+
   const [{ data: page }, { data: profile }] = await Promise.all([
     supabase
       .from("pages")
-      .select("id, slug, whatsapp")
+      .select("id, slug, whatsapp, actions")
       .eq("owner_id", userId)
       .order("created_at", { ascending: true })
       .limit(1)
@@ -116,7 +132,6 @@ export async function saveInfoAction(
       business_name: parsed.data.business_name,
       kind: parsed.data.kind || null,
       bio: parsed.data.bio || null,
-      avatar_path: avatarPath,
       whatsapp,
       phone,
       email: parsed.data.email || null,
@@ -125,6 +140,9 @@ export async function saveInfoAction(
       // On Free the hours stay as they are: hidden, but back if the owner upgrades.
       ...(planInfo(profile?.plan).openingHours ? { hours } : {}),
       allow_indexing: parsed.data.allow_indexing,
+      ...(parsed.data.socials
+        ? { actions: mergeActions(page.actions, { socials }) as Json }
+        : {}),
     })
     .eq("id", page.id);
 

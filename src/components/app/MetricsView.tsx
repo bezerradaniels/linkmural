@@ -1,440 +1,341 @@
-"use client";
-
-import { useMemo, useState } from "react";
 import Link from "next/link";
-import { UtmBuilderModal } from "@/components/app/UtmBuilderModal";
+import type { ReactNode } from "react";
+import { DateRangePicker } from "@/components/app/DateRangePicker";
+import { UserPerformanceChart } from "@/components/app/UserPerformanceChart";
+import { UtmLinkButton } from "@/components/app/UtmLinkButton";
+import { Badge, buttonClasses, cx, Icon, ProTag } from "@/components/ui";
 import {
-  Badge,
-  Button,
-  buttonClasses,
-  EmptyState,
-  Icon,
-  Segmented,
-} from "@/components/ui";
-import {
-  summarizeActionEvents,
-  summarizeLinkClicks,
-  summarizeUtmSources,
-  type MetricClickEvent,
-  type MetricLinkInput,
-  type MetricUtmEvent,
+  groupForChart,
+  rangeLength,
+  type DateRange,
+  type DayStats,
+} from "@/lib/date-range";
+import type {
+  ActionBreakdown,
+  LinkClickSummary,
+  UtmSourceSummary,
 } from "@/lib/metrics-helpers";
 import {
   calcDeltaPercent,
+  deltaColor,
   formatDelta,
   formatMetricNumber,
 } from "@/lib/panel-helpers";
 import type { Plan } from "@/lib/plans";
 
-type DailyPoint = {
-  day: string;
-  views: number;
-  clicks: number;
-};
+const card =
+  "flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm";
+const cardTitle =
+  "font-display text-body font-semibold tracking-[-0.01em] text-ink";
 
-type PeriodOption = "7" | "30" | "90";
-
-function shortDate(isoDay: string): string {
-  const [, month, day] = isoDay.split("-");
-  return `${day}/${month}`;
+/** One number with the value of the period before it. */
+function StatCard({
+  title,
+  value,
+  before,
+  delta,
+  note,
+}: {
+  title: string;
+  value: string;
+  before: string;
+  delta?: string | null;
+  note: string;
+}) {
+  return (
+    <div className={cx(card, "justify-between gap-3! p-4!")}>
+      <h2 className="text-small font-semibold text-ink">{title}</h2>
+      <div className="flex flex-col gap-1.5">
+        <p className="flex items-baseline gap-2">
+          <span className="font-display text-display-md leading-none tracking-[-0.03em]">
+            {value}
+          </span>
+          {delta && (
+            <span
+              className={cx(
+                "text-caption font-semibold tabular-nums",
+                deltaColor(delta),
+              )}
+            >
+              {delta}
+            </span>
+          )}
+        </p>
+        <p className="text-caption text-ink-muted">
+          {note}
+          <span className="block">Antes: {before}</span>
+        </p>
+      </div>
+    </div>
+  );
 }
 
-export function MetricsView({
-  daily,
-  clickEvents,
-  utmEvents = [],
-  links,
-  referenceMs,
-  plan,
-  pageUrl,
+/** Ranking row: name, number, share and a bar in the color of the series. */
+function RankRow({
+  label,
+  value,
+  share,
+  top,
+  barClass,
 }: {
-  daily: DailyPoint[];
-  clickEvents: MetricClickEvent[];
-  utmEvents?: MetricUtmEvent[];
-  links: MetricLinkInput[];
-  referenceMs: number;
-  plan: Plan;
-  pageUrl?: string;
+  label: ReactNode;
+  value: number;
+  share: number;
+  top: number;
+  barClass: string;
 }) {
-  const isPro = plan !== "free";
-  const [period, setPeriod] = useState<PeriodOption>("7");
-  const [utmOpen, setUtmOpen] = useState(false);
-  const days = Number(period);
-
-  const stats = useMemo(() => {
-    const currentSlice = daily.slice(-days);
-    const prevSlice = daily.slice(-(days * 2), -days);
-
-    const views = currentSlice.reduce((s, d) => s + d.views, 0);
-    const clicks = currentSlice.reduce((s, d) => s + d.clicks, 0);
-    const prevViews = prevSlice.reduce((s, d) => s + d.views, 0);
-    const prevClicks = prevSlice.reduce((s, d) => s + d.clicks, 0);
-
-    const curStart = referenceMs - days * 86_400_000;
-    const prevStart = referenceMs - days * 2 * 86_400_000;
-
-    let waCur = 0;
-    let waPrev = 0;
-    for (const ev of clickEvents) {
-      if (ev.event !== "whatsapp") continue;
-      const ms = Date.parse(ev.occurred_at);
-      if (ms >= curStart) waCur += 1;
-      else if (ms >= prevStart) waPrev += 1;
-    }
-
-    const maxClicks = Math.max(1, ...currentSlice.map((d) => d.clicks));
-    const perLink = isPro ? summarizeLinkClicks(links, clickEvents, curStart) : [];
-    const maxLinkClicks = Math.max(1, ...perLink.map((l) => l.clicks));
-    const actions = isPro
-      ? summarizeActionEvents(clickEvents, curStart)
-      : { whatsapp: 0, contact: 0, qr: 0 };
-    const utmSources = summarizeUtmSources(utmEvents, curStart);
-    const maxUtmViews = Math.max(1, ...utmSources.map((u) => u.views));
-
-    return {
-      series: currentSlice,
-      views,
-      clicks,
-      waCur,
-      viewsDelta: formatDelta(calcDeltaPercent(views, prevViews)),
-      clicksDelta: formatDelta(calcDeltaPercent(clicks, prevClicks)),
-      waDelta: formatDelta(calcDeltaPercent(waCur, waPrev)),
-      maxClicks,
-      hasAnyData: views > 0 || clicks > 0,
-      perLink,
-      maxLinkClicks,
-      hasAnyLinkClick: perLink.some((l) => l.clicks > 0),
-      actions,
-      utmSources,
-      maxUtmViews,
-    };
-  }, [daily, clickEvents, utmEvents, links, days, referenceMs, isPro]);
-
-  const periodOptions: { value: PeriodOption; label: string }[] = isPro
-    ? [
-        { value: "7", label: "7 dias" },
-        { value: "30", label: "30 dias" },
-        { value: "90", label: "90 dias" },
-      ]
-    : [
-        { value: "7", label: "7 dias" },
-        { value: "30", label: "30 dias" },
-      ];
-
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-display-md tracking-[-0.03em]">
-            Métricas
-          </h1>
-          <p className="text-small text-ink-muted">
-            Visitas e cliques sem coletar dados pessoais dos visitantes.
-          </p>
-        </div>
-
-        <Segmented<PeriodOption>
-          label="Período"
-          value={period}
-          onChange={setPeriod}
-          options={periodOptions}
+    <li className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 text-small">
+        <span className="flex min-w-0 items-center gap-2 font-medium">
+          {label}
+        </span>
+        <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+          <span className="font-semibold">{formatMetricNumber(value)}</span>
+          <span className="w-9 text-right text-caption text-ink-muted">
+            {share}%
+          </span>
+        </span>
+      </div>
+      <span aria-hidden className="h-2 overflow-hidden rounded-[4px] bg-paper">
+        <span
+          className={cx("block h-full rounded-[4px]", barClass)}
+          style={{ width: value > 0 ? `max(4px, ${(value / top) * 100}%)` : 0 }}
         />
+      </span>
+    </li>
+  );
+}
+
+function EmptyNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-[12px] bg-paper px-4 py-4 text-small text-ink-muted">
+      {children}
+    </p>
+  );
+}
+
+const PRO_BENEFITS = [
+  "Cliques e participação de cada link",
+  "Quem salvou seu contato ou abriu o QR Code",
+  "Histórico de até 90 dias",
+];
+
+/** Free plan: the user's own links, with the numbers still closed. */
+function ProLinksCard({ titles }: { titles: string[] }) {
+  return (
+    <section className={card}>
+      <div>
+        <h2 className={cx(cardTitle, "flex items-center gap-2")}>
+          Qual link traz mais cliques?
+          <ProTag />
+        </h2>
+        <p className="mt-0.5 text-small text-ink-muted">
+          No Pro, cada link mostra o próprio resultado.
+        </p>
       </div>
 
-      {/* KPI Cards */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-5">
-          <span className="text-caption font-medium text-ink-muted">
-            Visitas ({days} dias)
-          </span>
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-display-md">
-              {formatMetricNumber(stats.views)}
-            </span>
-            {stats.viewsDelta && (
-              <Badge variant="neutral">{stats.viewsDelta}</Badge>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-5">
-          <span className="text-caption font-medium text-ink-muted">
-            Cliques ({days} dias)
-          </span>
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-display-md">
-              {formatMetricNumber(stats.clicks)}
-            </span>
-            {stats.clicksDelta && (
-              <Badge variant="neutral">{stats.clicksDelta}</Badge>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-5">
-          <span className="text-caption font-medium text-ink-muted">
-            Toques no WhatsApp ({days} dias)
-          </span>
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-display-md">
-              {formatMetricNumber(stats.waCur)}
-            </span>
-            {stats.waDelta && <Badge variant="neutral">{stats.waDelta}</Badge>}
-          </div>
-        </div>
-      </section>
-
-      {/* Daily Clicks Bar Chart */}
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-title tracking-[-0.02em]">
-            Cliques por dia
-          </h2>
-          <span className="text-caption text-ink-muted">
-            Últimos {days} dias (horário de Brasília)
-          </span>
-        </div>
-
-        {!stats.hasAnyData ? (
-          <EmptyState
-            icon="chart"
-            title="Ainda sem visitas neste período"
-            text="Compartilhe seu link na bio ou imprima o QR code para começar a ver os cliques aqui."
-          />
-        ) : (
-          <div className="flex flex-col gap-2">
-            <div
-              role="img"
-              aria-label={`Gráfico de cliques dos últimos ${days} dias`}
-              className="flex h-44 items-end gap-1 pt-4"
+      {titles.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line rounded-[12px] bg-paper px-4">
+          {titles.map((title, i) => (
+            <li
+              key={i}
+              className="flex min-h-11 items-center justify-between gap-3 text-small font-medium"
             >
-              {stats.series.map((point) => {
-                const heightPct =
-                  point.clicks > 0
-                    ? Math.max(
-                        8,
-                        Math.round((point.clicks / stats.maxClicks) * 100),
-                      )
-                    : 2;
-                return (
-                  <div
-                    key={point.day}
-                    title={`${shortDate(point.day)}: ${point.clicks} cliques, ${point.views} visitas`}
-                    className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
-                  >
-                    <div
-                      className={`w-full rounded-t-sm transition-colors ${
-                        point.clicks > 0
-                          ? "bg-ink group-hover:bg-accent"
-                          : "bg-hover"
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center justify-between text-caption text-ink-muted">
-              <span>
-                {stats.series[0] ? shortDate(stats.series[0].day) : ""}
+              <span className="truncate">{title}</span>
+              <span className="flex shrink-0 items-center gap-1.5 text-caption text-ink-muted">
+                <Icon name="lock" size={14} />
+                cliques
               </span>
-              <span>
-                {stats.series.length > 0
-                  ? shortDate(stats.series[stats.series.length - 1].day)
-                  : ""}
-              </span>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Per-link clicks (Pro+) or lock card (Free) */}
-      {!isPro ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-title tracking-[-0.02em]">
-              Cliques por link e períodos maiores
-            </h2>
-            <Badge variant="pro">
-              <Icon name="lock" size={12} />
-              Pro
-            </Badge>
-          </div>
-
-          <p className="text-small text-ink-muted">
-            Descubra qual link mais converte, acompanhe ações de contato/QR e
-            veja histórico de até 90 dias.
-          </p>
-
-          <Link
-            href="/app/plano"
-            className={buttonClasses({
-              variant: "outline",
-              size: "md",
-              className: "self-start",
-            })}
-          >
-            Ver planos
-          </Link>
-        </section>
-      ) : (
-        <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-title tracking-[-0.02em]">
-                Cliques por link
-              </h2>
-              <p className="text-caption text-ink-muted">
-                Desempenho de cada link nos últimos {days} dias
-              </p>
-            </div>
-            {(stats.actions.contact > 0 || stats.actions.qr > 0) && (
-              <div className="flex flex-wrap items-center gap-2 text-caption text-ink-muted">
-                {stats.actions.contact > 0 && (
-                  <Badge variant="neutral">
-                    Salvar contato: {formatMetricNumber(stats.actions.contact)}
-                  </Badge>
-                )}
-                {stats.actions.qr > 0 && (
-                  <Badge variant="neutral">
-                    QR Code: {formatMetricNumber(stats.actions.qr)}
-                  </Badge>
-                )}
-              </div>
-            )}
-          </div>
-
-          {stats.perLink.length === 0 || !stats.hasAnyLinkClick ? (
-            <EmptyState
-              icon="chart"
-              title="Ainda sem cliques nos links neste período"
-              text="Assim que os visitantes clicarem nos seus links, o ranking aparece aqui."
-            />
-          ) : (
-            <div className="flex flex-col divide-y divide-line">
-              {stats.perLink.map((item) => {
-                const barWidth =
-                  item.clicks > 0
-                    ? Math.max(6, Math.round((item.clicks / stats.maxLinkClicks) * 100))
-                    : 0;
-                return (
-                  <div
-                    key={item.id}
-                    className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate text-small font-medium">
-                          {item.title}
-                        </span>
-                        {item.featured && (
-                          <Badge variant="outline">Destaque</Badge>
-                        )}
-                        {!item.active && (
-                          <Badge variant="neutral">Pausado</Badge>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 items-baseline gap-2">
-                        <span className="text-small font-semibold tabular-nums">
-                          {formatMetricNumber(item.clicks)}
-                        </span>
-                        <span className="w-10 text-right text-caption text-ink-muted tabular-nums">
-                          {item.sharePct}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper">
-                      <div
-                        className="h-full rounded-full bg-ink transition-all"
-                        style={{ width: `${barWidth}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* UTM Origins (within Linkmural) */}
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <ul className="flex flex-col gap-2 text-small">
+        {PRO_BENEFITS.map((benefit) => (
+          <li key={benefit} className="flex items-start gap-2">
+            <Icon
+              name="check"
+              size={16}
+              className="mt-px shrink-0 text-positive"
+            />
+            {benefit}
+          </li>
+        ))}
+      </ul>
+
+      <Link
+        href="/app/plano"
+        className={buttonClasses({ className: "mt-auto sm:self-start" })}
+      >
+        Conhecer o Pro
+      </Link>
+    </section>
+  );
+}
+
+export type MetricsTotals = {
+  views: number;
+  clicks: number;
+  whatsapp: number;
+};
+
+export function MetricsView({
+  range,
+  today,
+  plan,
+  days,
+  current,
+  before,
+  perLink,
+  actions,
+  utmSources,
+  pageUrl,
+}: {
+  range: DateRange;
+  today: string;
+  plan: Plan;
+  days: DayStats[];
+  current: MetricsTotals;
+  /** Same number of days, right before the period. */
+  before: MetricsTotals;
+  perLink: LinkClickSummary[];
+  actions: ActionBreakdown;
+  utmSources: UtmSourceSummary[];
+  pageUrl: string;
+}) {
+  const length = rangeLength(range);
+  const conversion = (t: MetricsTotals) =>
+    `${t.views > 0 ? Math.round((t.clicks / t.views) * 100) : 0}%`;
+  const delta = (key: keyof MetricsTotals) =>
+    formatDelta(calcDeltaPercent(current[key], before[key]));
+  const hasLinkClicks = perLink.some((l) => l.clicks > 0);
+  const topLink = Math.max(1, ...perLink.map((l) => l.clicks));
+  const topSource = Math.max(1, ...utmSources.map((s) => s.views));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-display-md tracking-[-0.03em]">
+          Métricas
+        </h1>
+        <DateRangePicker range={range} today={today} plan={plan} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <UserPerformanceChart
+            key={`${range.from}:${range.to}`}
+            title="Visitas e cliques"
+            series={groupForChart(days)}
+            deltas={{ views: delta("views"), clicks: delta("clicks") }}
+            deltaNote={
+              length === 1 ? "vs. dia anterior" : `vs. ${length} dias antes`
+            }
+            tall
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-1">
+          <StatCard
+            title="Conversão"
+            value={conversion(current)}
+            before={conversion(before)}
+            note="Cliques por visita"
+          />
+          <StatCard
+            title="WhatsApp"
+            value={formatMetricNumber(current.whatsapp)}
+            before={formatMetricNumber(before.whatsapp)}
+            delta={delta("whatsapp")}
+            note="Toques no botão"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {plan === "free" ? (
+          <ProLinksCard titles={perLink.slice(0, 3).map((l) => l.title)} />
+        ) : (
+          <section className={card}>
+            <h2 className={cardTitle}>Cliques por link</h2>
+            {hasLinkClicks ? (
+              <ul className="flex flex-col gap-4">
+                {perLink.map((link) => (
+                  <RankRow
+                    key={link.id}
+                    label={
+                      <>
+                        <span className="truncate">{link.title}</span>
+                        {!link.active && <Badge>Pausado</Badge>}
+                      </>
+                    }
+                    value={link.clicks}
+                    share={link.sharePct}
+                    top={topLink}
+                    barClass="bg-accent"
+                  />
+                ))}
+              </ul>
+            ) : (
+              <EmptyNote>
+                Nenhum clique nos links neste período. O ranking aparece aqui
+                assim que alguém clicar.
+              </EmptyNote>
+            )}
+            <dl className="mt-auto flex flex-col divide-y divide-line border-t border-line text-small">
+              {(
+                [
+                  ["Salvaram seu contato", actions.contact],
+                  ["Abriram o QR Code", actions.qr],
+                ] as const
+              ).map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex min-h-10 items-center justify-between gap-3"
+                >
+                  <dt className="text-ink-muted">{label}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {formatMetricNumber(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        <section className={card}>
           <div>
-            <h2 className="font-display text-title tracking-[-0.02em]">
-              Origem das visitas (UTM)
-            </h2>
-            <p className="text-caption text-ink-muted">
-              Canais com <code className="text-ink">utm_source</code> que mais
-              trouxeram visitas nos últimos {days} dias.
+            <h2 className={cardTitle}>Origem das visitas</h2>
+            <p className="mt-0.5 text-small text-ink-muted">
+              Use um link com UTM em cada canal para saber de onde vêm seus
+              clientes.
             </p>
           </div>
-          {pageUrl && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setUtmOpen(true)}
-            >
-              <Icon name="link" size={14} />
-              Gerar link com UTM
-            </Button>
-          )}
-        </div>
-
-        {stats.utmSources.length === 0 ? (
-          <EmptyState
-            icon="link"
-            title="Nenhuma visita com UTM ainda"
-            text="Gere links da sua página com utm_source (Instagram, WhatsApp, anúncios ou QR Code) para saber exatamente de onde vêm seus clientes."
-          />
-        ) : (
-          <div className="flex flex-col divide-y divide-line">
-            {stats.utmSources.map((item) => {
-              const barWidth = Math.max(
-                6,
-                Math.round((item.views / stats.maxUtmViews) * 100),
-              );
-              return (
-                <div
+          {utmSources.length > 0 ? (
+            <ul className="flex flex-col gap-4">
+              {utmSources.map((item) => (
+                <RankRow
                   key={item.source}
-                  className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="truncate text-small font-medium">
-                      {item.source}
-                    </span>
-                    <div className="flex shrink-0 items-baseline gap-2">
-                      <span className="text-small font-semibold tabular-nums">
-                        {formatMetricNumber(item.views)}
-                      </span>
-                      <span className="w-10 text-right text-caption text-ink-muted tabular-nums">
-                        {item.sharePct}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper">
-                    <div
-                      className="h-full rounded-full bg-ink transition-all"
-                      style={{ width: `${barWidth}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                  label={<span className="truncate">{item.source}</span>}
+                  value={item.views}
+                  share={item.sharePct}
+                  top={topSource}
+                  barClass="bg-action"
+                />
+              ))}
+            </ul>
+          ) : (
+            <EmptyNote>Nenhuma visita com UTM neste período.</EmptyNote>
+          )}
+          <UtmLinkButton pageUrl={pageUrl} />
+        </section>
+      </div>
 
-      {pageUrl && (
-        <UtmBuilderModal
-          open={utmOpen}
-          onClose={() => setUtmOpen(false)}
-          mode="page"
-          initialUrl={pageUrl}
-        />
-      )}
+      <p className="text-caption text-ink-muted">
+        Contamos visitas e cliques sem coletar dados pessoais dos visitantes. Os
+        dias seguem o horário de Brasília.
+      </p>
     </div>
   );
 }

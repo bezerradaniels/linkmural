@@ -8,6 +8,7 @@ import { sendPagePublishedEmail } from "@/lib/email/page-published";
 import { detectLink, linkUrlSchema } from "@/lib/link-detect";
 import { friendlyDbError } from "@/lib/onboarding";
 import { pageActionsSchema } from "@/lib/panel-helpers";
+import { mergeActions } from "@/lib/socials";
 import { PLANS, planInfo } from "@/lib/plans";
 import {
   extractYoutubeId,
@@ -64,7 +65,6 @@ const linkInputSchema = z.object({
     .string()
     .regex(/^(si|lm):[a-z0-9-]+$/)
     .optional(),
-  featured: z.boolean().optional().default(false),
   data: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -191,16 +191,6 @@ export async function createLinkAction(
     .maybeSingle();
 
   const nextPosition = (last?.position ?? -1) + 1;
-  const allowFeatured = parsed.data.featured && !isRichBlockKind(resolvedKind);
-
-  if (allowFeatured) {
-    await supabase
-      .from("links")
-      .update({ featured: false })
-      .eq("page_id", page.id)
-      .eq("featured", true);
-  }
-
   const { data: created, error } = await supabase
     .from("links")
     .insert({
@@ -210,7 +200,6 @@ export async function createLinkAction(
       subtitle: parsed.data.subtitle || null,
       url: resolvedUrl,
       icon: resolvedIcon,
-      featured: allowFeatured,
       data: resolvedData,
       position: nextPosition,
       active: true,
@@ -262,7 +251,6 @@ const updateLinkSchema = z.object({
     .regex(/^(si|lm):[a-z0-9-]+$/)
     .optional(),
   active: z.boolean().optional(),
-  featured: z.boolean().optional(),
   data: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -348,18 +336,6 @@ export async function updateLinkAction(
   }
   if (parsed.data.icon !== undefined) patch.icon = parsed.data.icon;
   if (parsed.data.active !== undefined) patch.active = parsed.data.active;
-  if (parsed.data.featured !== undefined) {
-    if (parsed.data.featured) {
-      await supabase
-        .from("links")
-        .update({ featured: false })
-        .eq("page_id", page.id)
-        .eq("featured", true)
-        .neq("id", parsed.data.id);
-    }
-    patch.featured = parsed.data.featured;
-  }
-
   const { data: updated, error } = await supabase
     .from("links")
     .update(patch)
@@ -423,7 +399,6 @@ const restoreLinkSchema = z.object({
     .string()
     .regex(/^(si|lm):[a-z0-9-]+$/)
     .nullable(),
-  featured: z.boolean(),
   position: z.number().int().min(0).max(1000),
   active: z.boolean(),
   data: z.unknown().optional(),
@@ -471,7 +446,6 @@ export async function restoreLinkAction(
       subtitle: parsed.data.subtitle || null,
       url: resolvedUrl,
       icon: resolvedIcon,
-      featured: false,
       data: (parsed.data.data ?? {}) as Json,
       position: parsed.data.position,
       active: parsed.data.active,
@@ -481,26 +455,6 @@ export async function restoreLinkAction(
 
   if (error || !restored) {
     return { ok: false, error: friendlyDbError(error?.message) };
-  }
-
-  // Restore the pin only after the link is back, so a failed insert never
-  // leaves the page without its featured link.
-  if (
-    parsed.data.featured &&
-    resolvedKind !== "pix" &&
-    !isRichBlockKind(resolvedKind)
-  ) {
-    await supabase
-      .from("links")
-      .update({ featured: false })
-      .eq("page_id", page.id)
-      .eq("featured", true);
-    await supabase
-      .from("links")
-      .update({ featured: true })
-      .eq("id", restored.id)
-      .eq("page_id", page.id);
-    restored.featured = true;
   }
 
   refreshPublicPage(page.slug, [restored.id]);
@@ -551,9 +505,18 @@ export async function updatePageActionsAction(
     return { ok: false, error: "Os botões rápidos são do plano Pro." };
   }
 
+  // The same column holds the social profiles: change only the switches.
+  const { data: row, error: readError } = await supabase
+    .from("pages")
+    .select("actions")
+    .eq("id", page.id)
+    .single();
+  if (readError)
+    return { ok: false, error: friendlyDbError(readError.message) };
+
   const { error } = await supabase
     .from("pages")
-    .update({ actions: parsed.data })
+    .update({ actions: mergeActions(row?.actions, parsed.data) as Json })
     .eq("id", page.id);
 
   if (error) return { ok: false, error: friendlyDbError(error.message) };

@@ -6,96 +6,90 @@ import {
 import { KpiSparkCard } from "@/components/app/KpiSparkCard";
 import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import { QuickShareBar } from "@/components/app/QuickShareBar";
+import { DateRangePicker } from "@/components/app/DateRangePicker";
+import { UserPerformanceChart } from "@/components/app/UserPerformanceChart";
 import {
-  UserPerformanceChart,
-  type UserDailyPoint,
-} from "@/components/app/UserPerformanceChart";
-import { Alert, Avatar, Icon, Progress } from "@/components/ui";
+  Alert,
+  Avatar,
+  Icon,
+  Progress,
+  buttonClasses,
+  optionClasses,
+} from "@/components/ui";
+import {
+  addDays,
+  formatRange,
+  groupForChart,
+  rangeLength,
+  rangeQuery,
+  resolveRange,
+  todayInSaoPaulo,
+} from "@/lib/date-range";
 import { getPanelContext } from "@/lib/panel-data";
 import {
   calcDeltaPercent,
   formatDelta,
   formatMetricNumber,
 } from "@/lib/panel-helpers";
-import { planInfo } from "@/lib/plans";
+import { PLANS, planInfo } from "@/lib/plans";
 import { mediaUrl } from "@/lib/public-page";
 import { siteUrl } from "@/lib/redirect";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
-function getDateOffsets() {
-  const now = Date.now();
-  return {
-    from59: new Date(now - 59 * 86_400_000).toISOString().slice(0, 10),
-    today: new Date(now).toISOString().slice(0, 10),
-  };
-}
-
-function shortDayLabel(isoDay: string): string {
-  const [, m, d] = isoDay.split("-");
-  const months = [
-    "jan",
-    "fev",
-    "mar",
-    "abr",
-    "mai",
-    "jun",
-    "jul",
-    "ago",
-    "set",
-    "out",
-    "nov",
-    "dez",
-  ];
-  const monthIdx = Math.max(0, Math.min(11, Number(m) - 1));
-  return `${Number(d)} ${months[monthIdx]}`;
-}
-
-export default async function AppHomePage() {
+export default async function AppHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { profile, page, plan, downgraded } = await getPanelContext();
   const limits = planInfo(plan);
   const pageUrl = `${siteUrl()}/${page.slug}`;
   const firstName = profile.full_name?.trim().split(/\s+/)[0] ?? null;
   const avatarUrl = mediaUrl(page.avatar_path);
-  const { from59, today } = getDateOffsets();
+  const today = todayInSaoPaulo();
+  const range = resolveRange(await searchParams, today, plan);
+  const length = rangeLength(range);
+  const metricsHref = `/app/metricas${rangeQuery(range)}`;
 
-  // Fetch 60 days of daily stats to compute last 30d + delta vs previous 30d.
+  // The period plus the same number of days before it, for the comparison.
   const supabase = await createClient();
   const { data: statsRows } = await supabase.rpc("page_stats_daily", {
     p_page: page.id,
-    p_from: from59,
-    p_to: today,
+    p_from: addDays(range.from, -length),
+    p_to: range.to,
   });
 
   const rows = statsRows ?? [];
-  const prev30 = rows.slice(0, 30);
-  const last30 = rows.slice(30);
-
-  const views30 = last30.reduce((s, r) => s + Number(r.views ?? 0), 0);
-  const clicks30 = last30.reduce((s, r) => s + Number(r.clicks ?? 0), 0);
-  const prevViews = prev30.reduce((s, r) => s + Number(r.views ?? 0), 0);
-  const prevClicks = prev30.reduce((s, r) => s + Number(r.clicks ?? 0), 0);
-
-  const viewsDeltaPct = calcDeltaPercent(views30, prevViews);
-  const clicksDeltaPct = calcDeltaPercent(clicks30, prevClicks);
-  const viewsDelta = formatDelta(viewsDeltaPct);
-  const clicksDelta = formatDelta(clicksDeltaPct);
-
-  const ctrPct = views30 > 0 ? Math.round((clicks30 / views30) * 100) : 0;
-
-  const dailySeries: UserDailyPoint[] = last30.map((r) => ({
+  const daily = rows.map((r) => ({
     day: String(r.day),
-    label: shortDayLabel(String(r.day)),
     views: Number(r.views ?? 0),
     clicks: Number(r.clicks ?? 0),
   }));
-  const viewsSeries = dailySeries.map((d) => d.views);
-  const clicksSeries = dailySeries.map((d) => d.clicks);
-  const ctrSeries = dailySeries.map((d) =>
+  const before = daily.slice(0, length);
+  const current = daily.slice(length);
+  const total = (list: typeof daily, key: "views" | "clicks") =>
+    list.reduce((sum, d) => sum + d[key], 0);
+
+  const views = total(current, "views");
+  const clicks = total(current, "clicks");
+  const viewsDeltaPct = calcDeltaPercent(views, total(before, "views"));
+  const clicksDeltaPct = calcDeltaPercent(clicks, total(before, "clicks"));
+  const viewsDelta = formatDelta(viewsDeltaPct);
+  const clicksDelta = formatDelta(clicksDeltaPct);
+  const ctrPct = views > 0 ? Math.round((clicks / views) * 100) : 0;
+
+  // A single day has no trend to draw.
+  const trend = length > 1 ? current : [];
+  const viewsSeries = trend.map((d) => d.views);
+  const clicksSeries = trend.map((d) => d.clicks);
+  const ctrSeries = trend.map((d) =>
     d.views > 0 ? Math.round((d.clicks / d.views) * 100) : 0,
   );
-  const viewsToday = viewsSeries[viewsSeries.length - 1] ?? 0;
-  const clicksToday = clicksSeries[clicksSeries.length - 1] ?? 0;
+  const showsToday = range.to === today && length > 1;
+  const viewsToday = current.at(-1)?.views ?? 0;
+  const clicksToday = current.at(-1)?.clicks ?? 0;
+  const periodText = formatRange(range.from, range.to);
 
   // Check onboarding_events for checklist items.
   let copiedLink = false;
@@ -175,24 +169,30 @@ export default async function AppHomePage() {
       {/* Minimalist Top Greeting + Quick Share Bar */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
+          <h1 className="min-w-0 truncate font-display text-display-md tracking-[-0.03em] text-ink">
             Olá{firstName ? `, ${firstName}` : ""}!
           </h1>
 
-          <Link
-            href="/app/conta"
-            aria-label="Minha conta"
-            className="hidden items-center gap-2.5 rounded-pill border border-line bg-surface py-1 pr-3.5 pl-1.5 shadow-sm transition-colors hover:border-line-strong lg:inline-flex"
-          >
-            <Avatar
-              src={avatarUrl}
-              name={page.business_name || page.slug}
-              size={32}
-            />
-            <span className="max-w-[140px] truncate text-caption font-semibold text-ink">
-              {page.business_name || page.slug}
-            </span>
-          </Link>
+          <div className="flex shrink-0 items-center gap-3">
+            <DateRangePicker range={range} today={today} plan={plan} />
+            <Link
+              href="/app/conta"
+              aria-label="Minha conta"
+              className={buttonClasses({
+                variant: "outline",
+                className: "pr-3.5 pl-1.5 max-lg:hidden",
+              })}
+            >
+              <Avatar
+                src={avatarUrl}
+                name={page.business_name || page.slug}
+                size={32}
+              />
+              <span className="max-w-[140px] truncate text-caption font-semibold text-ink">
+                {page.business_name || page.slug}
+              </span>
+            </Link>
+          </div>
         </div>
 
         <QuickShareBar slug={page.slug} pageUrl={pageUrl} />
@@ -205,7 +205,7 @@ export default async function AppHomePage() {
             ? `${pausedCount} ${pausedCount === 1 ? "link pausado" : "links pausados"} acima do limite.`
             : "Recursos Pro desativados."}{" "}
           <Link href="/app/plano" className="font-semibold underline">
-            Reativar Pro →
+            Reativar o Pro
           </Link>
         </Alert>
       )}
@@ -216,7 +216,7 @@ export default async function AppHomePage() {
           title={`${linkCount} de ${limits.maxLinks} links usados`}
         >
           <Link href="/app/plano" className="font-semibold underline">
-            Assinar Pro para links ilimitados →
+            Conhecer o Pro
           </Link>
         </Alert>
       )}
@@ -227,67 +227,70 @@ export default async function AppHomePage() {
         <div className="flex flex-col gap-5 lg:col-span-7">
           {/* 2x2 KPI Cards with Sparkline */}
           <section
-            aria-label="Métricas dos últimos 30 dias"
+            aria-label={`Métricas de ${periodText}`}
             className="grid grid-cols-2 gap-3.5"
           >
             <KpiSparkCard
-              href="/app/metricas"
+              href={metricsHref}
               title="Visitas"
-              value={formatMetricNumber(views30)}
+              value={formatMetricNumber(views)}
               subtitle={
-                <>
-                  <span
-                    className={
-                      viewsToday > 0
-                        ? "font-semibold text-positive"
-                        : "font-semibold text-ink-muted"
-                    }
-                  >
-                    +{formatMetricNumber(viewsToday)}
-                  </span>{" "}
-                  hoje
-                </>
+                showsToday ? (
+                  <>
+                    <span
+                      className={
+                        viewsToday > 0
+                          ? "font-semibold text-positive"
+                          : "font-semibold text-ink-muted"
+                      }
+                    >
+                      +{formatMetricNumber(viewsToday)}
+                    </span>{" "}
+                    hoje
+                  </>
+                ) : (
+                  periodText
+                )
               }
-              periodLabel="30d"
               deltaLabel={viewsDelta}
-              deltaPositive={(viewsDeltaPct ?? 0) >= 0}
-              tone={views30 > 0 ? "positive" : "neutral"}
+              tone={views > 0 ? "positive" : "neutral"}
               series={viewsSeries}
               animationDelay="50ms"
             />
 
             <KpiSparkCard
-              href="/app/metricas"
+              href={metricsHref}
               title="Cliques"
-              value={formatMetricNumber(clicks30)}
+              value={formatMetricNumber(clicks)}
               subtitle={
-                <>
-                  <span
-                    className={
-                      clicksToday > 0
-                        ? "font-semibold text-positive"
-                        : "font-semibold text-ink-muted"
-                    }
-                  >
-                    +{formatMetricNumber(clicksToday)}
-                  </span>{" "}
-                  hoje
-                </>
+                showsToday ? (
+                  <>
+                    <span
+                      className={
+                        clicksToday > 0
+                          ? "font-semibold text-positive"
+                          : "font-semibold text-ink-muted"
+                      }
+                    >
+                      +{formatMetricNumber(clicksToday)}
+                    </span>{" "}
+                    hoje
+                  </>
+                ) : (
+                  periodText
+                )
               }
-              periodLabel="30d"
               deltaLabel={clicksDelta}
-              deltaPositive={(clicksDeltaPct ?? 0) >= 0}
-              tone={clicks30 > 0 ? "positive" : "neutral"}
+              tone={clicks > 0 ? "positive" : "neutral"}
               series={clicksSeries}
               animationDelay="90ms"
             />
 
             <KpiSparkCard
-              href="/app/metricas"
+              href={metricsHref}
               title="Conversão"
               value={`${ctrPct}%`}
               subtitle="cliques / visitas"
-              periodLabel="30d"
               tone="neutral"
               series={ctrSeries}
               animationDelay="130ms"
@@ -295,18 +298,16 @@ export default async function AppHomePage() {
 
             <KpiSparkCard
               href="/app/pagina"
-              title={
-                limits.maxLinks !== null ? "Links no Grátis" : "Links ativos"
-              }
+              title={limits.maxLinks !== null ? "Links" : "Links ativos"}
               value={
                 limits.maxLinks !== null
                   ? `${linkCount}/${limits.maxLinks}`
                   : formatMetricNumber(activeLinks.length)
               }
               subtitle={
-                limits.maxLinks !== null ? "Plano Grátis" : "Ilimitados"
+                limits.maxLinks !== null ? "Links usados" : "Ilimitados"
               }
-              periodLabel={limits.maxLinks !== null ? "limite" : "Pro"}
+              periodLabel={PLANS[plan].label}
               tone={
                 limits.maxLinks !== null && linkCount >= limits.maxLinks
                   ? "negative"
@@ -341,9 +342,9 @@ export default async function AppHomePage() {
               </h2>
               <Link
                 href="/app/pagina"
-                className="inline-flex min-h-10 items-center text-caption font-semibold text-ink-muted hover:text-ink"
+                className="inline-flex min-h-11 items-center text-small font-semibold text-accent-text underline-offset-4 hover:underline"
               >
-                Gerenciar →
+                Gerenciar
               </Link>
             </div>
 
@@ -385,7 +386,12 @@ export default async function AppHomePage() {
                       </div>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+                    <span
+                      className={optionClasses(
+                        false,
+                        "inline-flex h-9 shrink-0 items-center gap-1 rounded-[10px] pr-2 pl-3 text-caption font-semibold",
+                      )}
+                    >
                       Editar
                       <Icon name="chevron" size={12} />
                     </span>
@@ -395,9 +401,9 @@ export default async function AppHomePage() {
                 {activeLinks.length > 4 && (
                   <Link
                     href="/app/pagina"
-                    className="inline-flex min-h-10 items-center justify-center rounded-[14px] border border-line/70 bg-surface px-4 text-caption font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+                    className={buttonClasses({ variant: "outline" })}
                   >
-                    Ver todos ({activeLinks.length}) →
+                    Ver todos ({activeLinks.length})
                   </Link>
                 )}
               </div>
@@ -412,19 +418,22 @@ export default async function AppHomePage() {
           }`}
         >
           {/* Interactive Performance Chart + Dual CTAs */}
-          <UserPerformanceChart series={dailySeries} />
+          <UserPerformanceChart
+            key={`${range.from}:${range.to}`}
+            series={groupForChart(current)}
+            metricsHref={metricsHref}
+            compact
+          />
 
           {/* Compact Checklist with inline modals (hidden once 100% done) */}
           <HomeChecklistCard
             pageId={page.id}
             slug={page.slug}
             pageUrl={pageUrl}
-            avatarUrl={avatarUrl}
             info={{
               business_name: page.business_name || page.slug,
               kind: page.kind ?? "",
               bio: page.bio ?? "",
-              avatar_path: page.avatar_path ?? "",
               whatsapp: page.whatsapp ?? "",
               phone: page.phone ?? "",
               email: page.email ?? "",

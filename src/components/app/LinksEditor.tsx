@@ -35,6 +35,7 @@ import {
   type CroppedImageResult,
 } from "@/components/app/ImageCropModal";
 import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
+import { ProLink } from "@/components/app/ProLink";
 import { PhonePreview } from "@/components/app/PhonePreview";
 import { UnsplashPicker } from "@/components/app/UnsplashPicker";
 import { UtmBuilderModal } from "@/components/app/UtmBuilderModal";
@@ -42,14 +43,16 @@ import {
   Alert,
   Badge,
   Button,
-  Checkbox,
   Dialog,
   EmptyState,
   Icon,
   Input,
+  Progress,
+  ProTag,
   Switch,
   cx,
   useToast,
+  optionClasses,
 } from "@/components/ui";
 import {
   detectLink,
@@ -69,6 +72,7 @@ import {
 import { trackGaEvent } from "@/lib/gtm";
 import { planInfo, type Plan } from "@/lib/plans";
 import { parsePageActions, type PageActions } from "@/lib/public-actions";
+import { mergeActions } from "@/lib/socials";
 import type { PublicPage } from "@/lib/public-page";
 import {
   extractYoutubeId,
@@ -105,24 +109,22 @@ function blockSummaryLine(link: LinkRow): string {
     const parts = [s.price, s.duration, s.ctaLabel].filter(Boolean);
     return parts.length > 0 ? parts.join(" · ") : link.url;
   }
-  return link.url;
+  // The address without the protocol, so the part that matters fits.
+  return link.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 }
 
 function LinkRowCard({
   link,
   onEdit,
   onToggleActive,
-  onToggleFeatured,
   onRequestDelete,
 }: {
   link: LinkRow;
   onEdit: (link: LinkRow) => void;
   onToggleActive: (link: LinkRow, active: boolean) => void;
-  onToggleFeatured: (link: LinkRow) => void;
   onRequestDelete: (link: LinkRow) => void;
 }) {
   const richBadge = blockTypeBadge(link.kind);
-  const isRich = isRichBlockKind(link.kind);
   const {
     attributes,
     listeners,
@@ -133,36 +135,46 @@ function LinkRowCard({
     isDragging,
   } = useSortable({ id: link.id });
 
+  const actionClass =
+    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-2.5 text-small font-semibold transition-colors @lg:w-11 @lg:px-0";
+  // Written out on narrow screens, icon only when the row fits in one line.
+  const actionText = "@lg:sr-only";
+
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`${isDragging ? "relative z-10 shadow-lg" : ""} flex items-center justify-between gap-2.5 rounded-[16px] border bg-surface p-3.5 transition-shadow ${
-        link.active ? "border-line" : "border-line opacity-65"
-      }`}
+      className={cx(
+        "flex flex-col rounded-[16px] border border-line bg-surface transition-shadow @lg:flex-row @lg:items-center @lg:pr-2",
+        isDragging && "relative z-10 shadow-lg",
+      )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pr-4">
         <button
           type="button"
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
           aria-label={`Mover ${link.title}`}
-          className="-mx-2 grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-md text-ink-muted hover:text-ink active:cursor-grabbing"
+          className="-mr-5 grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-ink-muted hover:text-ink active:cursor-grabbing"
         >
           <Icon name="grip" size={16} />
         </button>
-        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-paper text-ink">
+        <span
+          className={cx(
+            "grid size-10 shrink-0 place-items-center rounded-md bg-paper text-ink",
+            !link.active && "opacity-60",
+          )}
+        >
           <LinkIconGlyph iconRef={link.icon} size={20} />
         </span>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-small font-semibold text-ink">
+        <div className={cx("min-w-0 flex-1", !link.active && "opacity-60")}>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="max-w-full truncate text-small font-semibold text-ink">
               {link.title}
             </p>
-            {richBadge && <Badge variant="pro">{richBadge}</Badge>}
-            {link.featured && <Badge variant="pro">Destaque</Badge>}
+            {richBadge && <Badge>{richBadge}</Badge>}
           </div>
           <p className="truncate text-caption text-ink-muted">
             {blockSummaryLine(link)}
@@ -170,58 +182,35 @@ function LinkRowCard({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
-        {link.kind !== "pix" && !isRich && (
-          <Button
-            type="button"
-            variant={link.featured ? "secondary" : "ghost"}
-            size="md"
-            iconOnly
-            aria-label={
-              link.featured
-                ? `Remover destaque de ${link.title}`
-                : `Destacar ${link.title}`
-            }
-            title={
-              link.featured ? "Remover destaque" : "Destacar botão principal"
-            }
-            onClick={() => onToggleFeatured(link)}
-          >
-            <Icon
-              name="sparkle"
-              size={16}
-              fill={link.featured ? "currentColor" : "none"}
-            />
-          </Button>
-        )}
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="md"
-          iconOnly
-          aria-label={`Editar ${link.title}`}
-          onClick={() => onEdit(link)}
-        >
-          <Icon name="edit" size={16} />
-        </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="md"
-          iconOnly
-          aria-label={`Excluir ${link.title}`}
-          onClick={() => onRequestDelete(link)}
-        >
-          <Icon name="trash" size={16} />
-        </Button>
-
+      <div className="flex shrink-0 items-center gap-1 border-t border-line py-1 pr-1.5 pl-4 @lg:border-0 @lg:p-0 @lg:pr-2.5">
         <Switch
+          className="mr-auto @lg:mr-1"
           label={<span className="sr-only">Ativar {link.title}</span>}
           checked={link.active}
           onChange={(e) => onToggleActive(link, e.target.checked)}
         />
+
+        <button
+          type="button"
+          aria-label={`Editar ${link.title}`}
+          title="Editar"
+          onClick={() => onEdit(link)}
+          className={cx(actionClass, "text-ink hover:bg-hover")}
+        >
+          <Icon name="edit" size={22} />
+          <span className={actionText}>Editar</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label={`Excluir ${link.title}`}
+          title="Excluir"
+          onClick={() => onRequestDelete(link)}
+          className={cx(actionClass, "text-negative hover:bg-negative/10")}
+        >
+          <Icon name="trash" size={22} />
+          <span className={actionText}>Excluir</span>
+        </button>
       </div>
     </div>
   );
@@ -241,7 +230,6 @@ type ModalDraft = {
   subtitle: string;
   url: string;
   icon: string;
-  featured: boolean;
   // Gallery fields
   images: GalleryImage[];
   newImageUrl: string;
@@ -294,7 +282,6 @@ export function LinksEditor({
     subtitle: "",
     url: "",
     icon: "lm:link",
-    featured: false,
     images: [],
     newImageUrl: "",
     newImageCaption: "",
@@ -368,7 +355,6 @@ export function LinksEditor({
             : kind === "service"
               ? "lm:star"
               : "lm:link",
-      featured: false,
       images: [],
       newImageUrl: "",
       newImageCaption: "",
@@ -415,7 +401,6 @@ export function LinksEditor({
             ? formatPixInputMask(pixType, link.url)
             : link.url,
       icon: link.icon ?? "lm:link",
-      featured: link.featured,
       images: gallery.images,
       newImageUrl: "",
       newImageCaption: "",
@@ -634,7 +619,6 @@ export function LinksEditor({
           subtitle: draft.subtitle.trim() || null,
           url: draft.blockKind === "gallery" ? undefined : resolvedUrl,
           icon: draft.icon,
-          featured: draft.featured,
           data: payloadData,
         });
         if (!res.ok) {
@@ -644,10 +628,7 @@ export function LinksEditor({
         if (res.data) {
           const updated = res.data;
           setLinks((prev) =>
-            prev.map((item) => {
-              if (item.id === updated.id) return updated;
-              return updated.featured ? { ...item, featured: false } : item;
-            }),
+            prev.map((item) => (item.id === updated.id ? updated : item)),
           );
         }
         setModalOpen(false);
@@ -659,7 +640,6 @@ export function LinksEditor({
           subtitle: draft.subtitle.trim(),
           url: resolvedUrl,
           icon: draft.icon,
-          featured: draft.featured,
           data: payloadData,
         });
         if (!res.ok) {
@@ -673,16 +653,10 @@ export function LinksEditor({
         }
         if (res.data) {
           const created = res.data;
-          setLinks((prev) => [
-            ...prev.map((item) =>
-              created.featured ? { ...item, featured: false } : item,
-            ),
-            created,
-          ]);
+          setLinks((prev) => [...prev, created]);
         }
         trackGaEvent("link_adicionado", {
           icone: draft.icon,
-          destaque: draft.featured ? "sim" : "nao",
           tipo_link: draft.blockKind,
         });
         setModalOpen(false);
@@ -720,30 +694,6 @@ export function LinksEditor({
     });
   }
 
-  function handleToggleFeatured(link: LinkRow) {
-    const nextFeatured = !link.featured;
-    setLinks((prev) =>
-      prev.map((l) =>
-        l.id === link.id
-          ? { ...l, featured: nextFeatured }
-          : nextFeatured
-            ? { ...l, featured: false }
-            : l,
-      ),
-    );
-    startSaving(async () => {
-      const res = await updateLinkAction({
-        id: link.id,
-        featured: nextFeatured,
-      });
-      if (res.ok) {
-        toast(nextFeatured ? "Destaque atualizado" : "Destaque removido");
-      } else {
-        toast(res.error);
-      }
-    });
-  }
-
   function handleConfirmDelete() {
     if (!deleteTarget) return;
     const target = deleteTarget;
@@ -766,7 +716,6 @@ export function LinksEditor({
                   subtitle: target.subtitle,
                   url: target.url,
                   icon: target.icon,
-                  featured: target.featured,
                   position: target.position,
                   active: target.active,
                   data: target.data,
@@ -844,13 +793,9 @@ export function LinksEditor({
     });
   }
 
-  const featuredLink =
-    links.find((l) => l.featured && l.active && !isRichBlockKind(l.kind)) ??
-    null;
-
   const livePreviewPage: PublicPage = {
     ...previewBase,
-    actions,
+    actions: mergeActions(previewBase.actions, actions),
     links: links
       .filter((l) => l.active)
       .sort((a, b) => a.position - b.position)
@@ -861,11 +806,12 @@ export function LinksEditor({
         subtitle: l.subtitle,
         url: l.url,
         icon: l.icon,
-        featured: l.featured,
         position: l.position,
         data: l.data,
       })),
   };
+
+  const liveCount = links.filter((l) => l.active).length;
 
   const modalTitle =
     draft.blockKind === "gallery"
@@ -887,123 +833,47 @@ export function LinksEditor({
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-display-md tracking-[-0.03em]">
-              Página e links
-            </h1>
-            <p className="text-small text-ink-muted">
-              Adicione links, fotos, vídeo e serviços, e arraste para mudar a
-              ordem.
-            </p>
-          </div>
-          <button
-            type="button"
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="min-w-0 flex-1 font-display text-display-md tracking-[-0.03em]">
+            Links
+          </h1>
+          <Button
+            variant="success"
+            size="sm"
             onClick={() => openCreateBlock("link")}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm bg-positive px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98]"
           >
-            <Icon name="plus" size={15} />
+            <Icon name="plus" size={18} />
             Adicionar link
-          </button>
+          </Button>
         </div>
 
         {/* Free plan link counter */}
-        {limits.maxLinks !== null &&
-          (() => {
-            const atLimit = links.length >= limits.maxLinks;
-            const remaining = Math.max(0, limits.maxLinks - links.length);
-            const pct = Math.min(
-              100,
-              Math.round((links.length / limits.maxLinks) * 100),
-            );
-            return (
-              <div className="relative overflow-hidden rounded-[16px] border border-line bg-surface p-4 shadow-sm">
-                <div
-                  aria-hidden="true"
-                  className={cx(
-                    "pointer-events-none absolute -top-10 -left-10 size-40 rounded-full opacity-55 blur-2xl",
-                    atLimit ? "bg-warning-soft" : "bg-accent-soft",
-                  )}
-                />
-                <div className="relative flex items-start gap-3.5">
-                  <span
-                    className={cx(
-                      "grid size-10 shrink-0 place-items-center rounded-full bg-surface shadow-sm ring-1 ring-line",
-                    )}
-                  >
-                    <span
-                      className={cx(
-                        "grid size-7 place-items-center rounded-full",
-                        atLimit
-                          ? "bg-warning text-white"
-                          : "bg-action text-on-action",
-                      )}
-                    >
-                      <Icon name={atLimit ? "warning" : "link"} size={14} />
-                    </span>
-                  </span>
-
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                      <p className="text-small font-semibold text-ink">
-                        {links.length} de {limits.maxLinks} links no{" "}
-                        <span className="text-accent-text">Grátis</span>
-                      </p>
-                      <span className="text-caption font-medium text-ink-muted tabular-nums">
-                        {pct}% usado
-                      </span>
-                    </div>
-
-                    <p className="text-caption text-ink-muted">
-                      {atLimit
-                        ? "Você atingiu o limite do plano gratuito."
-                        : remaining === 1
-                          ? "Resta 1 link disponível no seu plano."
-                          : `Restam ${remaining} links disponíveis no seu plano.`}
-                    </p>
-
-                    <div
-                      role="progressbar"
-                      aria-label="Links usados"
-                      aria-valuenow={links.length}
-                      aria-valuemin={0}
-                      aria-valuemax={limits.maxLinks}
-                      className="h-2 w-full overflow-hidden rounded-full bg-line/70"
-                    >
-                      <div
-                        className={cx(
-                          "h-full rounded-full transition-[width] duration-300 ease-out",
-                          atLimit ? "bg-warning" : "bg-action",
-                        )}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 text-caption">
-                      <span className="text-ink-muted">
-                        {atLimit ? "Limite atingido" : "Plano Grátis"}
-                      </span>
-                      <Link
-                        href="/app/plano"
-                        className="font-semibold text-accent-text underline-offset-2 hover:underline"
-                      >
-                        {atLimit
-                          ? "Desbloquear ilimitados no Pro →"
-                          : "Fazer upgrade →"}
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
+        {limits.maxLinks !== null && (
+          <section
+            aria-label="Limite de links"
+            className="flex flex-col gap-1 rounded-[16px] border border-line/70 bg-surface px-5 pt-2 pb-5 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-small font-semibold text-ink">
+                {links.length} de {limits.maxLinks} links do plano Grátis
+              </p>
+              <ProLink />
+            </div>
+            <Progress
+              value={links.length}
+              max={limits.maxLinks}
+              label="Links usados"
+              tone={links.length >= limits.maxLinks ? "warning" : "default"}
+            />
+          </section>
+        )}
 
         {downgraded && links.some((l) => !l.active) && (
           <Alert tone="warning" title="Links pausados no retorno ao Grátis">
             Links acima do limite de 5 foram pausados automaticamente (nenhum
             foi apagado). Para reativar todos de uma vez, volte para o{" "}
             <Link href="/app/plano" className="font-semibold underline">
-              plano Pro →
+              plano Pro
             </Link>
           </Alert>
         )}
@@ -1012,20 +882,45 @@ export function LinksEditor({
           <Alert tone="warning" title="Limite de links atingido">
             {limitError}{" "}
             <Link href="/app/plano" className="font-semibold underline">
-              Assinar o Pro →
+              Conhecer o Pro
             </Link>
           </Alert>
         )}
 
         {/* Sortable links & blocks list */}
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-small font-semibold">
-              Seus cards e blocos ({links.length})
-            </h2>
-            <span className="text-caption text-ink-muted">
-              Arraste para mudar a ordem
-            </span>
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-title">Seus links e blocos</h2>
+              {limits.maxLinks === null && links.length > 0 && (
+                <span className="grid h-6 min-w-6 place-items-center rounded-pill bg-line px-2 text-caption font-semibold tabular-nums">
+                  {links.length}
+                </span>
+              )}
+            </div>
+            {links.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-ink-muted">
+                {liveCount < links.length && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "size-2 rounded-full",
+                        liveCount > 0 ? "bg-positive" : "bg-line-strong",
+                      )}
+                    />
+                    {liveCount} no ar, {links.length - liveCount}{" "}
+                    {links.length - liveCount === 1 ? "pausado" : "pausados"}
+                  </span>
+                )}
+                {links.length > 1 && (
+                  <span className="inline-flex items-center gap-1">
+                    <Icon name="grip" size={14} />
+                    Arraste para mudar a ordem
+                  </span>
+                )}
+              </p>
+            )}
           </div>
 
           {links.length === 0 ? (
@@ -1058,14 +953,13 @@ export function LinksEditor({
                 items={links.map((l) => l.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="flex flex-col gap-2.5">
+                <div className="@container flex flex-col gap-2.5">
                   {links.map((link) => (
                     <LinkRowCard
                       key={link.id}
                       link={link}
                       onEdit={openEdit}
                       onToggleActive={handleToggleActive}
-                      onToggleFeatured={handleToggleFeatured}
                       onRequestDelete={setDeleteTarget}
                     />
                   ))}
@@ -1076,125 +970,75 @@ export function LinksEditor({
         </section>
 
         {/* Rich blocks toolbar */}
-        <section className="flex flex-col gap-3 rounded-[16px] border border-line bg-surface p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-small font-semibold">
-                Fotos, vídeo e serviços
-              </span>
-              <Badge variant="pro">
-                {!limits.richBlocks && <Icon name="lock" size={11} />}
-                Pro
-              </Badge>
-            </div>
-            {!limits.richBlocks && (
-              <Link
-                href="/app/plano"
-                className="text-caption font-semibold text-ink underline underline-offset-2"
-              >
-                Conhecer o plano Pro →
-              </Link>
-            )}
-          </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <section className="@container flex flex-col gap-3 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+          <h2 className="flex items-center gap-2 font-display text-body font-semibold tracking-[-0.01em] text-ink">
+            Fotos, vídeo e serviços
+            <ProTag />
+          </h2>
+          <div className="grid grid-cols-1 gap-2.5 @2xl:grid-cols-3">
             {[
               {
                 kind: "gallery" as const,
-                title: "Galeria (Carrossel)",
-                desc: "Fotos deslizáveis de produtos ou portfólio",
-                icon: "lm:grid",
+                title: "Galeria de fotos",
+                desc: "Fotos para passar com o dedo",
+                icon: "image" as const,
               },
               {
                 kind: "youtube" as const,
                 title: "Vídeo do YouTube",
-                desc: "Player 16:9 embutido direto na página",
-                icon: "si:youtube",
+                desc: "O vídeo toca dentro da página",
+                icon: null,
               },
               {
                 kind: "service" as const,
-                title: "Card de Serviço",
-                desc: "Título, descrição, preço, duração e CTA",
-                icon: "lm:star",
+                title: "Card de serviço",
+                desc: "Foto, preço, duração e botão",
+                icon: "bag" as const,
               },
             ].map((b) => (
               <button
                 key={b.kind}
                 type="button"
                 onClick={() => openCreateBlock(b.kind)}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-paper p-3 text-left transition-colors hover:border-ink"
+                className={optionClasses(
+                  false,
+                  "flex items-center gap-3 rounded-[16px] p-3 pb-4 text-left",
+                )}
               >
-                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface text-ink shadow-2xs">
-                  <LinkIconGlyph iconRef={b.icon} size={18} />
+                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-paper text-ink">
+                  {b.icon ? (
+                    <Icon name={b.icon} size={18} />
+                  ) : (
+                    <LinkIconGlyph iconRef="si:youtube" size={18} />
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-small font-semibold text-ink">
-                      + {b.title}
-                    </span>
-                    {!limits.richBlocks && (
-                      <Icon
-                        name="lock"
-                        size={12}
-                        className="shrink-0 text-ink-muted"
-                      />
-                    )}
-                  </div>
-                  <p className="truncate text-[11px] text-ink-muted">
+                  <p className="truncate text-small font-semibold text-ink">
+                    {b.title}
+                  </p>
+                  <p className="truncate text-caption text-ink-muted">
                     {b.desc}
                   </p>
                 </div>
+                <Icon
+                  name={limits.richBlocks ? "plus" : "lock"}
+                  size={16}
+                  className="shrink-0 text-ink-muted"
+                />
               </button>
             ))}
           </div>
         </section>
 
-        {/* Featured summary */}
-        <section className="flex flex-col gap-2 rounded-[16px] border border-line bg-surface p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-small font-semibold">Botão principal</span>
-            <Badge variant="neutral">Alfinete</Badge>
-          </div>
-          {featuredLink ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg bg-paper px-3.5 py-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <LinkIconGlyph iconRef={featuredLink.icon} size={18} />
-                <span className="truncate text-small font-medium">
-                  {featuredLink.title}
-                </span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleToggleFeatured(featuredLink)}
-              >
-                Remover
-              </Button>
-            </div>
-          ) : (
-            <p className="text-small text-ink-muted">
-              Toque no ícone de alfinete em qualquer link para destacá-lo no
-              topo da página.
-            </p>
-          )}
-        </section>
-
         {/* Contact shortcuts */}
-        <section className="flex flex-col gap-2 rounded-[16px] border border-line bg-surface p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-small font-semibold">Botões rápidos</h2>
-            {!limits.quickActions && (
-              <Link
-                href="/app/plano"
-                className="inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-accent-text underline-offset-2 hover:underline"
-              >
-                <Icon name="lock" size={12} />
-                Disponível no Pro
-              </Link>
-            )}
-          </div>
+        <section className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+          <h2 className="flex items-center gap-2 font-display text-body font-semibold tracking-[-0.01em] text-ink">
+            Botões rápidos
+            <ProTag />
+          </h2>
           <p className="text-caption text-ink-muted">
-            WhatsApp, salvar contato e como chegar, com os dados que você
-            preencheu em Informações.
+            Ficam no topo da página e no botão de compartilhar, com os dados que
+            você preencheu em Informações.
           </p>
           {limits.quickActions && (
             <div className="mt-1 flex flex-col divide-y divide-line">
@@ -1206,14 +1050,14 @@ export function LinksEditor({
                 }
               />
               <Switch
-                label="Salvar contato (.vcf)"
+                label="Salvar contato"
                 checked={actions.contact}
                 onChange={(e) =>
                   handleToggleAction("contact", e.target.checked)
                 }
               />
               <Switch
-                label="Como chegar (mapa)"
+                label="Como chegar"
                 checked={actions.directions}
                 onChange={(e) =>
                   handleToggleAction("directions", e.target.checked)
@@ -1292,11 +1136,14 @@ export function LinksEditor({
                       error: undefined,
                     }))
                   }
-                  className={`h-8 cursor-pointer rounded-md text-caption font-semibold ${
+                  className={
                     draft.blockKind === t.id
-                      ? "bg-ink text-paper"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
+                      ? optionClasses(
+                          true,
+                          "h-10 rounded-[10px] text-caption font-semibold",
+                        )
+                      : "h-10 cursor-pointer rounded-[10px] text-caption font-semibold text-ink-muted hover:text-ink"
+                  }
                 >
                   {t.label}
                 </button>
@@ -1342,11 +1189,9 @@ export function LinksEditor({
                           error: undefined,
                         }))
                       }
-                      className={cx(
-                        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-caption font-medium transition-colors",
-                        active
-                          ? "border-ink bg-ink text-paper"
-                          : "border-line bg-paper text-ink hover:border-line-strong",
+                      className={optionClasses(
+                        active,
+                        "inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-caption font-semibold",
                       )}
                     >
                       <LinkIconGlyph iconRef={preset.icon} size={14} />
@@ -1377,7 +1222,10 @@ export function LinksEditor({
                   type="button"
                   aria-label="Escolher ícone"
                   onClick={() => setIconPickerOpen(true)}
-                  className="grid size-11 cursor-pointer place-items-center rounded-md border border-line-strong bg-surface hover:border-ink"
+                  className={optionClasses(
+                    false,
+                    "grid size-11 place-items-center rounded-[12px]",
+                  )}
                 >
                   <LinkIconGlyph iconRef={draft.icon} size={20} />
                 </button>
@@ -1433,11 +1281,9 @@ export function LinksEditor({
                           error: undefined,
                         }))
                       }
-                      className={cx(
-                        "inline-flex h-8 cursor-pointer items-center rounded-pill border px-3 text-caption font-medium transition-colors",
-                        active
-                          ? "border-ink bg-ink text-paper"
-                          : "border-line bg-paper text-ink hover:border-line-strong",
+                      className={optionClasses(
+                        active,
+                        "inline-flex h-10 items-center rounded-[10px] px-3 text-caption font-semibold",
                       )}
                     >
                       {pt.label}
@@ -1631,7 +1477,7 @@ export function LinksEditor({
                         className="h-20 w-full object-cover"
                       />
                       {img.caption && (
-                        <p className="truncate px-1.5 py-1 text-[10px] text-ink-muted">
+                        <p className="truncate px-1.5 py-1 text-caption text-ink-muted">
                           {img.caption}
                         </p>
                       )}
@@ -1677,7 +1523,7 @@ export function LinksEditor({
                 placeholder="Ex.: 60 min"
               />
               <Input
-                label="Texto do botão CTA"
+                label="Texto do botão"
                 value={draft.ctaLabel}
                 maxLength={40}
                 onChange={(e) =>
@@ -1695,16 +1541,6 @@ export function LinksEditor({
                 placeholder="Ex.: Mais pedido"
               />
             </div>
-          )}
-
-          {draft.blockKind === "link" && (
-            <Checkbox
-              label="Destacar como botão principal (no topo da página)"
-              checked={draft.featured}
-              onChange={(e) =>
-                setDraft((p) => ({ ...p, featured: e.target.checked }))
-              }
-            />
           )}
         </form>
       </Dialog>

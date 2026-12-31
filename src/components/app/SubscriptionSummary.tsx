@@ -60,7 +60,7 @@ export function SubscriptionSummary({
   const per = summary?.interval === "year" ? "por ano" : "por mês";
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl border border-ink bg-surface p-5 shadow-sm">
+    <section className="flex flex-col gap-5 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-title">Sua assinatura</h2>
         <Badge variant="outline" dot={badge.dot}>

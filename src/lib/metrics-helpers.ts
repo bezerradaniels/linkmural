@@ -4,7 +4,6 @@ export type MetricLinkInput = {
   url: string;
   kind: string;
   active: boolean;
-  featured: boolean;
   position: number;
 };
 
@@ -20,7 +19,6 @@ export type LinkClickSummary = {
   url: string;
   kind: string;
   active: boolean;
-  featured: boolean;
   clicks: number;
   sharePct: number;
 };
@@ -74,10 +72,11 @@ export function summarizeLinkClicks(
         url: link.url,
         kind: link.kind,
         active: link.active,
-        featured: link.featured,
         clicks,
         sharePct:
-          totalLinkClicks > 0 ? Math.round((clicks / totalLinkClicks) * 100) : 0,
+          totalLinkClicks > 0
+            ? Math.round((clicks / totalLinkClicks) * 100)
+            : 0,
       };
     });
 }
