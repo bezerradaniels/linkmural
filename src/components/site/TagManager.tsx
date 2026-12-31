@@ -1,7 +1,8 @@
 "use client";
 
 import Script from "next/script";
-import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { readConsent, subscribeConsent } from "@/lib/consent";
 
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-MVTM8CWK";
@@ -10,6 +11,7 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-MVTM8CWK";
  * Google Tag Manager for our own site and panel. Never render it on customer
  * pages (/[slug]): their visitors are not tracked by third parties.
  * Nothing loads until the visitor accepts in the CookieNotice.
+ * The admin never loads it: those screens show customer data.
  */
 export function TagManager() {
   const consent = useSyncExternalStore(
@@ -17,7 +19,21 @@ export function TagManager() {
     readConsent,
     () => null,
   );
-  if (consent !== "all") return null;
+  const pathname = usePathname();
+  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+
+  // Tags started on another screen survive client navigation. Only a new page
+  // load stops them.
+  useEffect(() => {
+    if (
+      isAdmin &&
+      document.querySelector('script[src*="googletagmanager.com/gtm.js"]')
+    ) {
+      window.location.reload();
+    }
+  }, [isAdmin]);
+
+  if (consent !== "all" || isAdmin) return null;
 
   return (
     <>
