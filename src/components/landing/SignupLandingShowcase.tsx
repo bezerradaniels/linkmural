@@ -59,10 +59,15 @@ function getReducedMotionServerSnapshot() {
   return false;
 }
 
-/** Scene 1: published page with link promotion inspired by the home showcase. */
+/** Scene 1: published page, with a link dragged to another position. */
 function PublishedPageScene({ running }: { running: boolean }) {
   return (
-    <div className={cx("flex h-full flex-col justify-between", running && "lp-stage-enter")}>
+    <div
+      className={cx(
+        "flex h-full flex-col justify-between",
+        running && "lp-stage-enter",
+      )}
+    >
       <div className="flex items-center gap-3 border-b border-line pb-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-small font-semibold text-ink">
           CA
@@ -82,10 +87,10 @@ function PublishedPageScene({ running }: { running: boolean }) {
       </div>
 
       <div className="relative my-2.5 h-[124px] w-full">
-        {/* Primary link glides from bottom slot to top slot */}
+        {/* This link is dragged from the bottom slot to the top one */}
         <div
           className={cx(
-            "absolute inset-x-0 top-0 z-10 flex h-9 items-center gap-2.5 rounded-pill bg-accent px-3.5 text-on-accent",
+            "absolute inset-x-0 top-0 z-10 flex h-9 items-center gap-2.5 rounded-[12px] border border-line bg-surface px-3.5 text-ink",
             running && "lp-link-promote",
           )}
         >
@@ -104,7 +109,7 @@ function PublishedPageScene({ running }: { running: boolean }) {
         {/* Middle link shifts cleanly down one slot */}
         <div
           className={cx(
-            "absolute top-[44px] left-0 flex h-9 w-[88%] items-center gap-2.5 rounded-pill bg-lilac px-3.5 text-ink",
+            "absolute top-[44px] left-0 flex h-9 w-full items-center gap-2.5 rounded-[12px] border border-line bg-surface px-3.5 text-ink",
             running && "lp-link-shift-1",
           )}
         >
@@ -117,7 +122,7 @@ function PublishedPageScene({ running }: { running: boolean }) {
         {/* Bottom link shifts cleanly down one slot */}
         <div
           className={cx(
-            "absolute top-[88px] left-0 flex h-9 w-[74%] items-center gap-2.5 rounded-pill bg-peach px-3.5 text-ink",
+            "absolute top-[88px] left-0 flex h-9 w-full items-center gap-2.5 rounded-[12px] border border-line bg-surface px-3.5 text-ink",
             running && "lp-link-shift-2",
           )}
         >
@@ -129,7 +134,7 @@ function PublishedPageScene({ running }: { running: boolean }) {
       </div>
 
       <p className="text-small text-ink-muted">
-        O link principal vai para o topo com um toque.
+        Arraste para deixar os links na ordem que quiser.
       </p>
     </div>
   );
@@ -138,17 +143,22 @@ function PublishedPageScene({ running }: { running: boolean }) {
 /** Scene 2: animated weekly clicks chart and top link breakdown. */
 function ClicksAnalyticsScene({ running }: { running: boolean }) {
   return (
-    <div className={cx("flex h-full flex-col justify-between", running && "lp-stage-enter")}>
+    <div
+      className={cx(
+        "flex h-full flex-col justify-between",
+        running && "lp-stage-enter",
+      )}
+    >
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-small text-ink-muted">Cliques nos últimos 7 dias</p>
+          <p className="text-small text-ink-muted">
+            Cliques nos últimos 7 dias
+          </p>
           <p className="font-display text-display-md font-bold text-ink tabular-nums">
             1.284
           </p>
         </div>
-        <span className="text-small font-semibold text-positive tabular-nums">
-          +18% esta semana
-        </span>
+        <span className="text-small text-ink-muted">No Pro, por link</span>
       </div>
 
       <div
@@ -226,7 +236,12 @@ function ShareScene({ running }: { running: boolean }) {
   const showCopied = !running || copied;
 
   return (
-    <div className={cx("flex h-full flex-col justify-between", running && "lp-stage-enter")}>
+    <div
+      className={cx(
+        "flex h-full flex-col justify-between",
+        running && "lp-stage-enter",
+      )}
+    >
       <div className="flex items-center justify-between gap-2 rounded-pill border border-line bg-paper py-2 pr-2 pl-4">
         <span className="truncate text-small font-medium text-ink">
           linkmural.com/aurora

@@ -4,7 +4,6 @@ export type NicheVertical =
 export type NichePreviewLink = {
   title: string;
   subtitle: string;
-  accent?: boolean;
 };
 
 export type NicheItem = {
@@ -33,9 +32,9 @@ export type NicheItem = {
 };
 
 export const VERTICAL_LABELS: Record<NicheVertical, string> = {
-  profissionais: "Profissionais Liberais e Serviços",
-  "negocios-locais": "Negócios Locais e Varejo",
-  "criadores-b2b": "Criadores, Infoprodutores e B2B",
+  profissionais: "Profissionais liberais e serviços",
+  "negocios-locais": "Negócios locais e varejo",
+  "criadores-b2b": "Criadores, infoprodutores e B2B",
 };
 
 export const NICHES: NicheItem[] = [
@@ -65,7 +64,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar consulta pelo WhatsApp",
           subtitle: "Atendimento presencial e telemedicina",
-          accent: true,
         },
         {
           title: "Perfil no Doctoralia",
@@ -117,7 +115,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Privacidade e LGPD",
         description:
-          "Acompanhe cliques por botão e origem sem coletar dados sensíveis nem IP dos pacientes.",
+          "Acompanhe visitas e origem sem coletar dados sensíveis nem IP dos pacientes. No Pro, veja também os cliques de cada botão.",
       },
     ],
     faqs: [
@@ -131,7 +129,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Consigo saber quantos pacientes clicaram no botão do WhatsApp?",
-        a: "Sim. O painel registra cliques por link e mostra de qual rede social vieram as visitas.",
+        a: "Sim, no plano Pro o painel mostra os cliques de cada link. Em todos os planos, você vê de qual rede social vieram as visitas.",
       },
     ],
     relatedSlugs: ["dentistas", "psicologos", "clinicas-de-estetica"],
@@ -160,7 +158,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Falar com o escritório",
           subtitle: "Atendimento via WhatsApp comercial",
-          accent: true,
         },
         {
           title: "Áreas de atuação",
@@ -255,7 +252,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar avaliação no WhatsApp",
           subtitle: "Resposta rápida da recepção",
-          accent: true,
         },
         {
           title: "Tratamentos",
@@ -350,7 +346,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar primeira sessão",
           subtitle: "Conversar pelo WhatsApp",
-          accent: true,
         },
         {
           title: "Sobre a abordagem TCC",
@@ -446,7 +441,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Solicitar orçamento de projeto",
           subtitle: "Briefing rápido pelo WhatsApp",
-          accent: true,
         },
         {
           title: "Portfólio no Behance",
@@ -546,7 +540,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Falar no WhatsApp agora",
           subtitle: "Atendimento personalizado para compra",
-          accent: true,
         },
         {
           title: "Imóveis em destaque",
@@ -608,7 +601,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "Posso gerenciar páginas separadas para lançamentos diferentes?",
-        a: "Cada conta tem 1 página. Nela, você cria um link para cada lançamento e deixa em destaque o que está divulgando.",
+        a: "Cada conta tem 1 página. Nela, você cria um link para cada lançamento e deixa no topo o que está divulgando.",
       },
       {
         q: "O cliente consegue salvar meu telefone na agenda?",
@@ -646,7 +639,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Pedir pelo Delivery Próprio",
           subtitle: "Taxa reduzida + cupom no 1º pedido",
-          accent: true,
         },
         {
           title: "Ver Cardápio Digital",
@@ -746,7 +738,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar avaliação pelo WhatsApp",
           subtitle: "Horários disponíveis esta semana",
-          accent: true,
         },
         {
           title: "Menu de Procedimentos",
@@ -793,7 +784,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Métricas por procedimento e anúncio",
         description:
-          "Saiba quais tratamentos despertam mais cliques e quais campanhas dão mais retorno.",
+          "No Pro, saiba quais tratamentos recebem mais cliques e de quais campanhas eles vêm.",
       },
       {
         title: "Chave Pix com botão de copiar",
@@ -842,7 +833,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Quero minha Consultoria Online",
           subtitle: "Treino personalizado + suporte semanal",
-          accent: true,
         },
         {
           title: "Agendar aula experimental",
@@ -882,9 +872,9 @@ export const NICHES: NicheItem[] = [
     ],
     technicalHighlights: [
       {
-        title: "Botão principal em destaque",
+        title: "Link principal no topo",
         description:
-          "Coloque a aula experimental ou o plano principal no topo, com a cor de destaque.",
+          "Arraste a aula experimental ou o plano principal para o começo da lista.",
       },
       {
         title: "Rastreamento de origem (Reels, TikTok, Ads)",
@@ -900,7 +890,7 @@ export const NICHES: NicheItem[] = [
     faqs: [
       {
         q: "Posso separar links para novos alunos e alunos já matriculados?",
-        a: "Sim. Você pode colocar a oferta de matrícula/consultoria no topo em destaque e os acessos de alunos nos links abaixo.",
+        a: "Sim. Você pode colocar a oferta de matrícula/consultoria no topo e os acessos de alunos nos links abaixo.",
       },
       {
         q: "Posso incluir link de pagamento do Stripe, Mercado Pago ou Kiwify?",
@@ -938,7 +928,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Comprar Nova Coleção",
           subtitle: "Acesse a loja virtual oficial",
-          accent: true,
         },
         {
           title: "Catálogo no WhatsApp",
@@ -985,7 +974,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Métricas de clique por coleção",
         description:
-          "Veja quantos cliques cada campanha gerou no e-commerce versus WhatsApp.",
+          "No Pro, compare os cliques da loja virtual com os do WhatsApp.",
       },
       {
         title: "Chave Pix e QR Code na loja física",
@@ -1004,7 +993,7 @@ export const NICHES: NicheItem[] = [
       },
       {
         q: "É melhor usar o linkmural ou um site feito no Canva para loja?",
-        a: "O linkmural abre mais rápido no navegador do Instagram, mede cliques por botão e permite atualizar links de coleção pelo celular sem quebrar o layout.",
+        a: "O linkmural abre mais rápido no navegador do Instagram, mostra visitas e cliques e permite atualizar links de coleção pelo celular sem quebrar o layout.",
       },
     ],
     relatedSlugs: [
@@ -1042,7 +1031,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Meus achadinhos e links",
           subtitle: "Amazon, Mercado Livre e cupons",
-          accent: true,
         },
         {
           title: "Canal no YouTube",
@@ -1142,7 +1130,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Inscrições Abertas · Método Escala",
           subtitle: "Últimas vagas da turma com bônus",
-          accent: true,
         },
         {
           title: "Baixar Guia Gratuito",
@@ -1162,7 +1149,7 @@ export const NICHES: NicheItem[] = [
       {
         title: "Oferta principal / Lançamento ativo",
         impact:
-          "Concentra atenção no CTA prioritário do momento com card em destaque no topo.",
+          "Concentra atenção no CTA prioritário do momento com o card principal no topo.",
       },
       {
         title: "Isca digital para captura de leads",
@@ -1242,7 +1229,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Ouça 'Madrugada' no Spotify",
           subtitle: "Novo single + playlist oficial",
-          accent: true,
         },
         {
           title: "Apple Music & Deezer",
@@ -1342,7 +1328,6 @@ export const NICHES: NicheItem[] = [
         {
           title: "Agendar reunião diagnóstica",
           subtitle: "30 min gratuitos via Google Meet",
-          accent: true,
         },
         {
           title: "Portfólio e Cases",

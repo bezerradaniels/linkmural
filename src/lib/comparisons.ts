@@ -97,7 +97,7 @@ export const COMPARISONS: ComparisonItem[] = [
       {
         feature: "Formato de layout",
         linkmural:
-          "Botão principal em destaque, 8 estilos e, no Pro, galeria, vídeo e cards de serviço",
+          "Links na ordem que você quiser, 8 estilos e, no Pro, galeria, vídeo e cards de serviço",
         competitor: "Lista de links, com links em destaque a partir do Starter",
       },
     ],
@@ -175,8 +175,7 @@ export const COMPARISONS: ComparisonItem[] = [
     table: [
       {
         feature: "Formato da página",
-        linkmural:
-          "Uma coluna, com botão principal em destaque. Você arrasta para ordenar.",
+        linkmural: "Uma coluna de links. Você arrasta para ordenar.",
       },
       {
         feature: "Métricas de cliques e origem (UTM)",

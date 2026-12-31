@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Segmented, cx } from "@/components/ui";
+import { Segmented, cx, optionClasses } from "@/components/ui";
 import { PLANS, yearlySavingsPercent, type BillingInterval } from "@/lib/plans";
 
 type Ctx = {
@@ -57,7 +57,7 @@ export function BillingToggle({ className }: { className?: string }) {
 }
 
 /**
- * Site version of the switch (MIV v2): two pill radios, as on the home.
+ * Site version of the switch (MIV v2): two radios, as on the home.
  * The savings note sits beside it, not inside the label.
  */
 export function BillingRadio({ note }: { note?: string }) {
@@ -71,17 +71,16 @@ export function BillingRadio({ note }: { note?: string }) {
   return (
     <fieldset className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
       <legend className="sr-only">Periodicidade da cobrança</legend>
-      <div className="inline-flex rounded-pill border border-line bg-surface p-1">
+      <div className="inline-flex gap-1 rounded-[14px] bg-hover p-1">
         {options.map(([value, label]) => (
           <label
             key={value}
             className={cx(
-              "flex min-h-11 cursor-pointer items-center rounded-pill px-5 text-body-lg font-medium",
-              "transition-[background-color,color] duration-(--duration-base) ease-out",
+              "flex min-h-11 cursor-pointer items-center rounded-[10px] px-5 text-body font-semibold",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink",
               interval === value
-                ? "bg-ink text-paper"
-                : "text-ink-muted hover:text-ink",
+                ? optionClasses(true)
+                : "border border-transparent text-ink-muted transition-colors hover:text-ink",
             )}
           >
             <input

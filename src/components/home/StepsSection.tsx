@@ -13,7 +13,7 @@ const STEPS = [
   },
   {
     title: "Adicione seus links",
-    text: "WhatsApp, agenda, cardápio, Pix e redes. O mais importante vai para o topo.",
+    text: "WhatsApp, agenda, cardápio, Pix e redes. Arraste para mudar a ordem.",
   },
   {
     title: "Compartilhe",
@@ -68,7 +68,9 @@ function AddressStepVisual({ running }: { running: boolean }) {
   }, [running, slugIndex, typedCount, phase]);
 
   const currentSlug = DEMO_SLUGS[slugIndex];
-  const visibleSlug = running ? currentSlug.slice(0, typedCount) : DEMO_SLUGS[0];
+  const visibleSlug = running
+    ? currentSlug.slice(0, typedCount)
+    : DEMO_SLUGS[0];
   const isConfirmed = !running || phase === "confirmed";
 
   return (
@@ -119,9 +121,7 @@ function AddressStepVisual({ running }: { running: boolean }) {
         className={cx(
           "flex items-center gap-1.5 text-caption font-medium text-positive",
           "transition-[opacity,transform] duration-(--duration-base) ease-out",
-          isConfirmed
-            ? "translate-y-0 opacity-100"
-            : "translate-y-1 opacity-0",
+          isConfirmed ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
         )}
       >
         <span className="size-1.5 rounded-full bg-positive" />
@@ -222,7 +222,7 @@ function ShareStepVisual({ running }: { running: boolean }) {
         {/* Small floating confirmation badge on share beat */}
         <span
           className={cx(
-            "pointer-events-none absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-action text-on-action shadow-sm opacity-0",
+            "pointer-events-none absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-action text-on-action opacity-0 shadow-sm",
             running && "step-share-spark",
           )}
         >

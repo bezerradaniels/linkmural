@@ -42,7 +42,7 @@ const PILLARS = [
   {
     title: "Aumentar conversões",
     description:
-      "Destaque o botão principal e, no Pro, mostre cards de serviço com preço, galeria de fotos e vídeo do YouTube.",
+      "Coloque os links na ordem que quiser e, no Pro, mostre cards de serviço com preço, galeria de fotos e vídeo do YouTube.",
   },
   {
     title: "Capturar contatos e leads",
@@ -70,7 +70,7 @@ const OVERVIEW_TABLE = [
   {
     criterion: "Início gratuito",
     linkmural:
-      "Grátis para sempre (R$ 0): 1 página, até 5 links, 8 estilos com logo e capa e métricas de 7 ou 30 dias.",
+      "Grátis para sempre (R$ 0): 1 página, até 5 links, 8 estilos com logo e capa e métricas dos últimos 30 dias.",
     traditional:
       "Há planos grátis. No Linktree e no Bio Sites, sem limite de quantidade de links.",
   },

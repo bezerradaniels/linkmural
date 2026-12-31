@@ -33,7 +33,11 @@ type SlugCheckState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "livre"; slug: string }
-  | { status: "ocupado" | "reservado" | "invalido"; slug: string; suggestions: string[] }
+  | {
+      status: "ocupado" | "reservado" | "invalido";
+      slug: string;
+      suggestions: string[];
+    }
   | { status: "error"; message: string };
 
 function buildNextAfterSignup(
@@ -60,7 +64,7 @@ function SendEmailButton({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {pending ? "Enviando link…" : "Receber link no e-mail →"}
+      {pending ? "Enviando link…" : "Receber link no e-mail"}
     </button>
   );
 }
@@ -73,7 +77,7 @@ function VerifyOtpButton({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {pending ? "Confirmando…" : "Confirmar e entrar →"}
+      {pending ? "Confirmando…" : "Confirmar e entrar"}
     </button>
   );
 }
@@ -147,10 +151,7 @@ export function TikTokConversionLp({
     signInWithEmail,
     initialEmailState,
   );
-  const [otpState, otpAction] = useActionState(
-    verifyEmailOtp,
-    initialOtpState,
-  );
+  const [otpState, otpAction] = useActionState(verifyEmailOtp, initialOtpState);
   const [brandState, brandAction] = useActionState(
     requestBrandSlugAction,
     initialBrandState,
@@ -173,7 +174,11 @@ export function TikTokConversionLp({
 
   // Debounced live availability check
   useEffect(() => {
-    if (!normalizedSlug || normalizedSlug.length < 3 || !isValidSlug(normalizedSlug)) {
+    if (
+      !normalizedSlug ||
+      normalizedSlug.length < 3 ||
+      !isValidSlug(normalizedSlug)
+    ) {
       return;
     }
 
@@ -272,7 +277,7 @@ export function TikTokConversionLp({
     >
       {/* Full-bleed Hero Background Slideshow (smooth crossfade across 4 personas) */}
       {/* On mobile: confined to the top 62dvh so the full height of the model + phone screen is visible above the text card */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[62dvh] select-none overflow-hidden lg:inset-0 lg:size-full">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[62dvh] overflow-hidden select-none lg:inset-0 lg:size-full">
         {HERO_SLIDES.map((slide, idx) => {
           const isActive = idx === activeSlide;
           return (
@@ -355,298 +360,312 @@ export function TikTokConversionLp({
               }}
             />
             <div className="relative rounded-[17px] bg-[#141520]/95 p-4 backdrop-blur-md sm:p-5">
-            {isSent ? (
-              /* Step 3: Email sent + 6-digit OTP */
-              <div className="flex flex-col gap-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-                      ✓ Quase lá! Falta só confirmar
-                    </span>
-                    <h2 className="mt-1.5 text-[18px] font-bold text-white">
-                      Confira seu e-mail
-                    </h2>
-                    <p className="mt-0.5 text-[13px] text-white/75">
-                      Enviamos um link de confirmação e um código para{" "}
-                      <strong className="text-white">{emailState.email}</strong>.
-                    </p>
-                  </div>
-                </div>
-
-                <form action={otpAction} className="flex flex-col gap-2.5" noValidate>
-                  <input type="hidden" name="email" value={emailState.email} />
-                  <input type="hidden" name="next" value={nextAfterSignup} />
-
-                  <label className="text-[12px] font-medium text-white/85">
-                    Ou digite o código enviado por e-mail:
-                  </label>
-                  <input
-                    name="token"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={8}
-                    placeholder="00000000"
-                    value={otpDigits}
-                    onChange={(e) => setOtpToken(e.target.value)}
-                    className="h-12 w-full rounded-xl border border-white bg-white px-4 text-center font-mono text-[20px] font-bold tracking-[0.26em] text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
-                  />
-
-                  {otpState.status === "error" && (
-                    <p className="text-[12px] font-medium text-[#FE2C55]">
-                      {otpState.message}
-                    </p>
-                  )}
-
-                  <VerifyOtpButton disabled={otpDigits.length < 6} />
-                </form>
-
-                <button
-                  type="button"
-                  onClick={() => setEditingEmail(true)}
-                  className="cursor-pointer self-center text-[12px] font-medium text-white/70 underline-offset-2 hover:text-white hover:underline"
-                >
-                  Usar outro e-mail
-                </button>
-              </div>
-            ) : step === "slug" ? (
-              /* Step 1: Choose Link Name */
-              <form onSubmit={handleReserveSlug} className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-bold tracking-wide text-white/90 uppercase">
-                    Passo 1 de 2 · Escolha seu link
-                  </span>
-                  {slugState.status === "checking" && (
-                    <span className="text-[12px] text-white/75">
-                      Verificando…
-                    </span>
-                  )}
-                  {slugState.status === "livre" && (
-                    <span className="text-[12px] font-semibold text-accent">
-                      ✓ Disponível!
-                    </span>
-                  )}
-                  {slugState.status === "ocupado" && (
-                    <span className="text-[12px] font-semibold text-[#FE2C55]">
-                      Já em uso
-                    </span>
-                  )}
-                  {famousBrandSlug && !blockedSlug && (
-                    <span className="text-[12px] font-semibold text-[#F59E0B]">
-                      Marca protegida
-                    </span>
-                  )}
-                  {(blockedSlug || slugState.status === "reservado") && (
-                    <span className="text-[12px] font-semibold text-[#FE2C55]">
-                      Não disponível
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-white bg-white px-3.5 shadow-inner focus-within:ring-2 focus-within:ring-accent">
-                  <span className="shrink-0 text-[15px] font-semibold text-[#667085]">
-                    linkmural.com/
-                  </span>
-                  <input
-                    type="text"
-                    value={rawSlug}
-                    onChange={(e) => {
-                      setRawSlug(e.target.value);
-                      setRequestingBrand(false);
-                    }}
-                    placeholder="seunome"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    aria-label="Escolha o endereço da sua página"
-                    className="h-full min-w-0 flex-1 bg-transparent pl-0.5 text-[15px] font-bold text-on-accent placeholder-[#98A2B3] outline-none"
-                  />
-                </div>
-
-                {slugState.status === "invalido" &&
-                  !blockedSlug &&
-                  !famousBrandSlug &&
-                  rawSlug.trim().length > 0 && (
-                    <p className="text-[12px] font-medium text-[#FE2C55]">
-                      Use pelo menos 3 letras ou números (sem espaços).
-                    </p>
-                  )}
-
-                {famousBrandSlug && !blockedSlug && (
-                  <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 p-3 text-[12.5px] text-white/90">
-                    {brandState.status === "sent" &&
-                    brandState.slug === normalizedSlug ? (
-                      <p className="font-medium text-accent">
-                        ✓ Solicitação enviada! Nossa equipe analisará e entrará
-                        em contato pelo e-mail informado.
+              {isSent ? (
+                /* Step 3: Email sent + 6-digit OTP */
+                <div className="flex flex-col gap-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                        ✓ Quase lá! Falta só confirmar
+                      </span>
+                      <h2 className="mt-1.5 text-[18px] font-bold text-white">
+                        Confira seu e-mail
+                      </h2>
+                      <p className="mt-0.5 text-[13px] text-white/75">
+                        Enviamos um link de confirmação e um código para{" "}
+                        <strong className="text-white">
+                          {emailState.email}
+                        </strong>
+                        .
                       </p>
-                    ) : !requestingBrand ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span>Representa oficialmente esta marca?</span>
-                        <button
-                          type="button"
-                          onClick={() => setRequestingBrand(true)}
-                          className="cursor-pointer font-semibold text-accent underline underline-offset-2 hover:brightness-110"
-                        >
-                          Solicitar uso ao administrador →
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        <p className="text-[12px] font-semibold text-white">
-                          Solicitar liberação de{" "}
-                          <span className="text-accent">
-                            linkmural.com/{normalizedSlug}
-                          </span>
-                        </p>
-                        <input
-                          type="email"
-                          name="brand_email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="Seu e-mail corporativo (ex: voce@marca.com)"
-                          className="h-9 w-full rounded-lg border border-white bg-white px-2.5 text-[13px] font-semibold text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
-                        />
-                        {brandState.status === "error" && (
-                          <p className="text-[11.5px] text-[#FE2C55]">
-                            {brandState.message}
-                          </p>
-                        )}
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setRequestingBrand(false)}
-                            className="cursor-pointer px-2 py-1 text-[12px] text-white/70 hover:text-white"
-                          >
-                            Cancelar
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!canSubmitEmail}
-                            onClick={() => {
-                              const fd = new FormData();
-                              fd.set("slug", normalizedSlug);
-                              fd.set("email", email);
-                              brandAction(fd);
-                            }}
-                            className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-on-accent disabled:opacity-50"
-                          >
-                            Enviar solicitação
-                          </button>
-                        </div>
-                      </div>
+                    </div>
+                  </div>
+
+                  <form
+                    action={otpAction}
+                    className="flex flex-col gap-2.5"
+                    noValidate
+                  >
+                    <input
+                      type="hidden"
+                      name="email"
+                      value={emailState.email}
+                    />
+                    <input type="hidden" name="next" value={nextAfterSignup} />
+
+                    <label className="text-[12px] font-medium text-white/85">
+                      Ou digite o código enviado por e-mail:
+                    </label>
+                    <input
+                      name="token"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={8}
+                      placeholder="00000000"
+                      value={otpDigits}
+                      onChange={(e) => setOtpToken(e.target.value)}
+                      className="h-12 w-full rounded-xl border border-white bg-white px-4 text-center font-mono text-[20px] font-bold tracking-[0.26em] text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
+                    />
+
+                    {otpState.status === "error" && (
+                      <p className="text-[12px] font-medium text-[#FE2C55]">
+                        {otpState.message}
+                      </p>
+                    )}
+
+                    <VerifyOtpButton disabled={otpDigits.length < 6} />
+                  </form>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingEmail(true)}
+                    className="cursor-pointer self-center text-[12px] font-medium text-white/70 underline-offset-2 hover:text-white hover:underline"
+                  >
+                    Usar outro e-mail
+                  </button>
+                </div>
+              ) : step === "slug" ? (
+                /* Step 1: Choose Link Name */
+                <form
+                  onSubmit={handleReserveSlug}
+                  className="flex flex-col gap-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-bold tracking-wide text-white/90 uppercase">
+                      Passo 1 de 2 · Escolha seu link
+                    </span>
+                    {slugState.status === "checking" && (
+                      <span className="text-[12px] text-white/75">
+                        Verificando…
+                      </span>
+                    )}
+                    {slugState.status === "livre" && (
+                      <span className="text-[12px] font-semibold text-accent">
+                        ✓ Disponível!
+                      </span>
+                    )}
+                    {slugState.status === "ocupado" && (
+                      <span className="text-[12px] font-semibold text-[#FE2C55]">
+                        Já em uso
+                      </span>
+                    )}
+                    {famousBrandSlug && !blockedSlug && (
+                      <span className="text-[12px] font-semibold text-[#F59E0B]">
+                        Marca protegida
+                      </span>
+                    )}
+                    {(blockedSlug || slugState.status === "reservado") && (
+                      <span className="text-[12px] font-semibold text-[#FE2C55]">
+                        Não disponível
+                      </span>
                     )}
                   </div>
-                )}
 
-                {slugState.status === "error" && (
-                  <p className="text-[12px] text-[#FE2C55]">
-                    {slugState.message}
-                  </p>
-                )}
+                  <div className="flex h-12 items-center overflow-hidden rounded-xl border border-white bg-white px-3.5 shadow-inner focus-within:ring-2 focus-within:ring-accent">
+                    <span className="shrink-0 text-[15px] font-semibold text-[#667085]">
+                      linkmural.com/
+                    </span>
+                    <input
+                      type="text"
+                      value={rawSlug}
+                      onChange={(e) => {
+                        setRawSlug(e.target.value);
+                        setRequestingBrand(false);
+                      }}
+                      placeholder="seunome"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-label="Escolha o endereço da sua página"
+                      className="h-full min-w-0 flex-1 bg-transparent pl-0.5 text-[15px] font-bold text-on-accent placeholder-[#98A2B3] outline-none"
+                    />
+                  </div>
 
-                {(slugState.status === "ocupado" ||
-                  slugState.status === "reservado") &&
-                  slugState.suggestions.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-white/70">
-                        Sugestões:
-                      </span>
-                      {slugState.suggestions.map((sug) => (
-                        <button
-                          key={sug}
-                          type="button"
-                          onClick={() => setRawSlug(sug)}
-                          className="cursor-pointer rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[12px] font-medium text-[#25F4EE] hover:bg-white/15"
-                        >
-                          {sug}
-                        </button>
-                      ))}
+                  {slugState.status === "invalido" &&
+                    !blockedSlug &&
+                    !famousBrandSlug &&
+                    rawSlug.trim().length > 0 && (
+                      <p className="text-[12px] font-medium text-[#FE2C55]">
+                        Use pelo menos 3 letras ou números (sem espaços).
+                      </p>
+                    )}
+
+                  {famousBrandSlug && !blockedSlug && (
+                    <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 p-3 text-[12.5px] text-white/90">
+                      {brandState.status === "sent" &&
+                      brandState.slug === normalizedSlug ? (
+                        <p className="font-medium text-accent">
+                          ✓ Solicitação enviada! Nossa equipe analisará e
+                          entrará em contato pelo e-mail informado.
+                        </p>
+                      ) : !requestingBrand ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span>Representa oficialmente esta marca?</span>
+                          <button
+                            type="button"
+                            onClick={() => setRequestingBrand(true)}
+                            className="cursor-pointer font-semibold text-accent underline underline-offset-2 hover:brightness-110"
+                          >
+                            Solicitar uso ao administrador
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          <p className="text-[12px] font-semibold text-white">
+                            Solicitar liberação de{" "}
+                            <span className="text-accent">
+                              linkmural.com/{normalizedSlug}
+                            </span>
+                          </p>
+                          <input
+                            type="email"
+                            name="brand_email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="Seu e-mail corporativo (ex: voce@marca.com)"
+                            className="h-9 w-full rounded-lg border border-white bg-white px-2.5 text-[13px] font-semibold text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
+                          />
+                          {brandState.status === "error" && (
+                            <p className="text-[11.5px] text-[#FE2C55]">
+                              {brandState.message}
+                            </p>
+                          )}
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setRequestingBrand(false)}
+                              className="cursor-pointer px-2 py-1 text-[12px] text-white/70 hover:text-white"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canSubmitEmail}
+                              onClick={() => {
+                                const fd = new FormData();
+                                fd.set("slug", normalizedSlug);
+                                fd.set("email", email);
+                                brandAction(fd);
+                              }}
+                              className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-on-accent disabled:opacity-50"
+                            >
+                              Enviar solicitação
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                <button
-                  type="submit"
-                  disabled={!isValidSlug(normalizedSlug) || reserving}
-                  className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.35)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75"
-                >
-                  {reserving ? "Reservando…" : `${variant.cta} →`}
-                </button>
-              </form>
-            ) : (
-              /* Step 2: Enter Email to Send Confirmation */
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/15 px-3 py-2">
-                  <span className="truncate text-[13px] font-semibold text-accent">
-                    ✓ linkmural.com/{reservedSlug} reservado
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setStep("slug")}
-                    className="shrink-0 cursor-pointer text-[12px] font-medium text-white/80 underline hover:text-white"
-                  >
-                    Alterar
-                  </button>
-                </div>
-
-                <form
-                  action={(fd) => {
-                    trackGaEvent("login_iniciado", {
-                      metodo: "email",
-                      hero_variant: variantKey,
-                    });
-                    setEditingEmail(false);
-                    emailAction(fd);
-                  }}
-                  className="flex flex-col gap-2.5"
-                  noValidate
-                >
-                  <input type="hidden" name="next" value={nextAfterSignup} />
-                  <label className="text-[12px] font-bold tracking-wide text-white/90 uppercase">
-                    Passo 2 de 2 · Para qual e-mail enviamos o acesso?
-                  </label>
-                  <input
-                    name="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="voce@seunegocio.com.br"
-                    className="h-12 w-full rounded-xl border border-white bg-white px-3.5 text-[15px] font-semibold text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
-                  />
-
-                  {emailState.status === "error" && (
-                    <p className="text-[12px] font-medium text-[#FE2C55]">
-                      {emailState.message}
+                  {slugState.status === "error" && (
+                    <p className="text-[12px] text-[#FE2C55]">
+                      {slugState.message}
                     </p>
                   )}
 
-                  <SendEmailButton disabled={!canSubmitEmail} />
-                </form>
+                  {(slugState.status === "ocupado" ||
+                    slugState.status === "reservado") &&
+                    slugState.suggestions.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-white/70">
+                          Sugestões:
+                        </span>
+                        {slugState.suggestions.map((sug) => (
+                          <button
+                            key={sug}
+                            type="button"
+                            onClick={() => setRawSlug(sug)}
+                            className="cursor-pointer rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[12px] font-medium text-[#25F4EE] hover:bg-white/15"
+                          >
+                            {sug}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
-                <form
-                  action={signInWithGoogle}
-                  onSubmit={() =>
-                    trackGaEvent("login_iniciado", {
-                      metodo: "google",
-                      hero_variant: variantKey,
-                    })
-                  }
-                >
-                  <input type="hidden" name="next" value={nextAfterSignup} />
                   <button
                     type="submit"
-                    className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 text-[13px] font-semibold text-white transition-colors hover:bg-white/15"
+                    disabled={!isValidSlug(normalizedSlug) || reserving}
+                    className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-on-accent shadow-[0_0_24px_rgba(56,189,248,0.35)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75"
                   >
-                    Ou continuar com Google
+                    {reserving ? "Reservando…" : variant.cta}
                   </button>
                 </form>
-              </div>
-            )}
+              ) : (
+                /* Step 2: Enter Email to Send Confirmation */
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/15 px-3 py-2">
+                    <span className="truncate text-[13px] font-semibold text-accent">
+                      ✓ linkmural.com/{reservedSlug} reservado
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStep("slug")}
+                      className="shrink-0 cursor-pointer text-[12px] font-medium text-white/80 underline hover:text-white"
+                    >
+                      Alterar
+                    </button>
+                  </div>
+
+                  <form
+                    action={(fd) => {
+                      trackGaEvent("login_iniciado", {
+                        metodo: "email",
+                        hero_variant: variantKey,
+                      });
+                      setEditingEmail(false);
+                      emailAction(fd);
+                    }}
+                    className="flex flex-col gap-2.5"
+                    noValidate
+                  >
+                    <input type="hidden" name="next" value={nextAfterSignup} />
+                    <label className="text-[12px] font-bold tracking-wide text-white/90 uppercase">
+                      Passo 2 de 2 · Para qual e-mail enviamos o acesso?
+                    </label>
+                    <input
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="voce@seunegocio.com.br"
+                      className="h-12 w-full rounded-xl border border-white bg-white px-3.5 text-[15px] font-semibold text-on-accent placeholder-[#98A2B3] outline-none focus:ring-2 focus:ring-accent"
+                    />
+
+                    {emailState.status === "error" && (
+                      <p className="text-[12px] font-medium text-[#FE2C55]">
+                        {emailState.message}
+                      </p>
+                    )}
+
+                    <SendEmailButton disabled={!canSubmitEmail} />
+                  </form>
+
+                  <form
+                    action={signInWithGoogle}
+                    onSubmit={() =>
+                      trackGaEvent("login_iniciado", {
+                        metodo: "google",
+                        hero_variant: variantKey,
+                      })
+                    }
+                  >
+                    <input type="hidden" name="next" value={nextAfterSignup} />
+                    <button
+                      type="submit"
+                      className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 text-[13px] font-semibold text-white transition-colors hover:bg-white/15"
+                    >
+                      Ou continuar com Google
+                    </button>
+                  </form>
+                </div>
+              )}
             </div>
           </div>
         </div>

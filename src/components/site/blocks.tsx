@@ -289,77 +289,89 @@ export function LinkList({
 
 /**
  * Comparison table: first column names the row, the highlighted one
- * (linkmural by default) sits on accent-soft, the rest are muted. Scrolls sideways on small screens.
+ * (linkmural by default) sits on accent-soft, the rest are muted. Fits a phone up to 3 columns.
  */
 export function DataTable({
   caption,
   head,
   rows,
-  minWidth = 640,
+  minWidth,
   highlight = 1,
 }: {
   caption?: string;
   head: string[];
   rows: ReactNode[][];
+  /** Only for tables with too many columns for a phone: below it, they scroll. */
   minWidth?: number;
   /** Column drawn on accent-soft (linkmural, or the featured plan). */
   highlight?: number;
 }) {
   return (
-    <div className="overflow-x-auto rounded-[20px] border border-line bg-surface">
-      <table
-        style={{ minWidth }}
-        className="w-full border-collapse text-left text-body"
-      >
-        {caption && <caption className="sr-only">{caption}</caption>}
-        <thead>
-          <tr className="border-b border-line">
-            {head.map((h, i) => (
-              <th
-                key={h}
-                scope="col"
-                className={cx(
-                  "px-5 py-4 align-bottom text-small font-semibold",
-                  i === highlight
-                    ? "bg-accent-soft text-ink"
-                    : "text-ink-muted",
-                )}
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, r) => (
-            <tr key={r} className="border-b border-line last:border-b-0">
-              {row.map((cell, i) =>
-                i === 0 ? (
-                  <th
-                    key={i}
-                    scope="row"
-                    className="w-[22%] px-5 py-4 align-top font-semibold text-ink"
-                  >
-                    {cell}
-                  </th>
-                ) : (
-                  <td
-                    key={i}
-                    className={cx(
-                      "px-5 py-4 align-top",
-                      i === highlight
-                        ? "bg-accent-soft/40 text-ink"
-                        : "text-ink-muted",
-                    )}
-                  >
-                    {cell}
-                  </td>
-                ),
-              )}
+    <div className="flex flex-col gap-2">
+      {minWidth && (
+        <p className="text-small text-ink-muted md:hidden">
+          Deslize a tabela para o lado para ver todas as colunas.
+        </p>
+      )}
+      <div className="overflow-x-auto rounded-[20px] border border-line bg-surface">
+        <table
+          style={{ minWidth }}
+          className="w-full border-collapse text-left text-small sm:text-body"
+        >
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <thead>
+            <tr className="border-b border-line">
+              {head.map((h, i) => (
+                <th
+                  key={h}
+                  scope="col"
+                  className={cx(
+                    "px-3 py-3 align-bottom text-small font-semibold sm:px-5 sm:py-4",
+                    i === highlight
+                      ? "bg-accent-soft text-ink"
+                      : "text-ink-muted",
+                  )}
+                >
+                  {h}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, r) => (
+              <tr key={r} className="border-b border-line last:border-b-0">
+                {row.map((cell, i) =>
+                  i === 0 ? (
+                    <th
+                      key={i}
+                      scope="row"
+                      className={cx(
+                        "px-3 py-3 align-top font-semibold text-ink sm:w-[22%] sm:px-5 sm:py-4",
+                        !minWidth && "w-[34%]",
+                      )}
+                    >
+                      {cell}
+                    </th>
+                  ) : (
+                    <td
+                      key={i}
+                      className={cx(
+                        "px-3 py-3 align-top sm:px-5 sm:py-4",
+                        !minWidth && "hyphens-auto",
+                        i === highlight
+                          ? "bg-accent-soft/40 text-ink"
+                          : "text-ink-muted",
+                      )}
+                    >
+                      {cell}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

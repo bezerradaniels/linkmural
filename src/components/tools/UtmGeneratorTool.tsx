@@ -111,15 +111,18 @@ function UtmGeneratorInner() {
   );
   const rows = useMemo(() => parseStoredRows(rawRows), [rawRows]);
 
-  function setRows(updater: UtmSheetRow[] | ((prev: UtmSheetRow[]) => UtmSheetRow[])) {
+  function setRows(
+    updater: UtmSheetRow[] | ((prev: UtmSheetRow[]) => UtmSheetRow[]),
+  ) {
     const next = typeof updater === "function" ? updater(rows) : updater;
     persistRows(next);
   }
 
   // QR dialog target
-  const [qrTarget, setQrTarget] = useState<{ url: string; label: string } | null>(
-    null,
-  );
+  const [qrTarget, setQrTarget] = useState<{
+    url: string;
+    label: string;
+  } | null>(null);
 
   const urlHasExistingUtm = hasUtmParams(baseUrl);
   const validUrl = supportsUtmUrl(baseUrl);
@@ -175,7 +178,9 @@ function UtmGeneratorInner() {
     if (keepFields) {
       setLabel("");
       setContent("");
-      toast("Link adicionado à planilha. Ajuste o conteúdo para a próxima variação.");
+      toast(
+        "Link adicionado à planilha. Ajuste o conteúdo para a próxima variação.",
+      );
     } else {
       setLabel("");
       setSource("");
@@ -488,7 +493,10 @@ function UtmGeneratorInner() {
             <h2 className="font-display text-title tracking-[-0.02em]">
               Sua planilha de UTMs
             </h2>
-            <Badge variant="neutral" dot={rows.length > 0 ? "positive" : undefined}>
+            <Badge
+              variant="neutral"
+              dot={rows.length > 0 ? "positive" : undefined}
+            >
               {rows.length} {rows.length === 1 ? "link" : "links"}
             </Badge>
           </div>
@@ -679,7 +687,7 @@ function UtmGeneratorInner() {
                             {finalUrl}
                           </button>
                         ) : (
-                          <span className="text-[11px] text-danger">
+                          <span className="text-danger text-[11px]">
                             URL inválida
                           </span>
                         )}
@@ -692,7 +700,7 @@ function UtmGeneratorInner() {
                             disabled={!finalUrl}
                             aria-label="Copiar URL final"
                             title="Copiar URL final"
-                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40"
+                            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40 sm:size-9"
                           >
                             <Icon name="copy" size={14} />
                           </button>
@@ -707,7 +715,7 @@ function UtmGeneratorInner() {
                             disabled={!finalUrl}
                             aria-label="Gerar QR Code"
                             title="Gerar QR Code"
-                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40"
+                            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink disabled:opacity-40 sm:size-9"
                           >
                             <Icon name="qr" size={14} />
                           </button>
@@ -716,7 +724,7 @@ function UtmGeneratorInner() {
                             onClick={() => duplicateRow(row)}
                             aria-label="Duplicar linha"
                             title="Duplicar linha"
-                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink"
+                            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-ink sm:size-9"
                           >
                             <Icon name="plus" size={14} />
                           </button>
@@ -725,7 +733,7 @@ function UtmGeneratorInner() {
                             onClick={() => removeRow(row.id)}
                             aria-label="Remover linha"
                             title="Remover linha"
-                            className="inline-flex size-11 sm:size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink-muted hover:border-danger hover:text-danger"
+                            className="hover:border-danger hover:text-danger inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-paper text-ink-muted sm:size-9"
                           >
                             <Icon name="close" size={14} />
                           </button>
@@ -740,8 +748,8 @@ function UtmGeneratorInner() {
         )}
 
         <p className="text-caption text-ink-muted">
-          Seus links ficam salvos apenas no seu navegador (localStorage) — nada
-          é enviado para nossos servidores.
+          Seus links ficam salvos apenas no seu navegador — nada é enviado para
+          nossos servidores.
         </p>
       </section>
 

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CookiePreferencesButton } from "./CookieNotice";
 import { appHref } from "@/lib/redirect";
 
 const COLUMNS = [
@@ -77,6 +78,9 @@ export function SiteFooter() {
                   {label}
                 </Link>
               ))}
+              {col.title === "Linkmural" && (
+                <CookiePreferencesButton className="flex min-h-11 items-center text-small text-paper/70 transition-colors duration-(--duration-fast) ease-out hover:text-paper" />
+              )}
             </nav>
           ))}
         </div>

@@ -120,7 +120,7 @@ const FEATURES: {
     icon: "chart",
     tint: "bg-accent-soft",
     title: "Cliques sem dados pessoais",
-    text: "Veja quantas pessoas tocaram em cada botão, sem guardar quem visitou.",
+    text: "Veja visitas e toques sem guardar quem visitou. No Pro, o total de cada botão.",
   },
   {
     icon: "smartphone",
@@ -221,7 +221,7 @@ export default async function Home({
       name: PLANS.pro.label,
       ...PLAN_COPY.pro,
       price: planPrices("pro"),
-      cta: billingEnabled ? `Assinar ${PLANS.pro.label}` : "Criar conta grátis",
+      cta: billingEnabled ? `Assinar ${PLANS.pro.label}` : null,
       highlight: true,
     },
   ];
@@ -283,28 +283,8 @@ export default async function Home({
                 <h2 className={H2}>Tudo o que o cliente procura, num toque</h2>
                 <p className="max-w-[46ch] text-body-lg text-ink-muted">
                   Monte a página com os botões que o seu negócio usa de verdade.
-                  O mais importante fica no topo, em azul. Os outros vêm logo
-                  abaixo, na ordem que você quiser.
+                  Você escolhe a ordem e muda quando quiser.
                 </p>
-              </div>
-
-              <div
-                aria-hidden="true"
-                className="flex flex-col gap-2.5 rounded-[28px] border border-line bg-surface p-5"
-              >
-                {[
-                  ["Agendar consulta", "bg-action text-on-action", "w-full"],
-                  ["Convênios aceitos", "bg-lilac text-ink", "w-[82%]"],
-                  ["Como chegar", "bg-peach text-ink", "w-[64%]"],
-                ].map(([label, color, width], i) => (
-                  <span
-                    key={label}
-                    style={{ animationDelay: `${i * 80}ms` }}
-                    className={`flex min-h-12 origin-left animate-grow-x items-center rounded-[14px] px-4 text-body-lg font-semibold ${color} ${width}`}
-                  >
-                    {label}
-                  </span>
-                ))}
               </div>
             </div>
 
@@ -363,8 +343,9 @@ export default async function Home({
             <div className="flex flex-col gap-5 lg:order-2">
               <h2 className={H2}>Saiba o que traz cliente até você</h2>
               <p className="max-w-[46ch] text-body-lg text-ink-muted">
-                Acompanhe as visitas da semana e quais botões recebem mais
-                toques. Não guardamos IP nem dados pessoais de quem visita.
+                Acompanhe as visitas da semana e de onde elas vêm. No Pro, veja
+                também quais botões recebem mais toques. Não guardamos IP nem
+                dados pessoais de quem visita.
               </p>
             </div>
 

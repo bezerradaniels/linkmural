@@ -13,7 +13,7 @@ export const PLAN_COPY: Record<Plan, { summary: string; features: string[] }> =
         `1 página com até ${PLANS.free.maxLinks} links`,
         "Logo, capa, fonte, cores e fundo liso ou degradê",
         "Link de WhatsApp, Pix com botão de copiar e QR Code",
-        "Visitas e cliques da página em 7 ou 30 dias",
+        "Visitas e cliques da página nos últimos 30 dias",
       ],
     },
     pro: {

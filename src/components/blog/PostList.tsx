@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CoverImage, PhotoCredits } from "@/components/blog/Cover";
-import { cx } from "@/components/ui";
+import { cx, optionClasses } from "@/components/ui";
 import {
   BLOG_CATEGORIES,
   formatPostDate,
@@ -189,10 +189,8 @@ function CategoryNav({
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           className={cx(
-            "inline-flex min-h-11 items-center rounded-pill border px-4 text-body font-medium",
-            item.active
-              ? "border-ink bg-ink text-paper"
-              : "border-line bg-surface text-ink hover:bg-hover",
+            "inline-flex min-h-11 items-center rounded-[12px] px-4 text-body font-medium",
+            optionClasses(Boolean(item.active)),
           )}
         >
           {item.label}

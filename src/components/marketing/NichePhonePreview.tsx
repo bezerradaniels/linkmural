@@ -1,89 +1,63 @@
-import { Icon, cx } from "@/components/ui";
+import {
+  BRAND_PALETTE,
+  LinkPagePreview,
+} from "@/components/home/LinkPagePreview";
+import type { IconName } from "@/components/ui/icons";
 import type { NicheItem } from "@/lib/niches";
 
-/**
- * Server-rendered phone mockup of a linkmural page for a niche route, in the
- * same frame as the home preview (brand tokens, flat cards, one accent).
- */
+/** First match wins, so the more specific words come first. */
+const ICONS: [RegExp, IconName][] = [
+  [/avaliaç(ão|ões).*google|depoimento|resultados|5★/i, "reviews"],
+  [/whatsapp|falar com/i, "chat"],
+  [/como chegar|localização|endereço|maps|mesa/i, "pin"],
+  [/agendar|reunião|ingressos/i, "calendar"],
+  [/cardápio|menu|tabela|tratamentos|serviços|áreas/i, "menu"],
+  [/pedir|comprar|catálogo|achadinhos/i, "bag"],
+  [/simular|orçamento|convênios/i, "payment"],
+  [/portfólio|pinterest|imóve(l|is)/i, "image"],
+  [/youtube|spotify|music|aulas/i, "play"],
+  [/newsletter|publis/i, "mail"],
+  [/guia|artigos|materiais/i, "pdf"],
+];
+
+function iconFor(title: string): IconName {
+  return ICONS.find(([words]) => words.test(title))?.[1] ?? "link";
+}
+
+/** Example page for a niche, in the same phone as the home preview. */
 export function NichePhonePreview({ niche }: { niche: NicheItem }) {
   const { preview } = niche;
   const initials = preview.displayName
     .replace(/^(Dra?\.|Dr\.)\s+/, "")
     .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w))
     .slice(0, 2)
     .map((w) => w[0])
     .join("")
     .toUpperCase();
 
   return (
-    <figure
-      aria-label={`Prévia de uma página do linkmural para ${niche.name}`}
-      className="w-[300px] rounded-[44px] border-[9px] border-ink bg-ink shadow-lg sm:w-[320px]"
-    >
-      <div className="flex flex-col overflow-hidden rounded-[35px] bg-paper text-ink">
-        <div
-          aria-hidden="true"
-          className="flex items-center justify-between px-6 pt-3 pb-1 text-small font-semibold tabular-nums"
-        >
-          <span>9:41</span>
-          <span className="h-5 w-20 rounded-pill bg-ink" />
-          <span className="w-8" />
-        </div>
-
-        <div className="flex flex-col items-center gap-1.5 px-5 pt-4 text-center">
-          <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-body font-semibold text-ink">
-            {initials}
-          </span>
-          <p className="pt-1 text-body-lg font-semibold tracking-[-0.01em]">
-            {preview.displayName}
-          </p>
-          <p className="text-small text-ink-muted">{preview.tagline}</p>
-          <p className="inline-flex items-center gap-1 text-small text-ink-muted">
-            <Icon name="pin" size={14} />
-            {preview.city}
-          </p>
-        </div>
-
-        <ul className="flex flex-col gap-2 px-4 pt-5">
-          {preview.links.map((link) => (
-            <li
-              key={link.title}
-              className={cx(
-                "flex flex-col justify-between gap-1 rounded-[16px] p-3",
-                link.accent
-                  ? "bg-action text-on-action"
-                  : "border border-line bg-surface text-ink",
-              )}
-            >
-              <span className="flex items-start justify-between gap-2 text-small leading-tight font-semibold">
-                {link.title}
-                <Icon name="arrow" size={14} className="mt-px shrink-0" />
-              </span>
-              <span
-                className={cx(
-                  "text-caption leading-snug",
-                  link.accent ? "text-on-accent/75" : "text-ink-muted",
-                )}
-              >
-                {link.subtitle}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <figcaption className="flex items-center justify-center gap-1.5 pt-5 pb-5 text-small text-ink-muted">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/linkmural-simbolo-principal.svg"
-            alt=""
-            width={16}
-            height={16}
-            loading="lazy"
-            decoding="async"
-          />
-          Modelo ilustrativo
-        </figcaption>
-      </div>
+    <figure className="w-[300px] sm:w-[320px]">
+      <figcaption className="sr-only">
+        Exemplo de página do linkmural para {niche.name}:{" "}
+        {preview.links.map((l) => l.title).join(", ")}
+      </figcaption>
+      <LinkPagePreview
+        palette={BRAND_PALETTE}
+        footer="Modelo ilustrativo"
+        business={{
+          name: preview.displayName,
+          initials,
+          bio: preview.tagline,
+          place: preview.city,
+          links: preview.links.map((link) => ({
+            id: link.title,
+            label: link.title,
+            subtitle: link.subtitle,
+            icon: iconFor(link.title),
+          })),
+        }}
+      />
     </figure>
   );
 }

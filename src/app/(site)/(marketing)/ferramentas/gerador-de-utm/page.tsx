@@ -179,7 +179,7 @@ export default function GeradorDeUtmPage() {
           columns={3}
           items={[
             { href: "/planos", label: "Planos em reais" },
-            { href: "/para", label: "Exemplos por nicho" },
+            { href: "/para", label: "Exemplos por ramo" },
             { href: "/comparar", label: "Comparar ferramentas" },
           ]}
         />

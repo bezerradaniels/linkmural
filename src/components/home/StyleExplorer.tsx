@@ -74,7 +74,7 @@ export function StyleExplorer({ children }: { children?: React.ReactNode }) {
         <LinkPagePreview
           key={style}
           palette={STYLES[style].palette}
-          className="h-[600px] animate-fade-in outline-1 outline-paper/20"
+          className="h-[624px] animate-fade-in outline-1 outline-paper/20"
         />
       </div>
     </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Icon, Spinner, cx } from "@/components/ui";
+import { buttonClasses, Icon, Spinner, cx } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
 import {
   finalizeSlug,
@@ -211,7 +211,8 @@ export function SlugReserveForm({
     message = STATUS_TEXT[current.status as Exclude<SlugStatus, "livre">];
     messageTone = "text-negative";
   } else if (strippedHint) {
-    message = "Use apenas letras minúsculas, números e hífen (até 30 caracteres).";
+    message =
+      "Use apenas letras minúsculas, números e hífen (até 30 caracteres).";
   }
 
   return (
@@ -222,7 +223,7 @@ export function SlugReserveForm({
     >
       <div
         className={cx(
-          "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-1 sm:rounded-pill sm:border sm:bg-surface sm:p-1.5",
+          "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-1 sm:rounded-[18px] sm:border sm:bg-surface sm:p-1.5",
           "transition-[border-color,box-shadow] duration-(--duration-base) ease-out",
           "sm:focus-within:border-ink sm:focus-within:shadow-[0_0_0_3px_var(--accent-soft)]",
           taken ? "sm:border-negative" : "sm:border-line-strong",
@@ -230,7 +231,7 @@ export function SlugReserveForm({
       >
         <label
           className={cx(
-            "flex min-h-13 flex-1 cursor-text items-center rounded-pill border bg-surface pr-2 pl-5 text-body-lg sm:min-h-12 sm:border-0 sm:bg-transparent sm:pr-1 sm:pl-4",
+            "flex min-h-13 flex-1 cursor-text items-center rounded-[12px] border bg-surface pr-2 pl-5 text-body-lg sm:min-h-12 sm:border-0 sm:bg-transparent sm:pr-1 sm:pl-4",
             "transition-[border-color,box-shadow] duration-(--duration-base) ease-out",
             "focus-within:border-ink focus-within:shadow-[0_0_0_3px_var(--accent-soft)] sm:focus-within:shadow-none",
             taken ? "border-negative" : "border-line-strong",
@@ -282,7 +283,7 @@ export function SlugReserveForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-13 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-pill bg-action px-6 text-body-lg font-semibold text-on-action transition-[background-color,transform] duration-(--duration-fast) ease-out hover:bg-action-strong active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:min-h-12"
+          className={buttonClasses({ size: "lg", className: "sm:h-12" })}
         >
           {submitting ? <Spinner /> : null}
           {taken

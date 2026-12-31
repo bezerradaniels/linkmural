@@ -56,7 +56,7 @@ export function HeroShowcase() {
         width={210}
         height={216}
         priority
-        className="hidden sm:block sm:absolute sm:top-6 sm:left-[calc(50%+180px)] sm:h-[290px] sm:w-auto sm:animate-float"
+        className="hidden sm:absolute sm:top-6 sm:left-[calc(50%+180px)] sm:block sm:h-[290px] sm:w-auto sm:animate-float"
       />
     </div>
   );

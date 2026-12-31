@@ -213,7 +213,6 @@ export default function PlanosPage() {
           head={["Recurso", PLANS.free.label, PLANS.pro.label]}
           rows={TABLE_ROWS}
           highlight={2}
-          minWidth={520}
         />
       </Section>
 

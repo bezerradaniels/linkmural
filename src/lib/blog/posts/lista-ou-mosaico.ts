@@ -2,9 +2,9 @@ import type { BlogPost } from "../types";
 
 export const listaOuMosaico: BlogPost = {
   slug: "lista-ou-mosaico-como-organizar-links",
-  title: "Lista comprida ou mosaico: como o cliente acha o que procura",
+  title: "Links demais na bio: como o cliente acha o que procura",
   description:
-    "Quando uma lista simples funciona, quando cartões de tamanhos diferentes ajudam e como decidir a ordem dos botões.",
+    "Quantos links colocar na bio, quando a lista fica comprida demais e como decidir a ordem dos botões.",
   category: "vender-melhor",
   cover: {
     url: "https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d",
@@ -14,9 +14,9 @@ export const listaOuMosaico: BlogPost = {
     username: "kellysikkema",
   },
   publishedAt: "2026-12-14",
-  aeoQuestion: "É melhor lista de links ou mosaico na bio?",
+  aeoQuestion: "Como organizar muitos links na bio?",
   aeoAnswer:
-    "Com até quatro links, uma lista clara basta. A partir daí, um mosaico com tamanhos diferentes ajuda porque mostra o que é principal: o maior cartão vai para a ação que você mais quer, e os menores para o resto.",
+    "Comece pela ação que você mais quer, como pedir ou agendar, e siga com o que responde dúvidas: preço, horário e endereço. Com até quatro links, a ordem basta. Com mais, corte o que ninguém toca e mostre fotos e serviços entre os links para separar os assuntos.",
   body: [
     {
       type: "p",
@@ -27,12 +27,12 @@ export const listaOuMosaico: BlogPost = {
       type: "p",
       text: "Se você tem WhatsApp, endereço e mais uma ou duas coisas, não complique. Quatro botões cabem na tela do celular sem rolar, com títulos que dizem o que acontece ao tocar.",
     },
-    { type: "h2", text: "Quando o mosaico ajuda" },
+    { type: "h2", text: "Quando a lista fica comprida" },
     {
       type: "ul",
       items: [
-        "Há uma ação claramente mais importante, como pedir ou agendar.",
-        "Você quer mostrar coisas diferentes juntas: redes, cardápio, mapa.",
+        "A ação mais importante, como pedir ou agendar, não aparece na primeira tela.",
+        "Redes, cardápio e mapa se misturam sem uma ordem clara.",
         "A lista passou de seis itens e o que vende ficou no fim.",
       ],
     },
@@ -67,7 +67,7 @@ export const listaOuMosaico: BlogPost = {
     { type: "h2", text: "No Linkmural" },
     {
       type: "p",
-      text: "A página do Linkmural é uma lista com um botão principal em destaque, e você arrasta os links para mudar a ordem. No plano Pro, dá para misturar galeria de fotos, vídeo e cards de serviço entre os links.",
+      text: "A página do Linkmural é uma lista, e você arrasta os links para mudar a ordem. No plano Pro, dá para misturar galeria de fotos, vídeo e cards de serviço entre os links.",
     },
   ],
   faqs: [
@@ -77,11 +77,11 @@ export const listaOuMosaico: BlogPost = {
     },
     {
       q: "Posso ter mais de um destaque?",
-      a: "No Linkmural, um link por vez fica em destaque. É de propósito: se tudo chama atenção, nada chama.",
+      a: "É melhor ter um só: se tudo chama atenção, nada chama. No Linkmural, arraste o link mais importante para o começo da lista.",
     },
     {
-      q: "O mosaico deixa a página lenta?",
-      a: "Os cartões em si não. O que pesa são imagens grandes e vídeos, então use só os que ajudam a decidir.",
+      q: "Fotos e vídeos deixam a página lenta?",
+      a: "Imagens grandes e vídeos pesam mais do que links, então use só os que ajudam o cliente a decidir.",
     },
   ],
   relatedNiches: ["clinicas-de-estetica", "lojas-de-roupa", "arquitetos"],

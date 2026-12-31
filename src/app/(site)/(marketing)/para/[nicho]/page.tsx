@@ -71,7 +71,7 @@ export default async function NicheDetailPage({ params }: Props) {
       <JsonLd
         data={buildBreadcrumbSchema([
           { name: "Início", url: base },
-          { name: "Para seu nicho", url: `${base}/para` },
+          { name: "Para seu ramo", url: `${base}/para` },
           { name: item.name, url: pageUrl },
         ])}
       />
@@ -81,7 +81,7 @@ export default async function NicheDetailPage({ params }: Props) {
       <PageIntro
         crumbs={[
           { href: "/", label: "Início" },
-          { href: "/para", label: "Nichos" },
+          { href: "/para", label: "Para seu ramo" },
           { label: item.name },
         ]}
         title={item.h1}
@@ -152,7 +152,7 @@ export default async function NicheDetailPage({ params }: Props) {
       <Section tone="lilac-soft">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="flex flex-col gap-6">
-            <h2 className={H3}>Veja também outros nichos</h2>
+            <h2 className={H3}>Veja também outros ramos</h2>
             <LinkList
               columns={1}
               items={relatedNiches.map((rel) => ({

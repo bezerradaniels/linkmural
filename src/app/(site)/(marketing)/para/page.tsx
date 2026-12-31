@@ -17,7 +17,7 @@ import { siteUrl } from "@/lib/redirect";
 import { buildBreadcrumbSchema } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Link na bio por nicho e profissão",
+  title: "Link na bio por ramo e profissão",
   description:
     "Veja modelos prontos de link na bio para médicos, advogados, dentistas, restaurantes, lojas, criadores, infoprodutores e agências.",
   alternates: { canonical: `${siteUrl()}/para` },
@@ -37,13 +37,13 @@ export default function ParaIndexPage() {
       <JsonLd
         data={buildBreadcrumbSchema([
           { name: "Início", url: base },
-          { name: "Para seu nicho", url: `${base}/para` },
+          { name: "Para seu ramo", url: `${base}/para` },
         ])}
       />
 
       <PageIntro
-        crumbs={[{ href: "/", label: "Início" }, { label: "Para seu nicho" }]}
-        title="Link na bio pensado para o seu nicho"
+        crumbs={[{ href: "/", label: "Início" }, { label: "Para seu ramo" }]}
+        title="Link na bio pensado para o seu ramo"
         lead="Escolha sua profissão ou tipo de negócio para ver quais links mais convertem, uma prévia da página e recomendações práticas."
         fofo={{ pose: "ola", alt: "Fofo, o mascote do Linkmural, acenando" }}
       />
