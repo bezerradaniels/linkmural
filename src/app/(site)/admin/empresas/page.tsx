@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { toPlan } from "@/lib/plans";
-import { PAID_STATUSES } from "@/lib/billing-core";
+import { fetchAll } from "@/lib/admin/fetch-all";
+import { assertLoaded } from "@/lib/admin/load";
+import { isCancelScheduled } from "@/lib/admin/revenue";
+import { stripeCustomerUrl } from "@/lib/admin/stripe-url";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
   EmpresasTable,
   type EmpresaOrigin,
   type EmpresaRow,
-  type EmpresasKpis,
 } from "./empresas-table";
 
 export const metadata: Metadata = {
@@ -35,51 +37,78 @@ function readStr(obj: Record<string, unknown>, key: string): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
-export default async function AdminEmpresasPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const { q = "" } = await searchParams;
+export default async function AdminEmpresasPage() {
   const admin = createAdminClient();
   const { nowMs, thirtyDaysAgoIso } = getSnapshotTime();
 
   const [profilesRes, pagesRes, subsRes, linksRes, clicksRes, originEventsRes] =
     await Promise.all([
-      admin
-        .from("profiles")
-        .select(
-          "id, full_name, email, plan, role, stripe_customer_id, created_at, suspended_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(500),
-      admin
-        .from("pages")
-        .select(
-          "id, owner_id, slug, business_name, city, whatsapp, phone, published, blocked_at, onboarding_step, style",
-        )
-        .order("created_at", { ascending: false })
-        .limit(1000),
-      admin
-        .from("subscriptions")
-        .select(
-          "user_id, plan, billing_interval, status, current_period_end, cancel_at_period_end, created_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(500),
-      admin.from("links").select("page_id, active").limit(5000),
-      admin
-        .from("click_events")
-        .select("page_id, event")
-        .gte("occurred_at", thirtyDaysAgoIso)
-        .limit(30000),
-      admin
-        .from("onboarding_events")
-        .select("user_id, metadata")
-        .eq("event", "origem_capturada")
-        .order("occurred_at", { ascending: false })
-        .limit(1000),
+      fetchAll((from, to) =>
+        admin
+          .from("profiles")
+          .select(
+            "id, full_name, email, plan, role, stripe_customer_id, created_at, suspended_at",
+          )
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        admin
+          .from("pages")
+          .select(
+            "id, owner_id, slug, business_name, city, whatsapp, phone, published, blocked_at, onboarding_step",
+          )
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        admin
+          .from("subscriptions")
+          .select(
+            "user_id, billing_interval, status, current_period_end, cancel_at_period_end",
+          )
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        admin
+          .from("links")
+          .select("page_id")
+          .eq("active", true)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        admin
+          .from("click_events")
+          .select("page_id, event")
+          .gte("occurred_at", thirtyDaysAgoIso)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        admin
+          .from("onboarding_events")
+          .select("user_id, metadata")
+          .eq("event", "origem_capturada")
+          .order("occurred_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
     ]);
+
+  assertLoaded(
+    "empresas",
+    profilesRes,
+    pagesRes,
+    subsRes,
+    linksRes,
+    clicksRes,
+    originEventsRes,
+  );
 
   // Primary page per owner
   type PageRecord = NonNullable<typeof pagesRes.data>[number];
@@ -102,7 +131,6 @@ export default async function AdminEmpresasPage({
   // Links count per page
   const linksCountByPage = new Map<string, number>();
   for (const l of linksRes.data ?? []) {
-    if (!l.active) continue;
     linksCountByPage.set(l.page_id, (linksCountByPage.get(l.page_id) ?? 0) + 1);
   }
 
@@ -131,7 +159,7 @@ export default async function AdminEmpresasPage({
     const campaign = readStr(meta, "utm_campaign");
     const content = readStr(meta, "utm_content");
     const term = readStr(meta, "utm_term");
-    const label = source ?? hostFromReferer(referer) ?? "direto";
+    const label = source ?? hostFromReferer(referer) ?? "Direto";
     originByUser.set(ev.user_id, {
       label,
       referer,
@@ -142,14 +170,6 @@ export default async function AdminEmpresasPage({
       term,
     });
   }
-
-  const paidSet = new Set<string>(PAID_STATUSES);
-
-  let subscribersCount = 0;
-  let overdueCount = 0;
-  let publishedCount = 0;
-  let withLinksCount = 0;
-  let withTrafficCount = 0;
 
   const rows: EmpresaRow[] = (profilesRes.data ?? []).map((prof) => {
     const pages = pagesByOwner.get(prof.id) ?? [];
@@ -171,22 +191,9 @@ export default async function AdminEmpresasPage({
       if (p.whatsapp || p.phone) hasWhatsapp = true;
     }
 
-    const isSubscriber = sub ? paidSet.has(sub.status) : false;
-    const isOverdue =
-      sub?.status === "past_due" ||
-      sub?.status === "unpaid" ||
-      Boolean(prof.suspended_at);
-    const isPublished = Boolean(primary?.published && !primary?.blocked_at);
-
-    if (isSubscriber) subscribersCount++;
-    if (isOverdue) overdueCount++;
-    if (isPublished) publishedCount++;
-    if (linksCount > 0) withLinksCount++;
-    if (views30d > 0 || clicks30d > 0) withTrafficCount++;
-
     const capturedOrigin = originByUser.get(prof.id);
     const origin: EmpresaOrigin = capturedOrigin ?? {
-      label: "direto",
+      label: "Direto",
       referer: null,
       campaign: null,
       content: null,
@@ -214,8 +221,8 @@ export default async function AdminEmpresasPage({
       sub_status: sub?.status ?? null,
       sub_interval: sub?.billing_interval ?? null,
       sub_period_end: sub?.current_period_end ?? null,
-      sub_cancel_at_end: sub?.cancel_at_period_end ?? false,
-      has_stripe: Boolean(prof.stripe_customer_id),
+      sub_cancel_at_end: sub ? isCancelScheduled(sub) : false,
+      stripe_url: stripeCustomerUrl(prof.stripe_customer_id),
       links_count: linksCount,
       views_30d: views30d,
       clicks_30d: clicks30d,
@@ -224,16 +231,14 @@ export default async function AdminEmpresasPage({
     };
   });
 
-  const kpis: EmpresasKpis = {
-    total: rows.length,
-    subscribers: subscribersCount,
-    overdue: overdueCount,
-    published: publishedCount,
-    withLinks: withLinksCount,
-    withTraffic: withTrafficCount,
-  };
+  const truncated = [
+    profilesRes,
+    pagesRes,
+    subsRes,
+    linksRes,
+    clicksRes,
+    originEventsRes,
+  ].some((res) => res.truncated);
 
-  return (
-    <EmpresasTable initialQuery={q} rows={rows} kpis={kpis} nowMs={nowMs} />
-  );
+  return <EmpresasTable rows={rows} nowMs={nowMs} truncated={truncated} />;
 }

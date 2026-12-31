@@ -1,15 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   blockPageAction,
   reactivateUserAction,
   suspendUserAction,
   unblockPageAction,
 } from "@/app/(site)/admin/actions";
-import { Icon, useToast } from "@/components/ui";
+import {
+  AdminConfirmDialog,
+  type AdminConfirmRequest,
+} from "@/components/admin/AdminConfirmDialog";
+import {
+  AdminCardTitle,
+  AdminPageHeader,
+  AdminStat,
+  adminSurface,
+} from "@/components/admin/AdminLayout";
+import { useAdminSearch } from "@/components/admin/AdminSearch";
+import { useAdminAction } from "@/components/admin/useAdminAction";
+import {
+  Alert,
+  Badge,
+  Button,
+  buttonClasses,
+  cx,
+  Dialog,
+  fieldClasses,
+  Icon,
+  optionClasses,
+} from "@/components/ui";
+import {
+  companiesHref,
+  countFilters,
+  createdRange,
+  matchesFilters,
+  NO_FILTERS,
+  parseCompanyFilters,
+  parseCompanySort,
+  sameFilters,
+  type CompanyFilters,
+  type SortDir,
+  type SortField,
+} from "@/lib/admin/company-filters";
+import { matchesCompany } from "@/lib/admin/company-search";
+import { companyStatus } from "@/lib/admin/company-status";
+import { formatDate } from "@/lib/admin/format";
+import { formatRange } from "@/lib/date-range";
 import { formatMetricNumber } from "@/lib/panel-helpers";
 import { siteHref } from "@/lib/redirect";
 
@@ -43,7 +89,7 @@ export type EmpresaRow = {
   sub_interval: string | null;
   sub_period_end: string | null;
   sub_cancel_at_end: boolean;
-  has_stripe: boolean;
+  stripe_url: string | null;
   links_count: number;
   views_30d: number;
   clicks_30d: number;
@@ -51,41 +97,146 @@ export type EmpresaRow = {
   origin: EmpresaOrigin;
 };
 
-export type EmpresasKpis = {
-  total: number;
-  subscribers: number;
-  overdue: number;
-  published: number;
-  withLinks: number;
-  withTraffic: number;
-};
+/** Phones have no table header to sort by, so they get this list. */
+const SORT_OPTIONS: { value: `${SortField}:${SortDir}`; label: string }[] = [
+  { value: "created_at:desc", label: "Mais recentes" },
+  { value: "created_at:asc", label: "Mais antigas" },
+  { value: "name:asc", label: "Nome (A a Z)" },
+  { value: "name:desc", label: "Nome (Z a A)" },
+  { value: "views_30d:desc", label: "Mais visitas" },
+  { value: "views_30d:asc", label: "Menos visitas" },
+  { value: "clicks_30d:desc", label: "Mais cliques" },
+  { value: "clicks_30d:asc", label: "Menos cliques" },
+  { value: "links_count:desc", label: "Mais links" },
+  { value: "links_count:asc", label: "Menos links" },
+];
 
-type SortField =
-  "created_at" | "name" | "links_count" | "views_30d" | "clicks_30d";
-type SortDir = "asc" | "desc";
+/** Rows drawn at a time: long lists stay quick to scroll. */
+const PAGE_SIZE = 50;
 
-type FilterState = {
-  createdWindow: "all" | "today" | "7d" | "30d";
-  plan: "all" | "free" | "pro";
-  origin: "all" | "utm" | "direct";
-  subStatus: "all" | "active" | "trialing" | "past_due" | "canceled" | "none";
-  pageStatus:
-    "all" | "published" | "draft" | "blocked" | "no_page" | "suspended";
-  links: "all" | "with" | "without";
-  traffic: "all" | "with" | "without";
-  channels: "all" | "whatsapp";
-};
+const KPIS: {
+  label: string;
+  filters: Partial<CompanyFilters>;
+  tone?: string;
+}[] = [
+  { label: "Empresas", filters: {} },
+  {
+    label: "Assinantes",
+    filters: { sub: "paying" },
+    tone: "text-positive",
+  },
+  {
+    label: "Pagamento pendente",
+    filters: { sub: "overdue" },
+    tone: "text-warning",
+  },
+  {
+    label: "Suspensas",
+    filters: { page: "suspended" },
+    tone: "text-negative",
+  },
+  {
+    label: "Publicadas",
+    filters: { page: "published" },
+    tone: "text-accent-text",
+  },
+  { label: "Com links", filters: { links: "with" } },
+  { label: "Com visitas (30d)", filters: { traffic: "with" } },
+];
 
-const INITIAL_FILTERS: FilterState = {
-  createdWindow: "all",
-  plan: "all",
-  origin: "all",
-  subStatus: "all",
-  pageStatus: "all",
-  links: "all",
-  traffic: "all",
-  channels: "all",
-};
+type FilterGroup = {
+  [K in keyof CompanyFilters]: {
+    key: K;
+    title: string;
+    defaultOpen?: boolean;
+    options: readonly (readonly [CompanyFilters[K], string])[];
+  };
+}[keyof CompanyFilters];
+
+const FILTER_GROUPS: FilterGroup[] = [
+  {
+    key: "created",
+    title: "Data de criação",
+    defaultOpen: true,
+    options: [
+      ["all", "Qualquer data"],
+      ["today", "Últimas 24h"],
+      ["7d", "Últimos 7 dias"],
+      ["30d", "Últimos 30 dias"],
+    ],
+  },
+  {
+    key: "plan",
+    title: "Plano",
+    defaultOpen: true,
+    options: [
+      ["all", "Todos os planos"],
+      ["free", "Grátis"],
+      ["pro", "Pro"],
+    ],
+  },
+  {
+    key: "page",
+    title: "Status",
+    options: [
+      ["all", "Todos"],
+      ["published", "Publicada"],
+      ["unpublished", "Não publicada"],
+      ["draft", "Rascunho"],
+      ["no_page", "Sem página"],
+      ["blocked", "Página bloqueada"],
+      ["suspended", "Conta suspensa"],
+    ],
+  },
+  {
+    key: "sub",
+    title: "Assinatura",
+    options: [
+      ["all", "Todas"],
+      ["paying", "Assinantes"],
+      ["active", "Em dia"],
+      ["trialing", "Em teste"],
+      ["overdue", "Pagamento pendente"],
+      ["canceled", "Cancelada"],
+      ["none", "Sem assinatura"],
+    ],
+  },
+  {
+    key: "origin",
+    title: "Origem",
+    options: [
+      ["all", "Todas as origens"],
+      ["utm", "Campanha ou outro site"],
+      ["direct", "Acesso direto"],
+    ],
+  },
+  {
+    key: "links",
+    title: "Links criados",
+    options: [
+      ["all", "Todos"],
+      ["with", "Com links ativos"],
+      ["without", "Sem links"],
+    ],
+  },
+  {
+    key: "traffic",
+    title: "Visitas (30 dias)",
+    options: [
+      ["all", "Todos"],
+      ["with", "Com visitas ou cliques"],
+      ["without", "Sem tráfego"],
+    ],
+  },
+  {
+    key: "channels",
+    title: "Canais conectados",
+    options: [
+      ["all", "Todos"],
+      ["whatsapp", "Com WhatsApp/Telefone"],
+    ],
+  },
+];
 
 const PLAN_LABELS: Record<string, string> = {
   free: "Grátis",
@@ -96,13 +247,14 @@ const SUB_STATUS_META: Record<
   string,
   { label: string; tone: "positive" | "warning" | "negative" | "neutral" }
 > = {
-  active: { label: "ATIVA", tone: "positive" },
-  trialing: { label: "EM TESTE", tone: "positive" },
-  past_due: { label: "PENDENTE", tone: "warning" },
-  unpaid: { label: "NÃO PAGA", tone: "negative" },
-  canceled: { label: "CANCELADA", tone: "neutral" },
-  paused: { label: "PAUSADA", tone: "neutral" },
-  incomplete: { label: "INCOMPLETA", tone: "warning" },
+  active: { label: "Em dia", tone: "positive" },
+  trialing: { label: "Em teste", tone: "positive" },
+  past_due: { label: "Pagamento pendente", tone: "warning" },
+  unpaid: { label: "Não paga", tone: "negative" },
+  canceled: { label: "Cancelada", tone: "neutral" },
+  paused: { label: "Pausada", tone: "neutral" },
+  incomplete: { label: "Incompleta", tone: "warning" },
+  incomplete_expired: { label: "Expirada", tone: "neutral" },
 };
 
 function formatCreatedPartsUtc3(iso: string): { date: string; time: string } {
@@ -121,13 +273,38 @@ function formatCreatedPartsUtc3(iso: string): { date: string; time: string } {
   return { date, time };
 }
 
-function formatFullDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    dateStyle: "short",
-  }).format(new Date(iso));
+function countLabel(count: number, noun: string): string {
+  return `${formatMetricNumber(count)} ${noun}${count === 1 ? "" : "s"}`;
 }
+
+function companyName(row: EmpresaRow): string {
+  return row.business_name || row.full_name || row.email || row.id;
+}
+
+/** Shown beside the plan only when the subscription needs attention. */
+function subscriptionWarning(
+  row: EmpresaRow,
+): { label: string; tone: "warning" | "negative" | "off" } | null {
+  if (!row.sub_status) return null;
+  const meta = SUB_STATUS_META[row.sub_status] ?? {
+    label: row.sub_status,
+    tone: "neutral" as const,
+  };
+  if (meta.tone === "positive") {
+    return row.sub_cancel_at_end
+      ? { label: "cancelamento agendado", tone: "warning" }
+      : null;
+  }
+  return {
+    label: meta.label.toLowerCase(),
+    tone: meta.tone === "neutral" ? "off" : meta.tone,
+  };
+}
+
+const kpiCard = cx(
+  adminSurface,
+  "flex cursor-pointer p-4 text-left *:justify-between transition-transform duration-200 hover:-translate-y-0.5",
+);
 
 function FilterAccordion({
   title,
@@ -148,7 +325,7 @@ function FilterAccordion({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-1 py-2.5 text-left text-small font-medium text-ink transition-colors hover:text-ink-soft"
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 py-2.5 text-left text-small font-medium text-ink transition-colors hover:text-ink-soft"
       >
         <span className="flex items-center gap-2">
           <span>{title}</span>
@@ -169,7 +346,7 @@ function FilterAccordion({
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      {open && <div className="flex flex-col gap-1 pb-3">{children}</div>}
+      {open && <div className="flex flex-col gap-1.5 pb-4">{children}</div>}
     </div>
   );
 }
@@ -187,241 +364,244 @@ function FilterOption({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-[10px] px-2.5 text-left text-caption transition-colors ${
-        selected
-          ? "bg-positive-soft font-semibold text-ink"
-          : "text-ink-muted hover:bg-hover hover:text-ink"
-      }`}
+      aria-pressed={selected}
+      className={optionClasses(
+        selected,
+        "flex min-h-11 w-full items-center justify-between gap-2 rounded-[12px] px-3.5 text-left text-small font-semibold",
+      )}
     >
-      <span
-        className={`inline-grid size-3.5 shrink-0 place-items-center rounded-full border ${
-          selected
-            ? "border-positive bg-positive"
-            : "border-line-strong bg-surface"
-        }`}
-      >
-        {selected && <span className="size-1.5 rounded-full bg-surface" />}
-      </span>
       <span className="truncate">{label}</span>
-    </button>
-  );
-}
-
-function SortButton({
-  label,
-  active,
-  dir,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  dir: SortDir;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex cursor-pointer items-center gap-1 font-semibold whitespace-nowrap transition-colors ${
-        active ? "text-ink" : "text-ink-muted hover:text-ink"
-      }`}
-    >
-      <span>{label}</span>
-      {active && (
-        <Icon
-          name="chevron"
-          size={12}
-          className={dir === "asc" ? "-rotate-90" : "rotate-90"}
-        />
+      {selected && (
+        <Icon name="check" size={16} className="shrink-0 text-positive" />
       )}
     </button>
   );
 }
 
-export function EmpresasTable({
-  initialQuery,
-  rows,
-  kpis,
-  nowMs,
+function SortHeader({
+  label,
+  field,
+  sort,
+  onSort,
+  className,
 }: {
-  initialQuery: string;
-  rows: EmpresaRow[];
-  kpis: EmpresasKpis;
-  nowMs: number;
+  label: string;
+  field: SortField;
+  sort: { field: SortField; dir: SortDir };
+  onSort: (field: SortField) => void;
+  className?: string;
 }) {
-  const toast = useToast();
+  const active = sort.field === field;
+  return (
+    <th
+      scope="col"
+      aria-sort={
+        active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined
+      }
+      className={cx("py-1 pr-3 font-semibold", className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={cx(
+          "inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold whitespace-nowrap transition-colors",
+          active ? "text-ink" : "text-ink-muted hover:text-ink",
+        )}
+      >
+        {label}
+        {active && (
+          <Icon
+            name="chevron"
+            size={12}
+            className={sort.dir === "asc" ? "-rotate-90" : "rotate-90"}
+          />
+        )}
+      </button>
+    </th>
+  );
+}
+
+function DetailSection({
+  title,
+  entries,
+}: {
+  title: string;
+  entries: readonly (readonly [string, string | null])[];
+}) {
+  return (
+    <section>
+      <h3 className="mb-2 text-small font-semibold text-ink">{title}</h3>
+      <dl className="flex flex-col gap-2">
+        {entries.map(([label, value]) => (
+          <div key={label} className="grid grid-cols-[110px_1fr] gap-3">
+            <dt className="text-caption font-medium text-ink-muted">{label}</dt>
+            <dd
+              className={cx(
+                "text-caption break-words",
+                value ? "font-medium text-ink" : "text-ink-muted",
+              )}
+            >
+              {value ?? "—"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function EmpresasTable({
+  rows,
+  nowMs,
+  truncated = false,
+}: {
+  rows: EmpresaRow[];
+  nowMs: number;
+  /** Some table was larger than the reading limit. */
+  truncated?: boolean;
+}) {
+  const { run, succeed, busyKey } = useAdminAction();
   const router = useRouter();
-  const [search, setSearch] = useState(initialQuery);
-  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const { query: search, setQuery: setSearch } = useAdminSearch();
+  // Filters, sort and the open account live in the URL; the search does not.
+  const searchParams = useSearchParams();
+  const filters = useMemo(
+    () => parseCompanyFilters(searchParams),
+    [searchParams],
+  );
+  const sort = useMemo(() => parseCompanySort(searchParams), [searchParams]);
+  const accountId = searchParams.get("conta");
+  const [shown, setShown] = useState(PAGE_SIZE);
   const [filtersOpen, setFiltersOpen] = useState(true);
-  const [sortField, setSortField] = useState<SortField>("created_at");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [confirm, setConfirm] = useState<AdminConfirmRequest | null>(null);
   const [openMenu, setOpenMenu] = useState<{
     rowId: string;
     top: number;
     left: number;
     openUp: boolean;
   } | null>(null);
-  const [activeModal, setActiveModal] = useState<{
-    kind: "origin" | "plan" | "status";
-    rowId: string;
-  } | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const [isRefreshing, startRefreshTransition] = useTransition();
-  const [, startActionTransition] = useTransition();
-  const modalCardRef = useRef<HTMLDivElement>(null);
   const actionMenuRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!openMenu) return;
     function onPointerDown(e: MouseEvent) {
       if (
         actionMenuRef.current &&
-        !actionMenuRef.current.contains(e.target as Node)
+        !actionMenuRef.current.contains(e.target as Node) &&
+        !menuTriggerRef.current?.contains(e.target as Node)
       ) {
         setOpenMenu(null);
       }
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpenMenu(null);
     }
     function onScroll() {
       setOpenMenu(null);
     }
     document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [openMenu]);
 
+  // The menu is rendered far from its button, so focus has to be moved.
   useEffect(() => {
-    if (!activeModal) return;
-    function onPointerDown(e: MouseEvent) {
-      if (
-        modalCardRef.current &&
-        !modalCardRef.current.contains(e.target as Node)
-      ) {
-        setActiveModal(null);
-      }
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setActiveModal(null);
-    }
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [activeModal]);
+    if (!openMenu) return;
+    actionMenuRef.current
+      ?.querySelector<HTMLElement>('[role="menuitem"]')
+      ?.focus({ preventScroll: true });
+  }, [openMenu]);
 
-  const activeFiltersCount = useMemo(() => {
-    let n = 0;
-    if (filters.createdWindow !== "all") n++;
-    if (filters.plan !== "all") n++;
-    if (filters.origin !== "all") n++;
-    if (filters.subStatus !== "all") n++;
-    if (filters.pageStatus !== "all") n++;
-    if (filters.links !== "all") n++;
-    if (filters.traffic !== "all") n++;
-    if (filters.channels !== "all") n++;
-    if (search.trim()) n++;
-    return n;
-  }, [filters, search]);
+  function closeMenu() {
+    setOpenMenu(null);
+    menuTriggerRef.current?.focus({ preventScroll: true });
+  }
+
+  function onMenuKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      closeMenu();
+      return;
+    }
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    );
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next =
+      e.key === "ArrowDown"
+        ? (current + 1) % items.length
+        : e.key === "ArrowUp"
+          ? (current - 1 + items.length) % items.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? items.length - 1
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    items[next]?.focus({ preventScroll: true });
+  }
+
+  const activeFiltersCount = countFilters(filters) + (search.trim() ? 1 : 0);
+
+  // Changes the address without asking the server again: rows are all here.
+  function go(next: Partial<CompanyFilters>, nextSort = sort) {
+    setShown(PAGE_SIZE);
+    window.history.replaceState(null, "", companiesHref(next, nextSort));
+  }
+
+  const setFilter = (patch: Partial<CompanyFilters>) =>
+    go({ ...filters, ...patch });
+
+  function showAccount(id: string | null) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("conta", id);
+    else url.searchParams.delete("conta");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+  }
+
+  // Each card counts with the filter it applies, so the list always matches.
+  const kpis = useMemo(
+    () =>
+      KPIS.map((kpi) => {
+        const applied = { ...NO_FILTERS, ...kpi.filters };
+        return {
+          ...kpi,
+          applied,
+          count: rows.filter((r) => matchesFilters(r, applied, nowMs)).length,
+        };
+      }),
+    [rows, nowMs],
+  );
 
   const filteredRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-
     const list = rows.filter((row) => {
-      if (q) {
-        const hay = [
-          row.business_name ?? "",
-          row.full_name ?? "",
-          row.email ?? "",
-          row.slug ?? "",
-          row.city ?? "",
-          row.id,
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-
-      if (filters.createdWindow !== "all") {
-        const ageMs = nowMs - new Date(row.created_at).getTime();
-        if (filters.createdWindow === "today" && ageMs > 86_400_000)
-          return false;
-        if (filters.createdWindow === "7d" && ageMs > 7 * 86_400_000)
-          return false;
-        if (filters.createdWindow === "30d" && ageMs > 30 * 86_400_000)
-          return false;
-      }
-
-      if (filters.plan !== "all" && row.plan !== filters.plan) return false;
-
-      if (filters.origin !== "all") {
-        const hasUtm = Boolean(
-          row.origin.source ||
-          row.origin.campaign ||
-          row.origin.medium ||
-          row.origin.referer,
-        );
-        if (filters.origin === "utm" && !hasUtm) return false;
-        if (filters.origin === "direct" && hasUtm) return false;
-      }
-
-      if (filters.subStatus !== "all") {
-        if (filters.subStatus === "none") {
-          if (row.sub_status !== null) return false;
-        } else if (row.sub_status !== filters.subStatus) {
-          return false;
-        }
-      }
-
-      if (filters.pageStatus !== "all") {
-        if (filters.pageStatus === "suspended" && !row.suspended_at)
-          return false;
-        if (filters.pageStatus === "no_page" && row.slug !== null) return false;
-        if (filters.pageStatus === "blocked" && !row.blocked) return false;
-        if (
-          filters.pageStatus === "published" &&
-          (!row.published || row.blocked || row.suspended_at)
-        )
-          return false;
-        if (
-          filters.pageStatus === "draft" &&
-          (row.published || row.blocked || !row.slug)
-        )
-          return false;
-      }
-
-      if (filters.links === "with" && row.links_count === 0) return false;
-      if (filters.links === "without" && row.links_count > 0) return false;
-
       if (
-        filters.traffic === "with" &&
-        row.views_30d === 0 &&
-        row.clicks_30d === 0
-      )
-        return false;
-      if (
-        filters.traffic === "without" &&
-        (row.views_30d > 0 || row.clicks_30d > 0)
+        !matchesCompany(
+          [
+            row.business_name,
+            row.full_name,
+            row.email,
+            row.slug,
+            row.city,
+            row.id,
+          ],
+          search,
+        )
       )
         return false;
 
-      if (filters.channels === "whatsapp" && !row.has_whatsapp) return false;
+      if (!matchesFilters(row, filters, nowMs)) return false;
 
       return true;
     });
 
     const sorted = [...list].sort((a, b) => {
       let cmp = 0;
-      switch (sortField) {
+      switch (sort.field) {
         case "created_at":
           cmp = a.created_at.localeCompare(b.created_at);
           break;
@@ -451,23 +631,22 @@ export function EmpresasTable({
           cmp = a.clicks_30d - b.clicks_30d;
           break;
       }
-      return sortDir === "asc" ? cmp : -cmp;
+      return sort.dir === "asc" ? cmp : -cmp;
     });
 
     return sorted;
-  }, [rows, search, filters, sortField, sortDir, nowMs]);
+  }, [rows, search, filters, sort, nowMs]);
 
   function toggleSort(field: SortField) {
-    if (sortField === field) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortDir("desc");
-    }
+    const flipped = sort.dir === "asc" ? "desc" : "asc";
+    go(filters, {
+      field,
+      dir: sort.field === field ? flipped : field === "name" ? "asc" : "desc",
+    });
   }
 
   function clearAllFilters() {
-    setFilters(INITIAL_FILTERS);
+    go(NO_FILTERS);
     setSearch("");
   }
 
@@ -477,343 +656,396 @@ export function EmpresasTable({
     });
   }
 
-  function runAction(
-    id: string,
-    fn: () => Promise<{ ok: true } | { ok: false; error: string }>,
-    successMsg: string,
-  ) {
-    setOpenMenu(null);
-    setPendingId(id);
-    startActionTransition(async () => {
-      const res = await fn();
-      setPendingId(null);
-      if (res.ok) {
-        toast(successMsg);
-        router.refresh();
-      } else {
-        toast(res.error);
-      }
-    });
+  function askFirst(request: AdminConfirmRequest) {
+    closeMenu();
+    setConfirm(request);
+  }
+
+  function runNow(...args: Parameters<typeof run>) {
+    closeMenu();
+    void run(...args);
+  }
+
+  const filtered = countFilters(filters) > 0;
+  const emptyMessage = search.trim() ? (
+    <span className="flex flex-col items-center gap-3">
+      <span className="max-w-full break-words">
+        Nenhuma empresa encontrada para “{search.trim()}”
+        {filtered && " com os filtros escolhidos"}.
+      </span>
+      <Button variant="outline" onClick={() => setSearch("")}>
+        Limpar busca
+      </Button>
+    </span>
+  ) : filtered ? (
+    "Nenhuma empresa encontrada com os filtros escolhidos."
+  ) : (
+    "Nenhuma empresa cadastrada ainda."
+  );
+
+  const visibleRows = filteredRows.slice(0, shown);
+
+  // Pieces shared by the table and the phone cards.
+  const renderIdentity = (row: EmpresaRow) => (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => showAccount(row.id)}
+          aria-haspopup="dialog"
+          aria-label={`Ver detalhes de ${companyName(row)}`}
+          className="-my-2 min-h-11 max-w-full cursor-pointer truncate text-left font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+        >
+          {companyName(row)}
+        </button>
+        {row.role === "admin" && (
+          <span className="inline-flex items-center rounded-[6px] bg-ink px-2 py-0.5 text-caption font-semibold text-paper">
+            ADMIN
+          </span>
+        )}
+      </div>
+
+      <div className="mt-1 flex flex-col gap-0.5 text-caption text-ink-muted">
+        <span className="truncate">E-mail: {row.email ?? "—"}</span>
+        <span className="flex min-w-0 gap-1">
+          <span className="shrink-0">Página:</span>
+          {row.slug ? (
+            // The touch area (44px) grows over the space around the line.
+            <Link
+              href={siteHref(`/${row.slug}`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative flex min-w-0 font-medium text-ink after:absolute after:-inset-x-1 after:-top-3 after:-bottom-4 hover:underline"
+            >
+              <span className="truncate">/{row.slug}</span>
+            </Link>
+          ) : (
+            "—"
+          )}
+          {row.city && (
+            <span className="min-w-0 shrink-[99] truncate">· {row.city}</span>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+
+  const renderPlan = (row: EmpresaRow) => {
+    const warn = subscriptionWarning(row);
+    return (
+      <span className="inline-flex flex-col gap-1 text-small text-ink">
+        {PLAN_LABELS[row.plan] ?? row.plan}
+        {warn && <Badge dot={warn.tone}>{warn.label}</Badge>}
+      </span>
+    );
+  };
+
+  const renderStatus = (row: EmpresaRow) => {
+    const status = companyStatus(row);
+    return (
+      <Badge variant="outline" dot={status.dot}>
+        {status.label}
+      </Badge>
+    );
+  };
+
+  const renderActions = (row: EmpresaRow) => (
+    <button
+      type="button"
+      disabled={busyKey === row.id}
+      onClick={(e) => {
+        menuTriggerRef.current = e.currentTarget;
+        if (openMenu?.rowId === row.id) {
+          setOpenMenu(null);
+          return;
+        }
+        const rect = e.currentTarget.getBoundingClientRect();
+        const menuWidth = 208;
+        const menuEstHeight = 152;
+        const openUp = window.innerHeight - rect.bottom < menuEstHeight + 12;
+        const left = Math.max(
+          12,
+          Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth),
+        );
+        const top = openUp ? rect.top - 6 : rect.bottom + 6;
+        setOpenMenu({
+          rowId: row.id,
+          top,
+          left,
+          openUp,
+        });
+      }}
+      aria-label={`Ações para ${companyName(row)}`}
+      aria-haspopup="menu"
+      aria-expanded={openMenu?.rowId === row.id}
+      className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-[12px] text-ink-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width={16}
+        height={16}
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <circle cx="5" cy="12" r="1.7" />
+        <circle cx="12" cy="12" r="1.7" />
+        <circle cx="19" cy="12" r="1.7" />
+      </svg>
+    </button>
+  );
+
+  const customPeriod = createdRange(filters.created);
+
+  const filterPanel = (
+    <div className="flex flex-col max-xl:sm:grid max-xl:sm:grid-cols-2 max-xl:sm:items-start max-xl:sm:gap-x-6 max-xl:lg:grid-cols-4">
+      {FILTER_GROUPS.map((group) => {
+        const value = filters[group.key];
+        const options: (readonly [string, string])[] = [...group.options];
+        // Period that came from the overview.
+        if (group.key === "created" && customPeriod) {
+          options.push([value, formatRange(...customPeriod)]);
+        }
+        return (
+          <FilterAccordion
+            key={group.key}
+            title={group.title}
+            active={value !== "all"}
+            defaultOpen={group.defaultOpen || value !== "all"}
+          >
+            {options.map(([option, label]) => (
+              <FilterOption
+                key={option}
+                label={label}
+                selected={value === option}
+                onClick={() => setFilter({ [group.key]: option })}
+              />
+            ))}
+          </FilterAccordion>
+        );
+      })}
+    </div>
+  );
+
+  function renderDetail() {
+    const row = accountId ? rows.find((r) => r.id === accountId) : null;
+    const close = () => showAccount(null);
+    if (!accountId) return <Dialog open={false} onClose={close} title="" />;
+    if (!row) {
+      return (
+        <Dialog
+          open
+          onClose={close}
+          title="Conta não encontrada"
+          description="Ela pode ter sido excluída."
+          actions={
+            <Button variant="outline" onClick={close}>
+              Fechar
+            </Button>
+          }
+        />
+      );
+    }
+
+    const status = companyStatus(row);
+    const step = Math.min(7, row.onboarding_step);
+    return (
+      <Dialog
+        open
+        size="lg"
+        onClose={close}
+        title={companyName(row)}
+        description={row.email ?? "Sem e-mail"}
+        actions={
+          <>
+            <Button variant="outline" onClick={close}>
+              Fechar
+            </Button>
+            {row.stripe_url && (
+              <a
+                href={row.stripe_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses({ variant: "outline" })}
+              >
+                Abrir na Stripe
+              </a>
+            )}
+            {row.slug && (
+              <Link
+                href={siteHref(`/${row.slug}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses()}
+              >
+                Abrir página
+              </Link>
+            )}
+          </>
+        }
+      >
+        <div className="grid max-h-[60dvh] gap-6 overflow-y-auto border-t border-line pt-4 sm:grid-cols-2">
+          <DetailSection
+            title="Conta"
+            entries={[
+              ["Status", status.label],
+              ["Endereço", row.slug ? `linkmural.com/${row.slug}` : null],
+              ["Cidade", row.city],
+              ["Criada em", formatDate(row.created_at)],
+              ["Cadastro", `Passo ${step} de 7`],
+              ["Páginas", String(row.pages_count)],
+              ["WhatsApp", row.has_whatsapp ? "Configurado" : null],
+            ]}
+          />
+          <DetailSection
+            title="Plano e cobrança"
+            entries={[
+              ["Plano", PLAN_LABELS[row.plan] ?? row.plan],
+              [
+                "Assinatura",
+                row.sub_status
+                  ? (SUB_STATUS_META[row.sub_status]?.label ?? row.sub_status)
+                  : "Sem assinatura",
+              ],
+              [
+                "Cobrança",
+                row.sub_interval === "year"
+                  ? "Anual"
+                  : row.sub_interval === "month"
+                    ? "Mensal"
+                    : null,
+              ],
+              [
+                "Período até",
+                row.sub_period_end ? formatDate(row.sub_period_end) : null,
+              ],
+              [
+                "Cancelamento",
+                row.sub_cancel_at_end ? "Agendado para o fim do período" : null,
+              ],
+            ]}
+          />
+          <DetailSection
+            title="Últimos 30 dias"
+            entries={[
+              ["Visitas", formatMetricNumber(row.views_30d)],
+              ["Cliques", formatMetricNumber(row.clicks_30d)],
+              ["Links ativos", formatMetricNumber(row.links_count)],
+            ]}
+          />
+          <DetailSection
+            title="Origem do cadastro"
+            entries={[
+              ["Origem", row.origin.label],
+              ["Site de origem", row.origin.referer],
+              ["Campanha", row.origin.campaign],
+              ["Mídia", row.origin.medium],
+              ["Conteúdo", row.origin.content],
+              ["Termo", row.origin.term],
+            ]}
+          />
+        </div>
+      </Dialog>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
-            Empresas
-          </h1>
-          <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
-            Pesquise contas, acompanhe a saúde das assinaturas e gerencie
-            páginas publicadas.
+      <AdminPageHeader
+        title="Empresas"
+        aside={
+          <p className="text-small text-ink-muted">
+            Mostrando{" "}
+            <strong className="mx-1 font-semibold text-ink">
+              {formatMetricNumber(filteredRows.length)}
+            </strong>{" "}
+            de {formatMetricNumber(rows.length)}
           </p>
-        </div>
+        }
+      >
+        Pesquise contas, acompanhe a saúde das assinaturas e gerencie páginas
+        publicadas.
+      </AdminPageHeader>
 
-        <span className="inline-flex h-7 items-center rounded-[10px] border border-line bg-surface px-3 text-[13px] font-medium text-ink-muted">
-          Mostrando{" "}
-          <strong className="mx-1 font-semibold text-ink">
-            {formatMetricNumber(filteredRows.length)}
-          </strong>{" "}
-          de {formatMetricNumber(rows.length)}
-        </span>
-      </div>
+      {truncated && (
+        <Alert tone="warning" title="A lista está incompleta">
+          Há registros demais para ler de uma vez. Os números desta tela podem
+          estar abaixo do real.
+        </Alert>
+      )}
 
-      {/* Top 6 KPI Cards */}
-      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-        <button
-          type="button"
-          onClick={clearAllFilters}
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
-        >
-          <span className="text-[13px] font-medium text-ink-muted">
-            Empresas
-          </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-ink tabular-nums">
-            {formatMetricNumber(kpis.total)}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setFilters({ ...INITIAL_FILTERS, subStatus: "active" })
-          }
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
-        >
-          <span className="text-[13px] font-medium text-ink-muted">
-            Assinantes
-          </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-positive tabular-nums">
-            {formatMetricNumber(kpis.subscribers)}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setFilters({ ...INITIAL_FILTERS, pageStatus: "suspended" })
-          }
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
-        >
-          <span className="text-[13px] font-medium text-ink-muted">
-            Pendentes / Susp.
-          </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-warning tabular-nums">
-            {formatMetricNumber(kpis.overdue)}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setFilters({ ...INITIAL_FILTERS, pageStatus: "published" })
-          }
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
-        >
-          <span className="text-[13px] font-medium text-ink-muted">
-            Publicadas
-          </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-accent-text tabular-nums">
-            {formatMetricNumber(kpis.published)}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setFilters({ ...INITIAL_FILTERS, links: "with" })}
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
-        >
-          <span className="text-[13px] font-medium text-ink-muted">
-            Com links
-          </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-ink tabular-nums">
-            {formatMetricNumber(kpis.withLinks)}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setFilters({ ...INITIAL_FILTERS, traffic: "with" })}
-          className="flex cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-line-strong hover:bg-paper"
-        >
-          <span className="text-[13px] font-medium text-ink-muted">
-            Com visitas (30d)
-          </span>
-          <span className="text-[22px] leading-none font-bold tracking-tight text-ink tabular-nums">
-            {formatMetricNumber(kpis.withTraffic)}
-          </span>
-        </button>
+      {/* Shortcuts: each number is the size of the list it opens */}
+      <section
+        aria-label="Atalhos de filtro"
+        className="grid grid-cols-2 gap-3.5 max-xl:*:first:col-span-2 sm:grid-cols-4 xl:grid-cols-7"
+      >
+        {kpis.map((kpi) => {
+          const selected = !search.trim() && sameFilters(filters, kpi.applied);
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => {
+                go(kpi.applied);
+                setSearch("");
+              }}
+              className={cx(
+                kpiCard,
+                selected && "border-positive! bg-surface!",
+              )}
+            >
+              <AdminStat
+                label={kpi.label}
+                value={formatMetricNumber(kpi.count)}
+                tone={kpi.count > 0 ? kpi.tone : undefined}
+              />
+            </button>
+          );
+        })}
       </section>
 
       {/* Main Split: Collapsible Filters Sidebar + Data Table Card */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-3.5 xl:flex-row xl:items-start">
         {/* Left Filters Sidebar */}
         {filtersOpen && (
-          <aside className="w-full shrink-0 rounded-[10px] border border-line bg-surface p-3.5 shadow-sm lg:w-60">
-            <div className="mb-2 flex items-center justify-between border-b border-line pb-2.5">
-              <h2 className="text-[15px] font-semibold text-ink">Filtros</h2>
-              {activeFiltersCount > 0 && (
-                <button
-                  type="button"
-                  onClick={clearAllFilters}
-                  className="cursor-pointer text-[13px] font-semibold text-accent-text hover:underline"
-                >
-                  Limpar ({activeFiltersCount})
-                </button>
-              )}
+          <aside className="hidden w-60 shrink-0 rounded-[16px] border border-line/70 bg-card p-5 shadow-sm xl:block">
+            <div className="mb-2 flex min-h-9 items-center justify-between">
+              <AdminCardTitle>Filtros</AdminCardTitle>
             </div>
 
-            <div className="flex flex-col">
-              <FilterAccordion
-                title="Data de criação"
-                active={filters.createdWindow !== "all"}
-                defaultOpen
-              >
-                {(
-                  [
-                    ["all", "Qualquer data"],
-                    ["today", "Últimas 24h"],
-                    ["7d", "Últimos 7 dias"],
-                    ["30d", "Últimos 30 dias"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.createdWindow === val}
-                    onClick={() =>
-                      setFilters((f) => ({ ...f, createdWindow: val }))
-                    }
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion
-                title="Plano"
-                active={filters.plan !== "all"}
-                defaultOpen
-              >
-                {(
-                  [
-                    ["all", "Todos os planos"],
-                    ["free", "Grátis"],
-                    ["pro", "Pro"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.plan === val}
-                    onClick={() => setFilters((f) => ({ ...f, plan: val }))}
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion title="Origem" active={filters.origin !== "all"}>
-                {(
-                  [
-                    ["all", "Todas as origens"],
-                    ["utm", "Com UTM / Referer"],
-                    ["direct", "Acesso direto"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.origin === val}
-                    onClick={() => setFilters((f) => ({ ...f, origin: val }))}
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion
-                title="Status da assinatura"
-                active={filters.subStatus !== "all"}
-              >
-                {(
-                  [
-                    ["all", "Todos"],
-                    ["active", "Ativa"],
-                    ["trialing", "Em teste"],
-                    ["past_due", "Pendente"],
-                    ["canceled", "Cancelada"],
-                    ["none", "Sem assinatura"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.subStatus === val}
-                    onClick={() =>
-                      setFilters((f) => ({ ...f, subStatus: val }))
-                    }
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion
-                title="Status da página"
-                active={filters.pageStatus !== "all"}
-              >
-                {(
-                  [
-                    ["all", "Todos"],
-                    ["published", "Publicada"],
-                    ["draft", "Rascunho"],
-                    ["blocked", "Bloqueada"],
-                    ["no_page", "Sem página"],
-                    ["suspended", "Conta suspensa"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.pageStatus === val}
-                    onClick={() =>
-                      setFilters((f) => ({ ...f, pageStatus: val }))
-                    }
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion
-                title="Links criados"
-                active={filters.links !== "all"}
-              >
-                {(
-                  [
-                    ["all", "Todos"],
-                    ["with", "Com links ativos"],
-                    ["without", "Sem links"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.links === val}
-                    onClick={() => setFilters((f) => ({ ...f, links: val }))}
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion
-                title="Visitas (30 dias)"
-                active={filters.traffic !== "all"}
-              >
-                {(
-                  [
-                    ["all", "Todos"],
-                    ["with", "Com visitas ou cliques"],
-                    ["without", "Sem tráfego"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.traffic === val}
-                    onClick={() => setFilters((f) => ({ ...f, traffic: val }))}
-                  />
-                ))}
-              </FilterAccordion>
-
-              <FilterAccordion
-                title="Canais conectados"
-                active={filters.channels !== "all"}
-              >
-                {(
-                  [
-                    ["all", "Todos"],
-                    ["whatsapp", "Com WhatsApp/Telefone"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <FilterOption
-                    key={val}
-                    label={label}
-                    selected={filters.channels === val}
-                    onClick={() => setFilters((f) => ({ ...f, channels: val }))}
-                  />
-                ))}
-              </FilterAccordion>
-            </div>
+            {filterPanel}
           </aside>
         )}
 
         {/* Right Table Card */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-surface shadow-sm">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[16px] border border-line/70 bg-card shadow-sm">
           {/* Table Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line p-3.5">
-            <div className="flex flex-1 items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5">
+            <div className="flex flex-1 items-center gap-2 max-sm:basis-full">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                aria-expanded={mobileFiltersOpen}
+                className={optionClasses(
+                  mobileFiltersOpen,
+                  "inline-flex min-h-11 shrink-0 items-center rounded-[12px] px-3.5 text-small font-semibold xl:hidden",
+                )}
+              >
+                {mobileFiltersOpen
+                  ? "Ocultar filtros"
+                  : `Filtros${countFilters(filters) ? ` (${countFilters(filters)})` : ""}`}
+              </button>
               <button
                 type="button"
                 onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
                 aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
                 title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
-                className={`inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] border transition-colors ${
-                  filtersOpen
-                    ? "border-action bg-accent-soft text-accent-text"
-                    : "border-line-strong bg-surface text-ink-muted hover:text-ink"
-                }`}
+                className={optionClasses(
+                  filtersOpen,
+                  "hidden size-11 shrink-0 place-items-center rounded-[12px] xl:grid",
+                )}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -831,38 +1063,37 @@ export function EmpresasTable({
                 </svg>
               </button>
 
-              <div className="relative max-w-xs flex-1">
-                <svg
-                  viewBox="0 0 24 24"
-                  width={14}
-                  height={14}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
-                >
-                  <path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M20 20l-3.5-3.5" />
-                </svg>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar empresa, e-mail, /slug..."
-                  aria-label="Buscar empresa, e-mail ou endereço"
-                  className="h-9 w-full rounded-[10px] border border-line bg-paper pr-3 pl-8.5 text-[14px] text-ink placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-                />
-              </div>
+              <select
+                aria-label="Ordenar empresas"
+                value={`${sort.field}:${sort.dir}`}
+                onChange={(e) => {
+                  const [field, dir] = e.target.value.split(":");
+                  go(filters, {
+                    field: field as SortField,
+                    dir: dir as SortDir,
+                  });
+                }}
+                className={cx(fieldClasses, "h-11 min-w-0 flex-1 lg:hidden")}
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+
+              {search.trim() && (
+                <p className="hidden min-w-0 truncate text-small text-ink-muted lg:block">
+                  Busca: <strong className="text-ink">{search.trim()}</strong>
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-paper disabled:opacity-60"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -879,72 +1110,104 @@ export function EmpresasTable({
                   <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" />
                 </svg>
                 <span>Atualizar</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                disabled={activeFiltersCount === 0}
-                className="inline-flex h-9 cursor-pointer items-center rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-paper hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                Limpar filtros
-              </button>
+              {activeFiltersCount > 0 && (
+                <Button variant="outline" onClick={clearAllFilters}>
+                  Limpar filtros
+                </Button>
+              )}
             </div>
           </div>
 
+          {mobileFiltersOpen && (
+            <div className="border-b border-line px-5 py-2 xl:hidden">
+              {filterPanel}
+            </div>
+          )}
+
+          {/* Phones and tablets: one card per company */}
+          <ul className="m-0 list-none divide-y divide-line/80 p-0 lg:hidden">
+            {filteredRows.length === 0 && (
+              <li className="px-6 py-12 text-center text-small text-ink-muted">
+                {emptyMessage}
+              </li>
+            )}
+            {visibleRows.map((row) => (
+              <li key={row.id} className="flex flex-col gap-3 p-5">
+                <div className="flex items-start justify-between gap-2">
+                  {renderIdentity(row)}
+                  {renderActions(row)}
+                </div>
+                <div className="flex flex-wrap items-start gap-2">
+                  {renderStatus(row)}
+                  {renderPlan(row)}
+                </div>
+                <p className="text-caption text-ink-muted">
+                  {countLabel(row.links_count, "link")} ·{" "}
+                  {countLabel(row.views_30d, "visita")} ·{" "}
+                  {countLabel(row.clicks_30d, "clique")} · criada em{" "}
+                  {formatCreatedPartsUtc3(row.created_at).date} · origem:{" "}
+                  {row.origin.label}
+                </p>
+              </li>
+            ))}
+          </ul>
+
           {/* Data Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] border-collapse text-left text-[14px]">
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full min-w-[700px] border-collapse text-left text-small">
               <thead>
-                <tr className="border-b border-line bg-paper text-caption font-semibold tracking-wider text-ink-muted uppercase">
-                  <th className="py-3 pr-3 pl-4 font-semibold">
-                    <SortButton
-                      label="Criada UTC-3"
-                      active={sortField === "created_at"}
-                      dir={sortDir}
-                      onClick={() => toggleSort("created_at")}
-                    />
-                  </th>
-                  <th className="py-3 pr-3 font-semibold">
-                    <SortButton
-                      label="Empresa"
-                      active={sortField === "name"}
-                      dir={sortDir}
-                      onClick={() => toggleSort("name")}
-                    />
-                  </th>
-                  <th className="py-3 pr-3 text-center font-semibold">
+                <tr className="border-b border-line text-caption font-semibold text-ink-muted">
+                  <SortHeader
+                    label="Criada"
+                    field="created_at"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="pl-5"
+                  />
+                  <SortHeader
+                    label="Empresa"
+                    field="name"
+                    sort={sort}
+                    onSort={toggleSort}
+                  />
+                  <th scope="col" className="py-1 pr-3 font-semibold">
                     Origem
                   </th>
-                  <th className="py-3 pr-3 text-center font-semibold">Plano</th>
-                  <th className="py-3 pr-3 text-center font-semibold">
+                  <th scope="col" className="py-1 pr-3 font-semibold">
+                    Plano
+                  </th>
+                  <th scope="col" className="py-1 pr-3 font-semibold">
                     Status
                   </th>
-                  <th className="py-3 pr-3 text-center font-semibold">
-                    <SortButton
-                      label="Links"
-                      active={sortField === "links_count"}
-                      dir={sortDir}
-                      onClick={() => toggleSort("links_count")}
-                    />
+                  <SortHeader
+                    label="Links"
+                    field="links_count"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="text-center"
+                  />
+                  <SortHeader
+                    label="Visitas"
+                    field="views_30d"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="text-center"
+                  />
+                  <SortHeader
+                    label="Cliques"
+                    field="clicks_30d"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="text-center"
+                  />
+                  <th
+                    scope="col"
+                    className="sticky right-0 bg-card py-1 pr-5 pl-3 text-right font-semibold"
+                  >
+                    Ações
                   </th>
-                  <th className="py-3 pr-3 text-center font-semibold">
-                    <SortButton
-                      label="Visitas"
-                      active={sortField === "views_30d"}
-                      dir={sortDir}
-                      onClick={() => toggleSort("views_30d")}
-                    />
-                  </th>
-                  <th className="py-3 pr-3 text-center font-semibold">
-                    <SortButton
-                      label="Cliques"
-                      active={sortField === "clicks_30d"}
-                      dir={sortDir}
-                      onClick={() => toggleSort("clicks_30d")}
-                    />
-                  </th>
-                  <th className="py-3 pr-4 text-right font-semibold">Ações</th>
                 </tr>
               </thead>
 
@@ -955,76 +1218,20 @@ export function EmpresasTable({
                       colSpan={9}
                       className="px-6 py-12 text-center text-small text-ink-muted"
                     >
-                      Nenhuma empresa encontrada com os filtros selecionados.
+                      {emptyMessage}
                     </td>
                   </tr>
                 ) : (
-                  filteredRows.map((row) => {
-                    const displayName =
-                      row.business_name || row.full_name || row.email || row.id;
+                  visibleRows.map((row) => {
                     const createdParts = formatCreatedPartsUtc3(row.created_at);
-                    const statusBadge = row.suspended_at
-                      ? {
-                          label: "SUSPENSA",
-                          cls: "bg-negative-soft text-negative",
-                        }
-                      : row.blocked
-                        ? {
-                            label: "BLOQUEADA",
-                            cls: "bg-negative-soft text-negative",
-                          }
-                        : row.published
-                          ? {
-                              label: "ATIVA",
-                              cls: "bg-positive-soft text-positive",
-                            }
-                          : row.slug
-                            ? {
-                                label: "RASCUNHO",
-                                cls: "bg-warning-soft text-warning",
-                              }
-                            : null;
-
-                    const subMeta = row.sub_status
-                      ? (SUB_STATUS_META[row.sub_status] ?? {
-                          label: row.sub_status.toUpperCase(),
-                          tone: "neutral" as const,
-                        })
-                      : null;
-
-                    const statusPill = subMeta
-                      ? {
-                          label: row.sub_cancel_at_end
-                            ? "CANCEL. AGEND."
-                            : subMeta.label,
-                          cls:
-                            subMeta.tone === "positive"
-                              ? "bg-positive-soft text-positive"
-                              : subMeta.tone === "warning"
-                                ? "bg-warning-soft text-warning"
-                                : subMeta.tone === "negative"
-                                  ? "bg-negative-soft text-negative"
-                                  : "bg-paper text-ink-muted",
-                        }
-                      : row.published
-                        ? {
-                            label: "PUBLICADA",
-                            cls: "bg-positive-soft text-positive",
-                          }
-                        : {
-                            label: "ONBOARDING",
-                            cls: "bg-paper text-ink-soft",
-                          };
-
-                    const isBusy = pendingId === row.id;
 
                     return (
                       <tr
                         key={row.id}
-                        className="transition-colors hover:bg-paper/45"
+                        className="group transition-colors hover:bg-paper"
                       >
-                        {/* Criada UTC-3 (two lines) */}
-                        <td className="py-3.5 pr-3 pl-4 align-middle text-caption whitespace-nowrap">
+                        {/* Criada (São Paulo time) */}
+                        <td className="py-4 pr-3 pl-5 align-middle text-caption whitespace-nowrap">
                           <div className="flex flex-col leading-tight">
                             <span className="font-medium text-ink">
                               {createdParts.date}
@@ -1036,166 +1243,43 @@ export function EmpresasTable({
                         </td>
 
                         {/* Empresa */}
-                        <td className="max-w-[270px] py-3.5 pr-3 align-middle">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate font-semibold text-ink">
-                              {displayName}
-                            </span>
-                            {statusBadge && (
-                              <span
-                                className={`inline-flex items-center rounded-[6px] px-2 py-0.5 text-caption font-bold tracking-wide ${statusBadge.cls}`}
-                              >
-                                {statusBadge.label}
-                              </span>
-                            )}
-                            {row.role === "admin" && (
-                              <span className="inline-flex items-center rounded-[6px] bg-ink px-2 py-0.5 text-caption font-bold text-paper">
-                                ADMIN
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="mt-1 flex flex-col gap-0.5 text-caption text-ink-muted">
-                            <span className="truncate">
-                              Página:{" "}
-                              {row.slug ? (
-                                <Link
-                                  href={siteHref(`/${row.slug}`)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="font-medium text-ink hover:underline"
-                                >
-                                  /{row.slug}
-                                </Link>
-                              ) : (
-                                "—"
-                              )}
-                              {row.city ? ` · ${row.city}` : ""}
-                            </span>
-                            <span className="truncate">
-                              E-mail: {row.email ?? "—"}
-                            </span>
-                          </div>
+                        <td className="max-w-[190px] py-4 pr-3 align-middle 2xl:max-w-[240px]">
+                          {renderIdentity(row)}
                         </td>
 
-                        {/* Origem (pill + mini modal) */}
-                        <td className="py-3.5 pr-3 text-center align-middle">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setActiveModal({ kind: "origin", rowId: row.id })
-                            }
-                            aria-haspopup="dialog"
-                            className={`inline-flex min-h-7 max-w-[120px] cursor-pointer items-center justify-center truncate rounded-[10px] border px-3 py-1 text-caption font-medium transition-colors ${
-                              activeModal?.kind === "origin" &&
-                              activeModal.rowId === row.id
-                                ? "border-ink bg-accent text-on-accent"
-                                : row.origin.source || row.origin.referer
-                                  ? "border-line-strong bg-paper text-ink hover:border-ink"
-                                  : "border-line bg-paper/60 text-ink-muted hover:border-line-strong hover:text-ink"
-                            }`}
-                          >
-                            <span className="truncate">{row.origin.label}</span>
-                          </button>
+                        {/* Origem */}
+                        <td className="max-w-[120px] truncate py-4 pr-3 align-middle text-ink-soft">
+                          {row.origin.label}
                         </td>
 
-                        {/* Plano (pill only + mini modal) */}
-                        <td className="py-3.5 pr-3 text-center align-middle">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setActiveModal({ kind: "plan", rowId: row.id })
-                            }
-                            aria-haspopup="dialog"
-                            className={`inline-flex min-h-7 cursor-pointer items-center rounded-[10px] px-3 py-1 text-caption font-semibold transition-opacity hover:opacity-85 ${
-                              row.plan === "pro"
-                                ? "bg-positive-soft text-positive"
-                                : "border border-line bg-paper text-ink-soft hover:border-line-strong"
-                            }`}
-                          >
-                            {PLAN_LABELS[row.plan] ?? row.plan}
-                          </button>
+                        {/* Plano */}
+                        <td className="py-4 pr-3 align-middle">
+                          {renderPlan(row)}
                         </td>
 
-                        {/* Status (pill + mini modal) */}
-                        <td className="py-3.5 pr-3 text-center align-middle">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setActiveModal({ kind: "status", rowId: row.id })
-                            }
-                            aria-haspopup="dialog"
-                            className={`inline-flex min-h-7 cursor-pointer items-center rounded-[10px] px-3 py-1 text-caption font-bold tracking-wide transition-opacity hover:opacity-85 ${statusPill.cls}`}
-                          >
-                            {statusPill.label}
-                          </button>
+                        {/* Status */}
+                        <td className="py-4 pr-3 align-middle">
+                          {renderStatus(row)}
                         </td>
 
                         {/* Links */}
-                        <td className="py-3.5 pr-3 text-center align-middle font-medium text-ink">
+                        <td className="py-4 pr-3 text-center align-middle font-medium text-ink">
                           {formatMetricNumber(row.links_count)}
                         </td>
 
                         {/* Visitas */}
-                        <td className="py-3.5 pr-3 text-center align-middle font-medium text-ink">
+                        <td className="py-4 pr-3 text-center align-middle font-medium text-ink">
                           {formatMetricNumber(row.views_30d)}
                         </td>
 
                         {/* Cliques */}
-                        <td className="py-3.5 pr-3 text-center align-middle font-medium text-ink">
+                        <td className="py-4 pr-3 text-center align-middle font-medium text-ink">
                           {formatMetricNumber(row.clicks_30d)}
                         </td>
 
                         {/* Ações (...) */}
-                        <td className="py-3.5 pr-4 text-right align-middle">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={(e) => {
-                              if (openMenu?.rowId === row.id) {
-                                setOpenMenu(null);
-                                return;
-                              }
-                              const rect =
-                                e.currentTarget.getBoundingClientRect();
-                              const menuWidth = 192;
-                              const menuEstHeight = 148;
-                              const openUp =
-                                window.innerHeight - rect.bottom <
-                                menuEstHeight + 12;
-                              const left = Math.max(
-                                12,
-                                Math.min(
-                                  window.innerWidth - menuWidth - 12,
-                                  rect.right - menuWidth,
-                                ),
-                              );
-                              const top = openUp
-                                ? rect.top - 6
-                                : rect.bottom + 6;
-                              setOpenMenu({
-                                rowId: row.id,
-                                top,
-                                left,
-                                openUp,
-                              });
-                            }}
-                            aria-label={`Ações para ${displayName}`}
-                            aria-expanded={openMenu?.rowId === row.id}
-                            className="inline-grid size-9 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              width={16}
-                              height={16}
-                              fill="currentColor"
-                              aria-hidden="true"
-                            >
-                              <circle cx="5" cy="12" r="1.7" />
-                              <circle cx="12" cy="12" r="1.7" />
-                              <circle cx="19" cy="12" r="1.7" />
-                            </svg>
-                          </button>
+                        <td className="sticky right-0 bg-card py-4 pr-5 pl-3 text-right align-middle transition-colors group-hover:bg-paper">
+                          {renderActions(row)}
                         </td>
                       </tr>
                     );
@@ -1204,6 +1288,21 @@ export function EmpresasTable({
               </tbody>
             </table>
           </div>
+
+          {filteredRows.length > shown && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-5">
+              <p className="text-small text-ink-muted" role="status">
+                {formatMetricNumber(shown)} de{" "}
+                {formatMetricNumber(filteredRows.length)} na tela
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => setShown((n) => n + PAGE_SIZE)}
+              >
+                Mostrar mais {Math.min(PAGE_SIZE, filteredRows.length - shown)}
+              </Button>
+            </div>
+          )}
         </section>
       </div>
 
@@ -1217,42 +1316,63 @@ export function EmpresasTable({
           <div
             ref={actionMenuRef}
             role="menu"
+            aria-label={`Ações para ${companyName(menuRow)}`}
+            onKeyDown={onMenuKeyDown}
             style={{
               top: openMenu.top,
               left: openMenu.left,
               transform: openMenu.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="fixed z-50 flex w-48 animate-pop-in flex-col gap-0.5 rounded-[12px] border border-line bg-surface p-1.5 text-left shadow-lg"
+            className="fixed z-50 flex w-52 animate-pop-in flex-col gap-0.5 rounded-[16px] border border-line bg-surface p-1.5 text-left shadow-lg"
           >
             {menuRow.slug && (
               <Link
+                role="menuitem"
+                tabIndex={-1}
                 href={siteHref(`/${menuRow.slug}`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpenMenu(null)}
-                className="flex min-h-9 items-center rounded-[12px] px-3 text-caption font-medium text-ink hover:bg-hover"
+                className="flex min-h-11 items-center rounded-[10px] px-3 text-small font-medium text-ink hover:bg-hover"
               >
                 Abrir página pública
               </Link>
             )}
 
-            {menuRow.page_id && (
+            {menuRow.page_id && !menuRow.suspended_at && (
               <button
                 type="button"
+                role="menuitem"
+                tabIndex={-1}
                 onClick={() =>
                   menuRow.blocked
-                    ? runAction(
+                    ? runNow(
                         menuRow.id,
                         () => unblockPageAction(menuRow.page_id!),
                         "Página desbloqueada",
+                        {
+                          action: () => blockPageAction(menuRow.page_id!),
+                          successMessage: "Página bloqueada",
+                        },
                       )
-                    : runAction(
-                        menuRow.id,
-                        () => blockPageAction(menuRow.page_id!),
-                        "Página bloqueada",
-                      )
+                    : askFirst({
+                        title: `Bloquear a página de ${companyName(menuRow)}?`,
+                        consequences: [
+                          `linkmural.com/${menuRow.slug} sai do ar na hora.`,
+                          "A conta continua ativa e o cliente ainda entra no painel.",
+                          "Você pode desbloquear a página depois.",
+                        ],
+                        confirmLabel: "Bloquear página",
+                        action: () => blockPageAction(menuRow.page_id!),
+                        successMessage: "Página bloqueada",
+                        undo: {
+                          action: (res) =>
+                            unblockPageAction(menuRow.page_id!, res.reportIds),
+                          successMessage: "Página desbloqueada",
+                        },
+                      })
                 }
-                className="flex min-h-9 w-full cursor-pointer items-center rounded-[12px] px-3 text-left text-caption font-medium text-ink hover:bg-hover"
+                className="flex min-h-11 w-full cursor-pointer items-center rounded-[10px] px-3 text-left text-small font-medium text-ink hover:bg-hover"
               >
                 {menuRow.blocked ? "Desbloquear página" : "Bloquear página"}
               </button>
@@ -1261,20 +1381,55 @@ export function EmpresasTable({
             {menuRow.role !== "admin" && (
               <button
                 type="button"
+                role="menuitem"
+                tabIndex={-1}
                 onClick={() =>
                   menuRow.suspended_at
-                    ? runAction(
+                    ? runNow(
                         menuRow.id,
                         () => reactivateUserAction(menuRow.id),
                         "Conta reativada",
+                        {
+                          action: () => suspendUserAction(menuRow.id),
+                          successMessage: "Conta suspensa",
+                        },
                       )
-                    : runAction(
-                        menuRow.id,
-                        () => suspendUserAction(menuRow.id),
-                        "Conta suspensa",
-                      )
+                    : askFirst({
+                        title: `Suspender a conta de ${companyName(menuRow)}?`,
+                        consequences: [
+                          menuRow.slug
+                            ? `linkmural.com/${menuRow.slug} sai do ar na hora.`
+                            : "Esta conta ainda não tem página no ar.",
+                          "O cliente vê um aviso de conta suspensa no painel.",
+                          ...(menuRow.stripe_url
+                            ? [
+                                <>
+                                  A cobrança não para: para cancelar a
+                                  assinatura,{" "}
+                                  <a
+                                    href={menuRow.stripe_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-semibold text-accent-text underline underline-offset-4"
+                                  >
+                                    abra o cliente na Stripe
+                                  </a>
+                                  .
+                                </>,
+                              ]
+                            : []),
+                          "Você pode reativar a conta depois.",
+                        ],
+                        confirmLabel: "Suspender conta",
+                        action: () => suspendUserAction(menuRow.id),
+                        successMessage: "Conta suspensa",
+                        undo: {
+                          action: () => reactivateUserAction(menuRow.id),
+                          successMessage: "Conta reativada",
+                        },
+                      })
                 }
-                className={`flex min-h-9 w-full cursor-pointer items-center rounded-[12px] px-3 text-left text-caption font-semibold hover:bg-hover ${
+                className={`flex min-h-11 w-full cursor-pointer items-center rounded-[10px] px-3 text-left text-small font-semibold hover:bg-hover ${
                   menuRow.suspended_at ? "text-positive" : "text-negative"
                 }`}
               >
@@ -1285,165 +1440,13 @@ export function EmpresasTable({
         );
       })()}
 
-      {/* Mini Modals: Origin / Plan / Status */}
-      {(() => {
-        const activeRow = activeModal
-          ? rows.find((r) => r.id === activeModal.rowId)
-          : null;
-        if (!activeModal || !activeRow) return null;
+      <AdminConfirmDialog
+        request={confirm}
+        onClose={() => setConfirm(null)}
+        onSuccess={succeed}
+      />
 
-        const activeName =
-          activeRow.business_name ||
-          activeRow.full_name ||
-          activeRow.email ||
-          activeRow.id;
-
-        const modalTitle =
-          activeModal.kind === "origin"
-            ? "Detalhes da origem"
-            : activeModal.kind === "plan"
-              ? "Detalhes do plano"
-              : "Detalhes do status";
-
-        const subMeta = activeRow.sub_status
-          ? (SUB_STATUS_META[activeRow.sub_status]?.label ??
-            activeRow.sub_status)
-          : "Sem assinatura";
-
-        const onboardingStep = Math.min(7, activeRow.onboarding_step);
-        const onboardingPct = Math.min(
-          100,
-          Math.round((onboardingStep / 7) * 100),
-        );
-
-        const entries: readonly (readonly [string, string | null])[] =
-          activeModal.kind === "origin"
-            ? [
-                ["Referer", activeRow.origin.referer],
-                ["Campaign", activeRow.origin.campaign],
-                ["Content", activeRow.origin.content],
-                ["Medium", activeRow.origin.medium],
-                ["Source", activeRow.origin.source],
-                ["Term", activeRow.origin.term],
-              ]
-            : activeModal.kind === "plan"
-              ? [
-                  ["Plano", PLAN_LABELS[activeRow.plan] ?? activeRow.plan],
-                  [
-                    "Cobrança",
-                    activeRow.has_stripe
-                      ? activeRow.sub_interval === "year"
-                        ? "Stripe · Anual"
-                        : "Stripe · Mensal"
-                      : "Gratuito",
-                  ],
-                  ["Assinatura", subMeta],
-                  ["Período até", formatFullDate(activeRow.sub_period_end)],
-                  [
-                    "Cancelamento",
-                    activeRow.sub_cancel_at_end ? "Agendado" : "Não",
-                  ],
-                  ["Páginas", String(activeRow.pages_count)],
-                ]
-              : [
-                  ["Conta", activeRow.suspended_at ? "Suspensa" : "Ativa"],
-                  [
-                    "Página",
-                    activeRow.blocked
-                      ? "Bloqueada"
-                      : activeRow.published
-                        ? "Publicada"
-                        : activeRow.slug
-                          ? "Rascunho"
-                          : "Sem página",
-                  ],
-                  ["Assinatura", subMeta],
-                  [
-                    "WhatsApp",
-                    activeRow.has_whatsapp ? "Configurado" : "Não configurado",
-                  ],
-                ];
-
-        return (
-          <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-overlay/35 p-4 backdrop-blur-[1px]">
-            <div
-              ref={modalCardRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label={`${modalTitle} de ${activeName}`}
-              className="w-full max-w-md animate-pop-in rounded-[12px] border border-line bg-surface p-5 text-left shadow-lg"
-            >
-              <div className="mb-3.5 flex items-start justify-between gap-3 border-b border-line pb-3">
-                <div className="min-w-0">
-                  <h3 className="font-display text-body font-semibold text-ink">
-                    {modalTitle}
-                  </h3>
-                  <p className="truncate text-caption text-ink-muted">
-                    {activeName}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal(null)}
-                  aria-label={`Fechar ${modalTitle.toLowerCase()}`}
-                  className="inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width={15}
-                    height={15}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                  >
-                    <path d="M6 6l12 12M18 6 6 18" />
-                  </svg>
-                </button>
-              </div>
-
-              {activeModal.kind === "status" && (
-                <div className="mb-4 rounded-[12px] border border-line bg-paper p-3">
-                  <div className="mb-1.5 flex items-center justify-between text-caption">
-                    <span className="font-medium text-ink-soft">
-                      Progresso do onboarding
-                    </span>
-                    <span className="font-semibold text-ink">
-                      Passo {onboardingStep} de 7 ({onboardingPct}%)
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-pill bg-surface">
-                    <div
-                      className="h-full rounded-pill bg-positive transition-all"
-                      style={{ width: `${onboardingPct}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <dl className="flex flex-col gap-2.5 text-small">
-                {entries.map(([label, val]) => (
-                  <div
-                    key={label}
-                    className="grid grid-cols-[110px_1fr] items-start gap-3"
-                  >
-                    <dt className="text-caption font-medium text-ink-muted">
-                      {label}
-                    </dt>
-                    <dd
-                      className={`text-right text-caption break-all ${
-                        val ? "font-medium text-ink" : "text-ink-muted/60"
-                      }`}
-                    >
-                      {val ?? "—"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        );
-      })()}
+      {renderDetail()}
     </div>
   );
 }
