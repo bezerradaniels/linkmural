@@ -10,6 +10,8 @@ export type EmptyStateProps = {
   /** The next step, usually one Button. */
   action?: ReactNode;
   className?: string;
+  /** Use "h3" inside a card that already has its own title. */
+  as?: "h2" | "h3";
 };
 
 /** Empty screen that teaches the next step. */
@@ -19,6 +21,7 @@ export function EmptyState({
   icon = "link",
   action,
   className,
+  as: Heading = "h2",
 }: EmptyStateProps) {
   return (
     <div
@@ -37,9 +40,9 @@ export function EmptyState({
       >
         <Icon name={icon} size={28} />
       </div>
-      <h2 className="m-0 font-display text-title leading-[26px] tracking-[-0.03em]">
+      <Heading className="m-0 font-display text-title leading-[26px] tracking-[-0.03em]">
         {title}
-      </h2>
+      </Heading>
       {text && (
         <p className="m-0 max-w-[300px] text-[14px] leading-5 text-ink-muted">
           {text}

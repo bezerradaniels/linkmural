@@ -141,4 +141,26 @@ describe("Toast", () => {
     act(() => vi.advanceTimersByTime(4000));
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
+
+  it("keeps an error on screen until it is closed", () => {
+    vi.useFakeTimers();
+    function ErrorTrigger() {
+      const toast = useToast();
+      return (
+        <button onClick={() => toast({ message: "Falhou", tone: "error" })}>
+          tentar
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <ErrorTrigger />
+      </ToastProvider>,
+    );
+    act(() => screen.getByRole("button", { name: "tentar" }).click());
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole("alert")).toHaveTextContent("Falhou");
+    act(() => screen.getByRole("button", { name: "Fechar" }).click());
+    expect(screen.queryByText("Falhou")).toBeNull();
+  });
 });
