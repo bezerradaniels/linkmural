@@ -173,7 +173,7 @@ export default async function PlanoPage({
 
       {/* Current Usage */}
       <section>
-        <div className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+        <div className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-small font-semibold">Links</span>
             <span className="text-small text-ink-muted">

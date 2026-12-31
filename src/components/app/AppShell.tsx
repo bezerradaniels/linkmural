@@ -16,46 +16,40 @@ import {
 } from "@/components/ui";
 import type { Plan } from "@/lib/plans";
 
-/** `color` paints the icon stroke; it repeats every four items. */
 const DESKTOP_NAV: (NavItem & { color: string })[] = [
-  { href: "/app", label: "Início", icon: "home", color: "text-action" },
-  {
-    href: "/app/pagina",
-    label: "Links",
-    icon: "link",
-    color: "text-peach-strong",
-  },
+  { href: "/app", label: "Início", icon: "home", color: "text-[#38bdf8]" },
+  { href: "/app/pagina", label: "Links", icon: "link", color: "text-[#fb923c]" },
   {
     href: "/app/aparencia",
     label: "Aparência",
     icon: "palette",
-    color: "text-lilac-strong",
+    color: "text-[#a78bfa]",
   },
   {
     href: "/app/informacoes",
     label: "Informações",
     icon: "edit",
-    color: "text-positive",
+    color: "text-[#4ade80]",
   },
   {
     href: "/app/metricas",
     label: "Métricas",
     icon: "chart",
-    color: "text-action",
+    color: "text-[#38bdf8]",
   },
   {
     href: "/app/plano",
     label: "Plano",
     icon: "payment",
-    color: "text-peach-strong",
+    color: "text-[#fb923c]",
   },
   {
     href: "/app/conta",
     label: "Conta",
     icon: "contact",
-    color: "text-lilac-strong",
+    color: "text-[#a78bfa]",
   },
-  { href: "/app/ajuda", label: "Ajuda", icon: "info", color: "text-positive" },
+  { href: "/app/ajuda", label: "Ajuda", icon: "info", color: "text-[#4ade80]" },
 ];
 
 function isActivePath(pathname: string, href: string) {
@@ -103,9 +97,9 @@ export function AppShell({
   return (
     <div className="[--toast-offset:88px] has-data-preview-button:max-xl:[--toast-offset:88px] has-data-preview-button:max-lg:[--toast-offset:152px] lg:[--toast-offset:24px]">
       <ToastProvider>
-        <div className="flex min-h-dvh bg-paper text-ink">
+        <div className="flex min-h-dvh bg-white text-ink dark:bg-paper">
           {/* Desktop Sidebar (sticky 100vh) */}
-          <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-line/70 bg-surface px-3 py-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
+          <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-line/70 bg-[#fafafa] px-3 py-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto dark:bg-surface">
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between px-2">
                 <Link
@@ -192,15 +186,25 @@ export function AppShell({
               {plan === "free" && (
                 <Link
                   href="/app/plano"
-                  className="group flex flex-col gap-1 rounded-[16px] bg-ink p-3 text-paper shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
+                  className="group flex flex-col gap-2 rounded-[16px] border border-line bg-surface p-3.5 transition-colors duration-150"
                 >
-                  <span className="flex items-center justify-between font-display text-small font-semibold">
-                    Conhecer o Pro
-                    <Icon name="chevron" size={14} />
-                  </span>
-                  <span className="text-caption text-paper/70">
-                    Links ilimitados e métricas por link.
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-pill bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                      <Icon name="sparkle" size={12} />
+                      Pro
+                    </span>
+                    <span className="text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink">
+                      <Icon name="chevron" size={14} />
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-display text-small font-semibold text-ink">
+                      Conhecer o Pro
+                    </span>
+                    <span className="text-caption leading-snug text-ink-muted">
+                      Links ilimitados, métricas e mais.
+                    </span>
+                  </div>
                 </Link>
               )}
 

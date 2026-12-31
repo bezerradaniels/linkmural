@@ -95,8 +95,8 @@ export function KpiSparkCard({
       href={href}
       style={animationDelay ? { animationDelay } : undefined}
       className={cx(
-        "group relative flex min-h-[126px] animate-rise flex-col justify-between overflow-hidden rounded-[16px] border border-line/70 bg-surface p-4 no-underline shadow-sm",
-        "transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md",
+        "group relative flex min-h-[126px] animate-rise flex-col justify-between overflow-hidden rounded-[16px] border border-line/70 bg-[#fafafa] p-4 no-underline shadow-sm dark:bg-surface",
+        "transition-transform duration-200 hover:-translate-y-0.5",
       )}
     >
       {hasActivity && (

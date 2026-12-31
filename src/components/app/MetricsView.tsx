@@ -24,7 +24,7 @@ import {
 import type { Plan } from "@/lib/plans";
 
 const card =
-  "flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm";
+  "flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface";
 const cardTitle =
   "font-display text-body font-semibold tracking-[-0.01em] text-ink";
 

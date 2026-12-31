@@ -46,9 +46,9 @@ export function InfoTip({ label, children }: InfoTipProps) {
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
         onBlur={() => setOpen(false)}
-        className="-my-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-accent-text transition-colors hover:text-ink aria-expanded:text-ink"
+        className="-my-3 -ml-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:text-ink aria-expanded:text-ink"
       >
-        <Icon name="info" size={20} />
+        <Icon name="info" size={16} />
       </button>
       <span id={id} role="status" className="contents">
         {open && (

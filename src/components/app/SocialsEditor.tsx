@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Icon, Input, optionClasses } from "@/components/ui";
-import { Glyph } from "@/components/public-page/parts";
+import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import {
   normalizeSocial,
   SOCIAL_KEYS,
@@ -11,7 +11,7 @@ import {
 
 const chip = optionClasses(
   false,
-  "inline-flex h-11 items-center gap-2 rounded-[12px] px-3.5 text-small font-semibold",
+  "inline-flex h-11 items-center gap-2 rounded-[10px] px-3.5 text-small font-semibold",
 );
 
 /** Social profiles of the page: add, fill in, reorder and remove. */
@@ -31,7 +31,7 @@ export function SocialsEditor({
   );
 
   return (
-    <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+    <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
       <div>
         <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
           Redes sociais
@@ -69,7 +69,7 @@ export function SocialsEditor({
                         : `Cole o link completo do ${label}.`
                       : undefined
                   }
-                  suffix={<Glyph icon={icon} size={18} />}
+                  suffix={<LinkIconGlyph iconRef={icon} size={18} />}
                   onChange={(e) =>
                     onChange(
                       value.map((s) =>
@@ -144,7 +144,7 @@ export function SocialsEditor({
                 className={chip}
                 onClick={() => onChange([...value, { network: key, url: "" }])}
               >
-                <Glyph icon={icon} size={16} />
+                <LinkIconGlyph iconRef={icon} size={16} />
                 {label}
               </button>
             );

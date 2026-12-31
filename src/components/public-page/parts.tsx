@@ -177,7 +177,7 @@ export function CoverBanner({
   const fadePhoto = Boolean(page.coverUrl) && theme.coverStyle === "fade";
   return (
     <div
-      className={`relative overflow-hidden ${fadePhoto ? "" : baseBg} h-36 ${className}`}
+      className={`relative overflow-hidden ${fadePhoto ? "" : baseBg} h-48 ${className}`}
       style={{
         backgroundImage: page.coverUrl
           ? undefined
@@ -193,7 +193,9 @@ export function CoverBanner({
             fadePhoto
               ? {
                   maskImage:
-                    "linear-gradient(to top, transparent 0%, transparent 6%, #000 70%)",
+                    "linear-gradient(to top, transparent 0%, rgba(0,0,0,0.08) 14%, rgba(0,0,0,0.28) 32%, rgba(0,0,0,0.62) 56%, rgba(0,0,0,0.88) 78%, #000 95%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to top, transparent 0%, rgba(0,0,0,0.08) 14%, rgba(0,0,0,0.28) 32%, rgba(0,0,0,0.62) 56%, rgba(0,0,0,0.88) 78%, #000 95%)",
                 }
               : undefined
           }
@@ -208,9 +210,9 @@ export function CoverBanner({
       {theme.coverStyle === "fade" && !page.coverUrl && (
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-x-px -bottom-px h-24"
+          className="pointer-events-none absolute -inset-x-px -bottom-px h-32"
           style={{
-            background: `linear-gradient(to top, ${fadeVar} 0%, ${fadeVar} 10%, transparent 100%)`,
+            background: `linear-gradient(to top, ${fadeVar} 0%, color-mix(in srgb, ${fadeVar} 72%, transparent) 28%, color-mix(in srgb, ${fadeVar} 28%, transparent) 62%, transparent 100%)`,
           }}
         />
       )}
@@ -291,6 +293,16 @@ export function LinkIcon({
   theme: ResolvedTheme;
   size?: number;
 }) {
+  if (link.icon?.startsWith("img:")) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={link.icon.slice(4)}
+        alt=""
+        className="size-full object-cover"
+      />
+    );
+  }
   const icon = resolveIcon(link.icon);
   if (icon.type === "brand") {
     return (
@@ -326,15 +338,23 @@ export function LinkIcon({
 }
 
 const cardBase =
-  "flex items-center gap-3 rounded-(--r) border border-(--card-border) bg-(--card-bg) px-4 py-3.5 text-(--card-ink) no-underline " +
-  "transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] active:scale-[0.99]";
+  "flex items-center gap-3 rounded-(--r) border border-(--card-border) [background:var(--card-bg)] [box-shadow:var(--card-shadow)] px-4 py-3.5 text-(--card-ink) no-underline " +
+  "transition-[transform,box-shadow] duration-200 ease-out active:scale-[0.99]";
 
 const iconBox =
-  "grid size-11 shrink-0 place-items-center rounded-(--card-icon-r) bg-(--card-icon-bg) text-(--card-icon-ink) shadow-[0_1px_3px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06]";
+  "grid size-11 shrink-0 place-items-center overflow-hidden rounded-(--card-icon-r) bg-(--card-icon-bg) text-(--card-icon-ink) shadow-[0_1px_3px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06]";
 
-function CardText({ link }: { link: PublicLink }) {
+function CardText({
+  link,
+  centered = false,
+}: {
+  link: PublicLink;
+  centered?: boolean;
+}) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+    <span
+      className={`flex min-w-0 flex-1 flex-col gap-0.5 ${centered ? "text-center" : "text-left"}`}
+    >
       <span className="truncate text-[16px] leading-tight font-semibold">
         {link.title}
       </span>
@@ -460,12 +480,25 @@ export function LinkCard({
     );
   }
 
+  const isCentered =
+    theme.cardStyle === "glass" || theme.cardStyle === "brutal";
+  const styleModifier =
+    theme.cardStyle === "glass"
+      ? "backdrop-blur-md hover:-translate-y-0.5"
+      : theme.cardStyle === "brutal"
+        ? "border-2 hover:translate-x-[2px] hover:translate-y-[2px] hover:[box-shadow:2px_2px_0_var(--card-border)]"
+        : "hover:-translate-y-0.5";
+
   const inner = (
     <>
-      <span className={iconBox}>
+      <span
+        className={`${iconBox} ${
+          theme.cardStyle === "glow" ? "shadow-[0_2px_8px_rgba(0,0,0,0.08)]" : ""
+        }`}
+      >
         <LinkIcon link={link} theme={theme} />
       </span>
-      <CardText link={link} />
+      <CardText link={link} centered={isCentered} />
     </>
   );
   if (link.kind === "pix") {
@@ -474,7 +507,7 @@ export function LinkCard({
         pixKey={link.url}
         linkId={link.id}
         pageId={page.id}
-        className={`${cardBase} w-full cursor-pointer`}
+        className={`${cardBase} ${styleModifier} w-full cursor-pointer`}
       >
         {inner}
       </PixCopyButton>
@@ -486,28 +519,39 @@ export function LinkCard({
       rel="nofollow noopener"
       data-lm-link-title={link.title}
       data-lm-link-kind={link.kind}
-      className={`${cardBase} group`}
+      className={`${cardBase} ${styleModifier} group`}
     >
       {inner}
-      <Icon
-        name="arrow"
-        size={18}
-        strokeWidth={2}
-        className="shrink-0 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-      />
+      {theme.cardStyle === "tint" ? (
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-(--surface) text-(--ink) shadow-xs transition-transform duration-200 group-hover:translate-x-0.5"
+        >
+          <Icon name="arrow" size={16} strokeWidth={2} />
+        </span>
+      ) : (
+        <span
+          aria-hidden
+          className={`grid shrink-0 place-items-center ${isCentered ? "size-11" : ""}`}
+        >
+          <Icon
+            name="arrow"
+            size={18}
+            strokeWidth={2}
+            className="opacity-65 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          />
+        </span>
+      )}
     </a>
   );
 }
 
-export function SectionHeader({ count }: { count: number }) {
+export function SectionHeader({ count: _count }: { count?: number }) {
   return (
-    <div className="flex items-baseline justify-between">
+    <div className="flex items-baseline">
       <h2 className="m-0 text-[13px] font-semibold tracking-[0.1em] text-(--muted) uppercase">
         Links
       </h2>
-      <span className="text-[13px] text-(--muted)">
-        {count} {count === 1 ? "link" : "links"}
-      </span>
     </div>
   );
 }

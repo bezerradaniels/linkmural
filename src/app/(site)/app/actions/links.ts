@@ -56,15 +56,25 @@ async function ownerPlan(
 
 const blockKindSchema = z.enum(["link", "gallery", "youtube", "service"]);
 
+const linkIconSchema = z
+  .string()
+  .max(600)
+  .refine((v) => {
+    if (/^(si|lm):[a-z0-9-]+$/.test(v)) return true;
+    if (!v.startsWith("img:")) return false;
+    try {
+      return new URL(v.slice(4)).protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
+
 const linkInputSchema = z.object({
   blockKind: blockKindSchema.optional().default("link"),
   title: z.string().trim().min(1, "Digite um título.").max(80),
   subtitle: z.string().trim().max(120).optional().default(""),
   url: z.string().trim().max(2048).optional().default(""),
-  icon: z
-    .string()
-    .regex(/^(si|lm):[a-z0-9-]+$/)
-    .optional(),
+  icon: linkIconSchema.optional(),
   data: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -101,6 +111,15 @@ export async function createLinkAction(
   let resolvedKind: Tables<"links">["kind"] = "link";
   let resolvedUrl = parsed.data.url;
   let resolvedIcon = parsed.data.icon ?? "lm:link";
+  if (
+    resolvedIcon.startsWith("img:") &&
+    !(await ownerPlan(supabase, userId)).customTheme
+  ) {
+    return {
+      ok: false,
+      error: "Imagem personalizada no ícone é do plano Pro.",
+    };
+  }
   let resolvedData: Json = {};
 
   if (blockKind === "gallery") {
@@ -246,10 +265,7 @@ const updateLinkSchema = z.object({
   title: z.string().trim().min(1, "Digite um título.").max(80).optional(),
   subtitle: z.string().trim().max(120).nullable().optional(),
   url: z.string().trim().max(2048).optional(),
-  icon: z
-    .string()
-    .regex(/^(si|lm):[a-z0-9-]+$/)
-    .optional(),
+  icon: linkIconSchema.optional(),
   active: z.boolean().optional(),
   data: z.record(z.string(), z.unknown()).optional(),
 });
@@ -334,7 +350,22 @@ export async function updateLinkAction(
     patch.url = detected.url;
     patch.kind = detected.kind;
   }
-  if (parsed.data.icon !== undefined) patch.icon = parsed.data.icon;
+  if (parsed.data.icon !== undefined) {
+    if (parsed.data.icon.startsWith("img:")) {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("plan")
+        .eq("id", userId)
+        .maybeSingle();
+      if (!planInfo(prof?.plan).customTheme) {
+        return {
+          ok: false,
+          error: "Imagem personalizada no ícone é do plano Pro.",
+        };
+      }
+    }
+    patch.icon = parsed.data.icon;
+  }
   if (parsed.data.active !== undefined) patch.active = parsed.data.active;
   const { data: updated, error } = await supabase
     .from("links")
@@ -395,10 +426,7 @@ const restoreLinkSchema = z.object({
   title: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(120).nullable(),
   url: z.string().trim().max(2048),
-  icon: z
-    .string()
-    .regex(/^(si|lm):[a-z0-9-]+$/)
-    .nullable(),
+  icon: linkIconSchema.nullable(),
   position: z.number().int().min(0).max(1000),
   active: z.boolean(),
   data: z.unknown().optional(),
@@ -423,6 +451,15 @@ export async function restoreLinkAction(
   let resolvedKind: Tables<"links">["kind"] = "link";
   let resolvedUrl = parsed.data.url;
   let resolvedIcon = parsed.data.icon ?? "lm:link";
+  if (
+    resolvedIcon.startsWith("img:") &&
+    !(await ownerPlan(supabase, userId)).customTheme
+  ) {
+    return {
+      ok: false,
+      error: "Imagem personalizada no ícone é do plano Pro.",
+    };
+  }
 
   if (isRichBlockKind(rawKind)) {
     if (!(await ownerPlan(supabase, userId)).richBlocks) {

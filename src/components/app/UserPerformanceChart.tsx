@@ -134,7 +134,7 @@ export function UserPerformanceChart({
   return (
     <section
       style={{ animationDelay: "120ms" }}
-      className="relative flex animate-rise flex-col gap-5 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
+      className="relative flex animate-rise flex-col gap-5 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface"
     >
       <div className="-my-2.5 flex min-h-11 items-center justify-between gap-3">
         <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">

@@ -36,6 +36,7 @@ import {
 } from "@/components/app/ImageCropModal";
 import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import { ProLink } from "@/components/app/ProLink";
+import { ProUpgradeDialog } from "@/components/app/ProUpgradeDialog";
 import { PhonePreview } from "@/components/app/PhonePreview";
 import { UnsplashPicker } from "@/components/app/UnsplashPicker";
 import { UtmBuilderModal } from "@/components/app/UtmBuilderModal";
@@ -267,10 +268,13 @@ export function LinksEditor({
   const [saving, startSaving] = useTransition();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const galleryFileRef = useRef<HTMLInputElement>(null);
+  const iconFileRef = useRef<HTMLInputElement>(null);
 
   // Add/Edit dialog state
   const [modalOpen, setModalOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [proFeature, setProFeature] = useState<string | null>(null);
+  const [iconCropFile, setIconCropFile] = useState<File | null>(null);
   const [unsplashOpen, setUnsplashOpen] = useState(false);
   const [galleryCropFile, setGalleryCropFile] = useState<File | null>(null);
   const [utmModalOpen, setUtmModalOpen] = useState(false);
@@ -441,6 +445,63 @@ export function LinksEditor({
         error: undefined,
       };
     });
+  }
+
+  function handleUploadIconImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_TYPES.has(file.type)) {
+      setDraft((p) => ({
+        ...p,
+        error: "Envie uma imagem PNG, JPG ou WEBP.",
+      }));
+      if (iconFileRef.current) iconFileRef.current.value = "";
+      return;
+    }
+    setIconCropFile(file);
+    if (iconFileRef.current) iconFileRef.current.value = "";
+  }
+
+  async function handleCroppedIconConfirm(result: CroppedImageResult) {
+    setIconCropFile(null);
+    setUploadingPhoto(true);
+    try {
+      const { blob, ext, contentType } = result;
+      if (blob.size > MAX_UPLOAD_BYTES) {
+        setDraft((p) => ({
+          ...p,
+          error: "A imagem ficou acima de 2 MB.",
+        }));
+        setUploadingPhoto(false);
+        return;
+      }
+      const path = `${userId}/${previewBase.id}-icon-${Date.now()}.${ext}`;
+      const supabase = createClient();
+      const { error } = await supabase.storage
+        .from("media")
+        .upload(path, blob, { contentType, upsert: true });
+      if (error) {
+        setDraft((p) => ({
+          ...p,
+          error: "Não conseguimos enviar a imagem agora.",
+        }));
+        setUploadingPhoto(false);
+        return;
+      }
+      const { data } = supabase.storage.from("media").getPublicUrl(path);
+      setDraft((p) => ({
+        ...p,
+        icon: `img:${data.publicUrl}`,
+        error: undefined,
+      }));
+    } catch {
+      setDraft((p) => ({
+        ...p,
+        error: "Não conseguimos enviar a imagem agora.",
+      }));
+    } finally {
+      setUploadingPhoto(false);
+    }
   }
 
   function handleUploadGalleryPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -851,7 +912,7 @@ export function LinksEditor({
         {limits.maxLinks !== null && (
           <section
             aria-label="Limite de links"
-            className="flex flex-col gap-1 rounded-[16px] border border-line/70 bg-surface px-5 pt-2 pb-5 shadow-sm"
+            className="flex flex-col gap-1 rounded-[16px] border border-line/70 bg-[#fafafa] px-5 pt-2 pb-5 shadow-sm dark:bg-surface"
           >
             <div className="flex items-center justify-between gap-3">
               <p className="text-small font-semibold text-ink">
@@ -970,7 +1031,7 @@ export function LinksEditor({
         </section>
 
         {/* Rich blocks toolbar */}
-        <section className="@container flex flex-col gap-3 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+        <section className="@container flex flex-col gap-3 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
           <h2 className="flex items-center gap-2 font-display text-body font-semibold tracking-[-0.01em] text-ink">
             Fotos, vídeo e serviços
             <ProTag />
@@ -1031,7 +1092,7 @@ export function LinksEditor({
         </section>
 
         {/* Contact shortcuts */}
-        <section className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+        <section className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
           <h2 className="flex items-center gap-2 font-display text-body font-semibold tracking-[-0.01em] text-ink">
             Botões rápidos
             <ProTag />
@@ -1154,10 +1215,10 @@ export function LinksEditor({
           {/* Presets when creating a link */}
           {!draft.id && draft.blockKind === "link" && (
             <div className="flex flex-col gap-2">
-              <span className="text-small font-semibold text-ink">
-                Principais
+              <span className="text-caption font-semibold tracking-wide text-ink-muted uppercase">
+                Atalhos rápidos
               </span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {LINK_MODAL_PRESETS.map((preset) => {
                   const active = draft.presetId === preset.id;
                   return (
@@ -1189,13 +1250,16 @@ export function LinksEditor({
                           error: undefined,
                         }))
                       }
-                      className={optionClasses(
-                        active,
-                        "inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-caption font-semibold",
-                      )}
+                      className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border bg-surface px-2 py-2.5 text-center text-[12px] leading-tight font-medium transition-colors ${
+                        active
+                          ? "border-[#34d399] text-ink ring-1 ring-[#34d399]"
+                          : "border-transparent text-ink-muted hover:text-ink"
+                      }`}
                     >
-                      <LinkIconGlyph iconRef={preset.icon} size={14} />
-                      <span>{preset.label}</span>
+                      <LinkIconGlyph iconRef={preset.icon} size={18} />
+                      <span className="max-w-full truncate">
+                        {preset.label === "Google Maps" ? "Maps" : preset.label}
+                      </span>
                     </button>
                   );
                 })}
@@ -1222,10 +1286,7 @@ export function LinksEditor({
                   type="button"
                   aria-label="Escolher ícone"
                   onClick={() => setIconPickerOpen(true)}
-                  className={optionClasses(
-                    false,
-                    "grid size-11 place-items-center rounded-[12px]",
-                  )}
+                  className="grid size-11 cursor-pointer place-items-center overflow-hidden rounded-[10px] bg-surface text-ink transition-colors hover:bg-hover"
                 >
                   <LinkIconGlyph iconRef={draft.icon} size={20} />
                 </button>
@@ -1357,7 +1418,7 @@ export function LinksEditor({
                 <button
                   type="button"
                   onClick={() => setUtmModalOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 self-start text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+                  className="mt-0.5 inline-flex cursor-pointer items-center gap-1.5 self-start rounded-[8px] px-1 py-0.5 text-caption font-medium text-ink-muted transition-colors hover:text-ink"
                 >
                   <Icon
                     name={hasUtmParams(draft.url) ? "check" : "link"}
@@ -1367,8 +1428,8 @@ export function LinksEditor({
                     }
                   />
                   {hasUtmParams(draft.url)
-                    ? "UTM configurado · Editar parâmetros UTM"
-                    : "Adicionar UTM (para Analytics e rastreamento)"}
+                    ? "UTM configurado · Editar"
+                    : "Adicionar parâmetros UTM"}
                 </button>
               )}
             </div>
@@ -1545,11 +1606,28 @@ export function LinksEditor({
         </form>
       </Dialog>
 
+      <input
+        ref={iconFileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="sr-only"
+        onChange={handleUploadIconImage}
+      />
+
       <IconPicker
         open={iconPickerOpen}
         value={draft.icon}
+        allowImage={limits.customTheme}
+        onUploadImage={() => iconFileRef.current?.click()}
+        onProBlocked={(feature) => setProFeature(feature)}
         onSelect={(iconRef) => setDraft((p) => ({ ...p, icon: iconRef }))}
         onClose={() => setIconPickerOpen(false)}
+      />
+
+      <ProUpgradeDialog
+        open={proFeature !== null}
+        feature={proFeature}
+        onClose={() => setProFeature(null)}
       />
 
       <UnsplashPicker
@@ -1628,6 +1706,15 @@ export function LinksEditor({
             </Button>
           </>
         }
+      />
+
+      <ImageCropModal
+        file={iconCropFile}
+        onClose={() => setIconCropFile(null)}
+        aspectRatio={1}
+        maxWidth={256}
+        title="Recortar imagem do ícone"
+        onConfirm={handleCroppedIconConfirm}
       />
 
       <ImageCropModal

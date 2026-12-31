@@ -155,15 +155,15 @@ export type StyleKey = keyof typeof STYLES;
 export const STYLE_KEYS = Object.keys(STYLES) as StyleKey[];
 export const DEFAULT_STYLE: StyleKey = "classic";
 
-export type CardFill = "solid" | "outline" | "tint";
+export type CardFill = "soft" | "glass" | "brutal" | "tint" | "glow";
 
-/** Ready-made link card looks: fill + corners. Free uses the default one. */
+/** Ready-made link card looks: 5 visual presets. Free uses the default one. */
 export const CARD_STYLES = {
-  soft: { label: "Suave", fill: "solid", radius: 20 },
-  pill: { label: "Cápsula", fill: "solid", radius: 36 },
-  straight: { label: "Reto", fill: "solid", radius: 4 },
-  outline: { label: "Contorno", fill: "outline", radius: 20 },
-  tint: { label: "Tinta", fill: "tint", radius: 20 },
+  soft: { label: "Suave", fill: "soft", radius: 28 },
+  glass: { label: "Vidro", fill: "glass", radius: 14 },
+  brutal: { label: "Pop", fill: "brutal", radius: 999 },
+  tint: { label: "Destaque", fill: "tint", radius: 22 },
+  glow: { label: "Brilho", fill: "glow", radius: 18 },
 } as const satisfies Record<
   string,
   { label: string; fill: CardFill; radius: number }

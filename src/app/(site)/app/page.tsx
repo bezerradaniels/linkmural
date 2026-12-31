@@ -351,7 +351,7 @@ export default async function AppHomePage({
             {activeLinks.length === 0 ? (
               <Link
                 href="/app/pagina"
-                className="flex items-center justify-between gap-3 rounded-[16px] border border-dashed border-line-strong bg-surface p-4 text-small font-medium text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                className="flex items-center justify-between gap-3 rounded-[16px] border border-dashed border-line-strong bg-[#fafafa] p-4 text-small font-medium text-ink-muted transition-colors hover:text-ink dark:bg-surface"
               >
                 <span>
                   {pausedCount > 0
@@ -368,7 +368,7 @@ export default async function AppHomePage({
                   <Link
                     key={link.id}
                     href={`/app/pagina?edit=${link.id}`}
-                    className="flex items-center justify-between gap-3 rounded-[16px] border border-line/70 bg-surface px-4 py-3 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
+                    className="flex items-center justify-between gap-3 rounded-[16px] border border-line/70 bg-[#fafafa] px-4 py-3 shadow-sm transition-transform duration-150 hover:-translate-y-0.5 dark:bg-surface"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper text-ink">

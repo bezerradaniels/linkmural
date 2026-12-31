@@ -34,7 +34,7 @@ export function optionClasses(selected: boolean, className?: string) {
     "not-disabled:active:translate-y-0.5 motion-reduce:not-disabled:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45",
     key,
     selected
-      ? "[--edge:var(--positive)] bg-positive-soft text-positive"
+      ? "[--edge:#34d399] bg-surface text-ink"
       : "[--edge:var(--neutral-edge)] bg-surface text-ink hover:bg-paper",
     className,
   );

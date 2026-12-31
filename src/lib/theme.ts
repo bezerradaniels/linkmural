@@ -280,43 +280,78 @@ export function resolveTheme(
       "--r-logo": logoRadiusCss,
       "--card-bg": card.bg,
       "--card-border": card.border,
+      "--card-shadow": card.shadow,
       "--card-ink": card.ink,
       "--card-muted": card.muted,
       "--card-icon-bg": card.iconBg,
       "--card-icon-ink": card.iconInk,
-      "--card-icon-r": px(Math.min(radius * 0.7, CARD_ICON_PX / 2)),
+      "--card-icon-r": card.iconRadius,
     },
   };
 }
 
 function cardColors(p: Palette, fill: CardFill) {
+  const darkBg = luminance(p.bg) < 0.35;
+  const darkSurface = luminance(p.surface) < 0.35;
+
   switch (fill) {
-    case "outline":
+    case "glass":
       return {
-        bg: "transparent",
-        border: p.line,
+        bg: darkBg ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.64)",
+        border: darkBg
+          ? "rgba(255, 255, 255, 0.22)"
+          : "rgba(255, 255, 255, 0.72)",
+        shadow: "0 4px 20px rgba(0, 0, 0, 0.08)",
+        ink: p.ink,
+        muted: p.muted,
+        iconBg: darkBg ? "rgba(255, 255, 255, 0.92)" : "#FFFFFF",
+        iconInk: "#111111",
+        iconRadius: "9999px",
+      };
+    case "brutal":
+      return {
+        bg: p.surface,
+        border: p.ink,
+        shadow: `4px 4px 0 ${p.ink}`,
         ink: p.ink,
         muted: p.muted,
         iconBg: p.soft,
         iconInk: p.ink,
+        iconRadius: "9999px",
       };
     case "tint": {
-      const tintBg = mix(p.bg, p.accent, 0.14);
+      const tintBg = mix(p.bg, p.accent, 0.16);
       const darkTint = luminance(tintBg) < 0.35;
       return {
         bg: tintBg,
         border: "transparent",
+        shadow: "none",
         ink: p.ink,
         muted: ensureContrast(p.muted, [tintBg], p.ink),
         iconBg: darkTint ? "rgba(255, 255, 255, 0.92)" : "#FFFFFF",
         iconInk: "#111111",
+        iconRadius: "14px",
+      };
+    }
+    case "glow": {
+      const glowStart = mix(p.surface, p.accent, darkSurface ? 0.28 : 0.22);
+      const glowMid = mix(p.surface, p.accent, darkSurface ? 0.1 : 0.06);
+      return {
+        bg: `linear-gradient(98deg, ${glowStart} 0%, ${glowMid} 34%, ${p.surface} 62%)`,
+        border: p.line,
+        shadow: "0 4px 18px rgba(0, 0, 0, 0.05)",
+        ink: p.ink,
+        muted: p.muted,
+        iconBg: p.surface,
+        iconInk: p.ink,
+        iconRadius: "12px",
       };
     }
     default: {
-      const darkSurface = luminance(p.surface) < 0.35;
       return {
         bg: p.surface,
-        border: contrast(p.surface, p.bg) < 1.08 ? p.line : "transparent",
+        border: contrast(p.surface, p.bg) < 1.08 ? p.line : "rgba(0,0,0,0.06)",
+        shadow: "0 4px 16px rgba(0, 0, 0, 0.06)",
         ink: p.ink,
         muted: p.muted,
         iconBg: darkSurface
@@ -325,6 +360,7 @@ function cardColors(p: Palette, fill: CardFill) {
             ? "#F2F2EE"
             : "#FFFFFF",
         iconInk: p.ink,
+        iconRadius: "9999px",
       };
     }
   }

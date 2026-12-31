@@ -28,10 +28,10 @@ export type InputProps = Omit<
 
 /** Look shared by every text field; the height comes from the caller. */
 export const fieldClasses =
-  "w-full min-w-0 rounded-[12px] border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
-  "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted " +
-  "focus:border-action focus:shadow-[0_0_0_1px_var(--action)] focus:outline-none " +
-  "aria-invalid:border-negative focus:aria-invalid:border-negative focus:aria-invalid:shadow-[0_0_0_1px_var(--negative)] " +
+  "w-full min-w-0 rounded-[10px] border-0 bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
+  "transition-shadow duration-(--duration-fast) ease-out " +
+  "focus:shadow-[0_0_0_1.5px_var(--action)] focus:outline-none " +
+  "aria-invalid:shadow-[0_0_0_1.5px_var(--negative)] focus:aria-invalid:shadow-[0_0_0_1.5px_var(--negative)] " +
   "disabled:cursor-not-allowed disabled:bg-hover disabled:text-ink-muted";
 
 export function Input({
@@ -82,11 +82,11 @@ export function Input({
       {prefix || suffix ? (
         <div
           className={cx(
-            "flex items-stretch overflow-hidden rounded-[12px] border border-line-strong bg-surface",
-            "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted",
-            "focus-within:border-action focus-within:shadow-[0_0_0_1px_var(--action)]",
+            "flex items-stretch overflow-hidden rounded-[10px] border-0 bg-surface",
+            "transition-shadow duration-(--duration-fast) ease-out",
+            "focus-within:shadow-[0_0_0_1.5px_var(--action)]",
             !!error &&
-              "border-negative focus-within:border-negative focus-within:shadow-[0_0_0_1px_var(--negative)]",
+              "shadow-[0_0_0_1.5px_var(--negative)] focus-within:shadow-[0_0_0_1.5px_var(--negative)]",
           )}
         >
           {prefix && (

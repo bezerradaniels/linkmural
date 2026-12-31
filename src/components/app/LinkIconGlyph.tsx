@@ -2,6 +2,11 @@
 
 import { brandColor, resolveIcon } from "@/lib/icons";
 
+const LINE_BRAND_COLORS: Record<string, string> = {
+  "lm:linkedin": "#0A66C2",
+  "lm:kwai": "#FF4906",
+};
+
 /** Renders a link icon ("si:<slug>" or "lm:<name>") inside the dashboard UI. */
 export function LinkIconGlyph({
   iconRef,
@@ -12,6 +17,16 @@ export function LinkIconGlyph({
   size?: number;
   monochrome?: boolean;
 }) {
+  if (iconRef?.startsWith("img:")) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={iconRef.slice(4)}
+        alt=""
+        className="size-full rounded-[inherit] object-cover"
+      />
+    );
+  }
   const icon = resolveIcon(iconRef);
   if (icon.type === "brand") {
     return (
@@ -29,6 +44,8 @@ export function LinkIconGlyph({
       </svg>
     );
   }
+  const lineBrand =
+    !monochrome && iconRef ? LINE_BRAND_COLORS[iconRef] : undefined;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -37,7 +54,7 @@ export function LinkIconGlyph({
       aria-hidden
       focusable="false"
       fill="none"
-      stroke="currentColor"
+      stroke={lineBrand ?? "currentColor"}
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"

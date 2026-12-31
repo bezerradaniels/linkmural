@@ -76,7 +76,7 @@ describe("resolveTheme and plans", () => {
     background: "#000000",
     bgType: "doodles",
     bgDoodle: "waves",
-    cardStyle: "outline",
+    cardStyle: "glass",
     iconColor: "style",
   };
 
@@ -86,7 +86,7 @@ describe("resolveTheme and plans", () => {
     expect(t.palette.bg).toBe("#000000");
     expect(t.bgType).toBe("solid"); // doodles downgraded to solid on Free
     expect(t.cardStyle).toBe("soft");
-    expect(t.vars["--r"]).toBe("20px");
+    expect(t.vars["--r"]).toBe("28px");
     expect(t.iconColor).toBe("style");
 
     const grad = resolveTheme(
@@ -104,14 +104,14 @@ describe("resolveTheme and plans", () => {
     expect(t.palette.bg).toBe("#000000");
     expect(t.bgType).toBe("doodles");
     expect(t.bgDoodle).toBe("waves");
-    expect(t.cardStyle).toBe("outline");
-    expect(t.vars["--card-bg"]).toBe("transparent");
+    expect(t.cardStyle).toBe("glass");
+    expect(t.vars["--card-bg"]).toContain("rgba(255, 255, 255");
   });
 
   it("gives every card style its own look", () => {
     const looks = CARD_STYLE_KEYS.map((cardStyle) => {
       const { vars } = resolveTheme("calm", { cardStyle }, "pro");
-      return `${vars["--r"]} ${vars["--card-bg"]} ${vars["--card-border"]}`;
+      return `${vars["--r"]} ${vars["--card-bg"]} ${vars["--card-border"]} ${vars["--card-shadow"]}`;
     });
     expect(new Set(looks).size).toBe(CARD_STYLE_KEYS.length);
   });

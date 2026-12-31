@@ -332,7 +332,7 @@ export function HomeChecklistCard({
     <>
       <section
         style={{ animationDelay: "210ms" }}
-        className="flex animate-rise flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
+        className="flex animate-rise flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface"
       >
         <div className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
@@ -591,7 +591,7 @@ export function HomeChecklistCard({
                             [day]: [[e.target.value, pair[1]]],
                           }))
                         }
-                        className="h-8 rounded-[8px] border border-line bg-paper px-2 text-caption text-ink"
+                        className="h-8 rounded-[8px] border border-line bg-surface px-2 text-caption text-ink"
                       />
                       <span className="text-ink-muted">às</span>
                       <input
@@ -604,7 +604,7 @@ export function HomeChecklistCard({
                             [day]: [[pair[0], e.target.value]],
                           }))
                         }
-                        className="h-8 rounded-[8px] border border-line bg-paper px-2 text-caption text-ink"
+                        className="h-8 rounded-[8px] border border-line bg-surface px-2 text-caption text-ink"
                       />
                     </div>
                   ) : (

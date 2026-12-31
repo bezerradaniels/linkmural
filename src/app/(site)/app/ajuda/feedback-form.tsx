@@ -43,7 +43,7 @@ export function FeedbackForm({
         Ajuda e sugestões
       </h1>
 
-      <section className="flex flex-col gap-3 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+      <section className="flex flex-col gap-3 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
         <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
           Falar com o suporte
         </h2>
@@ -74,7 +74,7 @@ export function FeedbackForm({
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
+        className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface"
       >
         <div>
           <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">

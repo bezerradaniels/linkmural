@@ -21,7 +21,7 @@ export function Switch({ label, className, ...rest }: ControlProps) {
         role="switch"
         className={cx(
           box,
-          "relative h-7 w-12 rounded-pill bg-line-strong transition-colors duration-(--duration-base) ease-out checked:bg-positive",
+          "relative h-7 w-12 rounded-pill bg-line-strong transition-colors duration-(--duration-base) ease-out checked:bg-[#34d399]",
           "before:absolute before:top-1/2 before:left-[7px] before:h-[6px] before:w-[10px] before:-translate-y-[65%] before:-rotate-45 before:border-b-2 before:border-l-2 before:border-white before:opacity-0 before:content-['']",
           "before:scale-75 before:transition-[transform,opacity] before:duration-(--duration-base) before:ease-pin checked:before:scale-100 checked:before:opacity-100",
           "after:absolute after:top-[2px] after:left-[2px] after:size-6 after:rounded-full after:bg-white after:shadow-sm after:content-['']",

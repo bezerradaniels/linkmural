@@ -9,7 +9,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import Link from "next/link";
 import { saveAppearanceAction } from "@/app/(site)/app/actions/appearance";
 import {
   ImageCropModal,
@@ -17,6 +16,7 @@ import {
 } from "@/components/app/ImageCropModal";
 import { LinkIconGlyph } from "@/components/app/LinkIconGlyph";
 import { PhonePreview } from "@/components/app/PhonePreview";
+import { ProUpgradeDialog } from "@/components/app/ProUpgradeDialog";
 import { UnsplashPicker } from "@/components/app/UnsplashPicker";
 import {
   Alert,
@@ -82,23 +82,17 @@ const TABS: {
   id: AppearanceSection;
   label: string;
   icon: IconName;
-  tile: string;
+  color: string;
 }[] = [
-  { id: "cabecalho", label: "Cabeçalho", icon: "image", tile: "bg-accent" },
-  { id: "cards", label: "Cards", icon: "link", tile: "bg-peach" },
-  { id: "estilo", label: "Estilo", icon: "palette", tile: "bg-lilac" },
+  { id: "cabecalho", label: "Cabeçalho", icon: "image", color: "text-[#38bdf8]" },
+  { id: "cards", label: "Cards", icon: "link", color: "text-[#fb923c]" },
+  { id: "estilo", label: "Estilo", icon: "palette", color: "text-[#a78bfa]" },
 ];
 
-function IconTile({ icon, tile }: { icon: IconName; tile: string }) {
+function IconTile({ icon, color }: { icon: IconName; color: string }) {
   return (
-    <span
-      aria-hidden
-      className={cx(
-        "grid size-8 shrink-0 place-items-center rounded-[10px] text-on-accent",
-        tile,
-      )}
-    >
-      <Icon name={icon} size={20} />
+    <span aria-hidden className={cx("inline-flex shrink-0 items-center", color)}>
+      <Icon name={icon} size={22} />
     </span>
   );
 }
@@ -106,13 +100,13 @@ function IconTile({ icon, tile }: { icon: IconName; tile: string }) {
 /** Title of a section: colored icon, name, help and an optional action. */
 function SectionTitle({
   icon,
-  tile,
+  color,
   title,
   tip,
   action,
 }: {
   icon: IconName;
-  tile: string;
+  color: string;
   title: string;
   tip?: string;
   action?: ReactNode;
@@ -120,8 +114,8 @@ function SectionTitle({
   return (
     <div className="relative -my-1.5 flex min-h-11 items-center justify-between gap-2">
       <div className="flex min-w-0 items-center">
-        <IconTile icon={icon} tile={tile} />
-        <h2 className="ml-2.5 min-w-0 text-body leading-5 font-semibold">
+        <IconTile icon={icon} color={color} />
+        <h2 className="ml-2 min-w-0 text-body leading-5 font-semibold">
           {title}
         </h2>
         {tip && <InfoTip label={title}>{tip}</InfoTip>}
@@ -159,35 +153,122 @@ function CardStyleOption({
   onSelect: () => void;
 }) {
   const { label, fill, radius } = CARD_STYLES[styleKey];
+  const sampleStyle: CSSProperties = (() => {
+    const r = radius > 100 ? 999 : radius / 2;
+    switch (fill) {
+      case "glass":
+        return {
+          borderRadius: r,
+          borderColor: "rgba(255,255,255,0.75)",
+          background: "rgba(255,255,255,0.62)",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+        };
+      case "brutal":
+        return {
+          borderRadius: r,
+          borderWidth: 1.5,
+          borderColor: palette.ink,
+          background: palette.surface,
+          boxShadow: `3px 3px 0 ${palette.ink}`,
+        };
+      case "tint":
+        return {
+          borderRadius: r,
+          borderColor: "transparent",
+          background: mix(palette.bg, palette.accent, 0.2),
+        };
+      case "glow":
+        return {
+          borderRadius: r,
+          borderColor: palette.line,
+          background: `linear-gradient(98deg, ${mix(palette.surface, palette.accent, 0.28)} 0%, ${palette.surface} 58%)`,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+        };
+      default:
+        return {
+          borderRadius: r,
+          borderColor: palette.line,
+          background: palette.surface,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+        };
+    }
+  })();
+
+  const isCentered = fill === "glass" || fill === "brutal";
+
   const content = (
     <>
       <span
         aria-hidden
         className="flex h-16 w-full items-center rounded-[6px] px-3"
-        style={{ backgroundColor: palette.bg }}
+        style={{
+          background:
+            fill === "glass"
+              ? `linear-gradient(135deg, ${mix(palette.bg, palette.accent, 0.35)} 0%, ${palette.bg} 100%)`
+              : palette.bg,
+        }}
       >
         <span
-          className="flex h-9 w-full items-center gap-2 border px-2.5"
-          style={{
-            // Half of the real radius: the sample is half as tall.
-            borderRadius: radius / 2,
-            borderColor: fill === "tint" ? "transparent" : palette.line,
-            backgroundColor:
-              fill === "outline"
-                ? "transparent"
-                : fill === "tint"
-                  ? mix(palette.bg, palette.accent, 0.14)
-                  : palette.surface,
-          }}
+          className={cx(
+            "flex h-9 w-full items-center gap-2 border px-2",
+            fill === "glass" && "backdrop-blur-xs",
+          )}
+          style={sampleStyle}
         >
           <span
-            className="size-3.5 shrink-0 rounded-full"
-            style={{ backgroundColor: palette.accent }}
+            className={cx(
+              "size-4 shrink-0",
+              fill === "glow"
+                ? "rounded-[4px] bg-surface shadow-xs"
+                : fill === "tint"
+                  ? "rounded-[5px]"
+                  : "rounded-full",
+            )}
+            style={{
+              backgroundColor:
+                fill === "glow" ? palette.surface : palette.accent,
+              border:
+                fill === "glow"
+                  ? `1.5px solid ${palette.accent}`
+                  : undefined,
+            }}
           />
           <span
-            className="h-1.5 w-1/2 rounded-full opacity-70"
-            style={{ backgroundColor: palette.ink }}
-          />
+            className={cx(
+              "flex flex-1 flex-col gap-1",
+              isCentered && "items-center",
+            )}
+          >
+            <span
+              className="h-1.5 w-3/4 rounded-full opacity-75"
+              style={{ backgroundColor: palette.ink }}
+            />
+            {!isCentered && (
+              <span
+                className="h-1 w-1/2 rounded-full opacity-35"
+                style={{ backgroundColor: palette.ink }}
+              />
+            )}
+          </span>
+          {fill === "tint" ? (
+            <span
+              className="grid size-4 shrink-0 place-items-center rounded-full shadow-xs"
+              style={{ backgroundColor: palette.surface }}
+            >
+              <span
+                className="size-1.5 rounded-full opacity-60"
+                style={{ backgroundColor: palette.ink }}
+              />
+            </span>
+          ) : (
+            <span
+              className={cx(
+                "size-1.5 shrink-0 rounded-full opacity-40",
+                isCentered && "mr-1",
+              )}
+              style={{ backgroundColor: palette.ink }}
+            />
+          )}
         </span>
       </span>
       <span className="flex items-center justify-between gap-2 text-small font-semibold">
@@ -202,13 +283,14 @@ function CardStyleOption({
 
   if (locked) {
     return (
-      <Link
-        href="/app/plano"
+      <button
+        type="button"
+        onClick={onSelect}
         aria-label={`${label} (disponível no plano Pro)`}
         className={optionClasses(false, box)}
       >
         {content}
-      </Link>
+      </button>
     );
   }
   return (
@@ -261,13 +343,14 @@ function SampleOption({
   );
   if (locked) {
     return (
-      <Link
-        href="/app/plano"
+      <button
+        type="button"
+        onClick={onSelect}
         aria-label={`${label} (disponível no plano Pro)`}
         className={box}
       >
         {content}
-      </Link>
+      </button>
     );
   }
   return (
@@ -297,12 +380,7 @@ function PaletteSample({ colors }: { colors: string[] }) {
   );
 }
 
-/** Small circle inside a 44px touch target. */
-const dot =
-  "grid size-7 place-items-center rounded-full transition-transform duration-(--duration-fast) ease-out group-hover:scale-110";
-const dotSelected = "ring-2 ring-ink ring-offset-2 ring-offset-surface";
-
-/** Five ready-made colors, plus one circle for any other color. */
+/** Five ready-made colors as rounded swatches, plus a custom color hex pill. */
 function ColorDots({
   label,
   value,
@@ -312,17 +390,35 @@ function ColorDots({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const isCustom = !COLOR_PRESETS.some(
-    (c) => c.hex.toLowerCase() === value.toLowerCase(),
-  );
   const inkOn = (hex: string) => bestOn(hex, ["#FFFFFF", "#000000"]);
   return (
-    <div role="group" aria-label={label} className="flex flex-col">
-      <span className="flex items-baseline gap-2 text-small font-medium">
-        {label}
-        <span className="text-caption text-ink-muted uppercase">{value}</span>
-      </span>
-      <div className="-ml-2 flex">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-small font-semibold text-ink">{label}</span>
+        <label
+          title="Escolher outra cor"
+          className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2 py-1 text-caption font-medium text-ink-muted uppercase transition-colors hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--focus)"
+        >
+          <span
+            aria-hidden
+            className="size-3.5 rounded-[4px] border border-line"
+            style={{ backgroundColor: value }}
+          />
+          <span>{value}</span>
+          <input
+            type="color"
+            aria-label={`${label}: outra cor`}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
+      <div className="grid grid-cols-5 gap-2">
         {COLOR_PRESETS.map(({ label: name, hex }) => {
           const selected = hex.toLowerCase() === value.toLowerCase();
           return (
@@ -333,39 +429,17 @@ function ColorDots({
               aria-pressed={selected}
               title={name}
               onClick={() => onChange(hex)}
-              className="group grid size-11 cursor-pointer place-items-center rounded-full"
+              className={cx(
+                "grid h-8 cursor-pointer place-items-center rounded-[8px] transition-transform duration-(--duration-fast) ease-out hover:scale-[1.04]",
+                selected &&
+                  "ring-2 ring-[#34d399] ring-offset-2 ring-offset-surface",
+              )}
+              style={{ backgroundColor: hex, color: inkOn(hex) }}
             >
-              <span
-                className={`${dot} ${selected ? dotSelected : ""}`}
-                style={{ backgroundColor: hex, color: inkOn(hex) }}
-              >
-                {selected && <Icon name="check" size={14} />}
-              </span>
+              {selected && <Icon name="check" size={14} />}
             </button>
           );
         })}
-        <label
-          title="Outra cor"
-          className="group relative grid size-11 cursor-pointer place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-(--focus)"
-        >
-          <span
-            className={`${dot} ${isCustom ? dotSelected : "border border-line-strong text-ink"}`}
-            style={
-              isCustom
-                ? { backgroundColor: value, color: inkOn(value) }
-                : undefined
-            }
-          >
-            <Icon name={isCustom ? "check" : "plus"} size={14} />
-          </span>
-          <input
-            type="color"
-            aria-label={`${label}: outra cor`}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-          />
-        </label>
       </div>
     </div>
   );
@@ -470,6 +544,7 @@ export function AppearanceForm({
   const [unsplashTarget, setUnsplashTarget] = useState<
     "cover" | "background" | null
   >(null);
+  const [proFeature, setProFeature] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
@@ -481,6 +556,10 @@ export function AppearanceForm({
       coverPath: initialCoverPath,
     }),
   );
+  const [savedPreviews, setSavedPreviews] = useState({
+    avatarUrl: initialAvatarUrl,
+    coverUrl: initialCoverUrl,
+  });
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -635,11 +714,30 @@ export function AppearanceForm({
     setTheme(withoutStyleOverrides);
   }
   const styleAdjusted = hasStyleOverrides(style, theme);
+  const editorPalette = STYLES[style].palette;
   const bgType = theme.bgType ?? "solid";
-  const customBg = theme.background ?? STYLES[style].palette.bg;
-  const solidBg =
-    theme.palette === "custom" ? customBg : STYLES[style].palette.bg;
-  const customAccent = theme.accent ?? STYLES[style].palette.accent;
+  const customBg = theme.background ?? editorPalette.bg;
+  const customAccent = theme.accent ?? editorPalette.accent;
+
+  function handleDiscard() {
+    const saved = JSON.parse(savedSnapshot) as {
+      style: StyleKey;
+      theme: Theme;
+      showBranding: boolean;
+      avatarPath: string;
+      coverPath: string;
+    };
+    setStyle(saved.style);
+    setTheme(saved.theme);
+    setShowBranding(saved.showBranding);
+    setAvatarPath(saved.avatarPath);
+    setAvatarPreview(savedPreviews.avatarUrl);
+    setCoverPath(saved.coverPath);
+    setCoverPreview(savedPreviews.coverUrl);
+    clearDraft();
+    setError(null);
+    toast("Alterações descartadas");
+  }
 
   function handleSave() {
     setError(null);
@@ -665,6 +763,10 @@ export function AppearanceForm({
             coverPath,
           }),
         );
+        setSavedPreviews({
+          avatarUrl: avatarPreview,
+          coverUrl: coverPreview,
+        });
         clearDraft();
         toast("Salvo");
       } else {
@@ -675,18 +777,30 @@ export function AppearanceForm({
   }
 
   /** Only exists while there is something to save. */
-  const saveButton = (
-    <Button
-      variant="success"
-      aria-label="Salvar aparência"
-      loading={saving}
-      disabled={uploadingLogo || uploadingCover || uploadingBg}
-      onClick={handleSave}
-      className="animate-rise drop-shadow-lg xl:drop-shadow-none"
-    >
-      {!saving && <Icon name="check" size={18} />}
-      {saving ? "Salvando…" : "Salvar"}
-    </Button>
+  const actionButtons = (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label="Descartar alterações"
+        disabled={saving}
+        onClick={handleDiscard}
+        className="animate-rise"
+      >
+        Descartar
+      </Button>
+      <Button
+        variant="success"
+        aria-label="Salvar aparência"
+        loading={saving}
+        disabled={uploadingLogo || uploadingCover || uploadingBg}
+        onClick={handleSave}
+        className="animate-rise drop-shadow-lg xl:drop-shadow-none"
+      >
+        {!saving && <Icon name="check" size={18} />}
+        {saving ? "Salvando…" : "Salvar"}
+      </Button>
+    </div>
   );
 
   const previewTheme = resolveTheme(style, theme, plan);
@@ -702,17 +816,17 @@ export function AppearanceForm({
 
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
-      <div className="flex min-w-0 flex-1 flex-col gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <h1 className="font-display text-display-md tracking-[-0.03em]">
           Aparência
         </h1>
 
         {/* Desktop: the tabs stay on screen; wide ones also get the save button, next to the preview. */}
-        <div className="-mt-4 lg:sticky lg:top-0 lg:z-10 lg:flex lg:min-h-15 lg:items-center lg:justify-between lg:gap-6 lg:bg-paper/95 lg:py-2 lg:backdrop-blur-sm">
+        <div className="-mt-2 lg:sticky lg:top-0 lg:z-10 lg:flex lg:min-h-14 lg:items-center lg:justify-between lg:gap-4 lg:bg-white/95 lg:py-1.5 lg:backdrop-blur-sm dark:lg:bg-paper/95">
           <div
             role="tablist"
             aria-label="Áreas de edição da aparência"
-            className="relative grid grid-cols-3 border-b border-line lg:max-w-md lg:min-w-0 lg:flex-1"
+            className="relative grid w-full grid-cols-3 border-b border-line lg:min-w-0 lg:flex-1"
           >
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -725,11 +839,11 @@ export function AppearanceForm({
                   aria-selected={active}
                   aria-controls={`panel-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex min-h-13 cursor-pointer items-center justify-center gap-2 text-small font-semibold transition-colors max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:pb-2 ${
+                  className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 text-small font-semibold transition-colors max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:pb-2 ${
                     active ? "text-ink" : "text-ink-muted hover:text-ink"
                   }`}
                 >
-                  <IconTile icon={tab.icon} tile={tab.tile} />
+                  <IconTile icon={tab.icon} color={tab.color} />
                   {tab.label}
                 </button>
               );
@@ -744,7 +858,7 @@ export function AppearanceForm({
             />
           </div>
           {isDirty && (
-            <div className="hidden shrink-0 xl:block">{saveButton}</div>
+            <div className="hidden shrink-0 xl:block">{actionButtons}</div>
           )}
         </div>
 
@@ -771,10 +885,10 @@ export function AppearanceForm({
             className="flex flex-col gap-5"
           >
             {/* Everything about the logo */}
-            <section className="flex flex-col gap-5 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="user"
-                tile="bg-accent"
+                color="text-[#38bdf8]"
                 title="Logo ou foto de perfil"
                 tip="PNG, JPG ou WEBP. Prefira uma imagem quadrada."
                 action={
@@ -795,7 +909,7 @@ export function AppearanceForm({
                   )
                 }
               />
-              <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between gap-4">
                 <Avatar
                   src={avatarPreview}
                   name={previewBase.business_name || previewBase.slug}
@@ -845,7 +959,7 @@ export function AppearanceForm({
                 <div
                   role="group"
                   aria-label="Formato do logo"
-                  className="grid max-w-md grid-cols-3 gap-2"
+                  className="grid grid-cols-3 gap-2"
                 >
                   {(Object.keys(LOGO_SHAPES) as LogoShapeKey[]).map((k) => (
                     <SampleOption
@@ -854,7 +968,7 @@ export function AppearanceForm({
                       selected={previewTheme.logoShape === k}
                       onSelect={() => setTheme((p) => ({ ...p, logoShape: k }))}
                       sampleStyle={{
-                        backgroundColor: previewTheme.palette.bg,
+                        backgroundColor: editorPalette.bg,
                       }}
                     >
                       <span className="grid size-full place-items-center">
@@ -862,7 +976,7 @@ export function AppearanceForm({
                           className="block size-10 overflow-hidden"
                           style={{
                             borderRadius: LOGO_SAMPLE_RADIUS[k],
-                            backgroundColor: previewTheme.palette.accent,
+                            backgroundColor: editorPalette.accent,
                           }}
                         >
                           {avatarPreview && (
@@ -887,7 +1001,7 @@ export function AppearanceForm({
                 <div
                   role="group"
                   aria-label="Alinhamento do cabeçalho"
-                  className="grid max-w-md grid-cols-2 gap-2"
+                  className="grid grid-cols-2 gap-2"
                 >
                   {(Object.keys(HEADER_ALIGNS) as HeaderAlignKey[]).map((k) => (
                     <SampleOption
@@ -897,7 +1011,7 @@ export function AppearanceForm({
                       onSelect={() =>
                         setTheme((p) => ({ ...p, headerAlign: k }))
                       }
-                      sampleStyle={{ backgroundColor: previewTheme.palette.bg }}
+                      sampleStyle={{ backgroundColor: editorPalette.bg }}
                     >
                       <span
                         className={`flex size-full flex-col justify-center gap-1 px-3 ${k === "center" ? "items-center" : "items-start"}`}
@@ -905,16 +1019,16 @@ export function AppearanceForm({
                         <span
                           className="size-5 rounded-full"
                           style={{
-                            backgroundColor: previewTheme.palette.accent,
+                            backgroundColor: editorPalette.accent,
                           }}
                         />
                         <span
                           className="h-1.5 w-14 rounded-full"
-                          style={{ backgroundColor: previewTheme.palette.ink }}
+                          style={{ backgroundColor: editorPalette.ink }}
                         />
                         <span
                           className="h-1 w-9 rounded-full opacity-50"
-                          style={{ backgroundColor: previewTheme.palette.ink }}
+                          style={{ backgroundColor: editorPalette.ink }}
                         />
                       </span>
                     </SampleOption>
@@ -924,10 +1038,10 @@ export function AppearanceForm({
             </section>
 
             {/* Everything about the cover */}
-            <section className="flex flex-col gap-5 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="image"
-                tile="bg-accent"
+                color="text-[#38bdf8]"
                 title="Capa"
                 tip="Imagem horizontal (1200×480px). Sem foto, usa a cor de acento."
                 action={
@@ -947,10 +1061,9 @@ export function AppearanceForm({
               />
               <div className="flex flex-col gap-3">
                 <div
-                  className="relative aspect-[16/6] w-full max-w-md overflow-hidden rounded-[8px] border border-line"
+                  className="relative aspect-[16/6] w-full overflow-hidden rounded-[8px] border border-line"
                   style={{
-                    backgroundColor:
-                      theme.accent ?? STYLES[style].palette.accent,
+                    backgroundColor: editorPalette.accent,
                   }}
                 >
                   {coverPreview ? (
@@ -1021,7 +1134,7 @@ export function AppearanceForm({
                 <div
                   role="group"
                   aria-label="Acabamento da capa"
-                  className="grid max-w-md grid-cols-3 gap-2"
+                  className="grid grid-cols-3 gap-2"
                 >
                   {(Object.keys(COVER_STYLES) as CoverStyleKey[]).map((k) => (
                     <SampleOption
@@ -1032,13 +1145,13 @@ export function AppearanceForm({
                         setTheme((p) => ({ ...p, coverStyle: k }))
                       }
                       sampleStyle={{
-                        backgroundColor: previewTheme.palette.accent,
+                        backgroundColor: editorPalette.accent,
                       }}
                     >
                       <CoverSample
                         styleKey={k}
                         coverUrl={coverPreview}
-                        palette={previewTheme.palette}
+                        palette={editorPalette}
                       />
                     </SampleOption>
                   ))}
@@ -1057,17 +1170,17 @@ export function AppearanceForm({
             className="flex flex-col gap-5"
           >
             {/* Cor dos ícones (todos os planos) */}
-            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="sparkle"
-                tile="bg-peach"
+                color="text-[#fb923c]"
                 title="Ícones dos cards"
                 tip="Escolha entre exibir a cor oficial de cada rede social ou seguir a paleta do estilo."
               />
               <div
                 role="group"
                 aria-label="Cor dos ícones"
-                className="grid max-w-md grid-cols-2 gap-2"
+                className="grid grid-cols-2 gap-2"
               >
                 {(
                   [
@@ -1082,7 +1195,7 @@ export function AppearanceForm({
                     onSelect={() =>
                       setTheme((prev) => ({ ...prev, iconColor: value }))
                     }
-                    sampleStyle={{ backgroundColor: previewTheme.palette.bg }}
+                    sampleStyle={{ backgroundColor: editorPalette.bg }}
                   >
                     <span className="flex size-full items-center justify-center gap-1.5">
                       {SAMPLE_ICONS.map((icon) => (
@@ -1109,20 +1222,21 @@ export function AppearanceForm({
             </section>
 
             {/* Estilos prontos dos cards */}
-            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="link"
-                tile="bg-peach"
+                color="text-[#fb923c]"
                 title="Estilo dos cards"
                 tip="Escolha o formato dos botões da sua página."
                 action={
                   !limits.customTheme && (
-                    <Link
-                      href="/app/plano"
+                    <button
+                      type="button"
+                      onClick={() => setProFeature("Estilo dos cards")}
                       className={buttonClasses({ size: "sm" })}
                     >
                       Mais no Pro
-                    </Link>
+                    </button>
                   )
                 }
               />
@@ -1131,16 +1245,26 @@ export function AppearanceForm({
                 aria-label="Estilo dos cards"
                 className="grid grid-cols-2 gap-3 sm:grid-cols-3"
               >
-                {CARD_STYLE_KEYS.map((key) => (
-                  <CardStyleOption
-                    key={key}
-                    styleKey={key}
-                    palette={previewTheme.palette}
-                    locked={!limits.customTheme && key !== DEFAULT_CARD_STYLE}
-                    selected={previewTheme.cardStyle === key}
-                    onSelect={() => setTheme((p) => ({ ...p, cardStyle: key }))}
-                  />
-                ))}
+                {CARD_STYLE_KEYS.map((key) => {
+                  const locked =
+                    !limits.customTheme && key !== DEFAULT_CARD_STYLE;
+                  return (
+                    <CardStyleOption
+                      key={key}
+                      styleKey={key}
+                      palette={editorPalette}
+                      locked={locked}
+                      selected={previewTheme.cardStyle === key}
+                      onSelect={() => {
+                        if (locked) {
+                          setProFeature(CARD_STYLES[key].label);
+                        } else {
+                          setTheme((p) => ({ ...p, cardStyle: key }));
+                        }
+                      }}
+                    />
+                  );
+                })}
               </div>
             </section>
           </div>
@@ -1155,10 +1279,10 @@ export function AppearanceForm({
             className="flex flex-col gap-5"
           >
             {/* 8 Styles */}
-            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="palette"
-                tile="bg-lilac"
+                color="text-[#a78bfa]"
                 title="Estilos prontos"
               />
               <p className="text-caption text-ink-muted">
@@ -1228,10 +1352,10 @@ export function AppearanceForm({
             </section>
 
             {/* Font, Colors & Background */}
-            <section className="flex flex-col gap-6 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-5 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="edit"
-                tile="bg-lilac"
+                color="text-[#a78bfa]"
                 title="Fonte, cores e fundo"
                 tip="Ajuste o estilo escolhido. As amostras usam as cores da sua página."
               />
@@ -1241,7 +1365,7 @@ export function AppearanceForm({
                 <div
                   role="group"
                   aria-label="Fonte"
-                  className="grid max-w-md grid-cols-3 gap-2"
+                  className="grid grid-cols-3 gap-2"
                 >
                   {FONTS.map((f) => {
                     const font = publicFont(f);
@@ -1252,8 +1376,8 @@ export function AppearanceForm({
                         selected={previewTheme.font === f}
                         onSelect={() => setTheme((p) => ({ ...p, font: f }))}
                         sampleStyle={{
-                          backgroundColor: previewTheme.palette.bg,
-                          color: previewTheme.palette.ink,
+                          backgroundColor: editorPalette.bg,
+                          color: editorPalette.ink,
                         }}
                       >
                         <span
@@ -1273,7 +1397,7 @@ export function AppearanceForm({
                 <div
                   role="group"
                   aria-label="Paleta"
-                  className="grid max-w-md grid-cols-2 gap-2"
+                  className="grid grid-cols-2 gap-2"
                 >
                   <SampleOption
                     label="Do estilo"
@@ -1314,7 +1438,7 @@ export function AppearanceForm({
                   </SampleOption>
                 </div>
                 {theme.palette === "custom" && (
-                  <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3">
+                  <div className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {bgType !== "gradient" && bgType !== "image" && (
                       <ColorDots
                         label="Fundo"
@@ -1339,25 +1463,26 @@ export function AppearanceForm({
                     Tipo de fundo
                   </span>
                   {!limits.customTheme && (
-                    <Link
-                      href="/app/plano"
+                    <button
+                      type="button"
+                      onClick={() => setProFeature("Fundos personalizados")}
                       className={buttonClasses({ size: "sm" })}
                     >
                       Mais fundos no Pro
-                    </Link>
+                    </button>
                   )}
                 </div>
                 <div
                   role="group"
                   aria-label="Tipo de fundo"
-                  className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                 >
                   {(
                     [
                       {
                         value: "solid",
                         label: "Cor sólida",
-                        background: solidBg,
+                        background: editorPalette.bg,
                       },
                       {
                         value: "gradient",
@@ -1368,7 +1493,7 @@ export function AppearanceForm({
                       {
                         value: "doodles",
                         label: "Ilustrações",
-                        background: solidBg,
+                        background: editorPalette.bg,
                       },
                       {
                         value: "image",
@@ -1389,12 +1514,19 @@ export function AppearanceForm({
                         !limits.customTheme &&
                         (opt.value === "doodles" || opt.value === "image")
                       }
-                      onSelect={() =>
-                        setTheme((p) => ({ ...p, bgType: opt.value }))
-                      }
+                      onSelect={() => {
+                        if (
+                          !limits.customTheme &&
+                          (opt.value === "doodles" || opt.value === "image")
+                        ) {
+                          setProFeature(opt.label);
+                        } else {
+                          setTheme((p) => ({ ...p, bgType: opt.value }));
+                        }
+                      }}
                       sampleStyle={{
                         background: opt.background,
-                        color: bestOn(solidBg, ["#151515", "#F4F4F5"]),
+                        color: bestOn(editorPalette.bg, ["#151515", "#F4F4F5"]),
                         boxShadow: "inset 0 0 0 1px var(--line)",
                       }}
                     >
@@ -1413,7 +1545,7 @@ export function AppearanceForm({
                   <div
                     role="group"
                     aria-label="Gradiente"
-                    className="grid max-w-md grid-cols-3 gap-2"
+                    className="grid grid-cols-3 gap-2"
                   >
                     {(Object.keys(BG_GRADIENTS) as BgGradientKey[]).map(
                       (gk) => (
@@ -1435,7 +1567,7 @@ export function AppearanceForm({
                   <div
                     role="group"
                     aria-label="Ilustração"
-                    className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4"
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                   >
                     {(Object.keys(BG_DOODLES) as BgDoodleKey[]).map((dk) => (
                       <SampleOption
@@ -1446,8 +1578,8 @@ export function AppearanceForm({
                           setTheme((p) => ({ ...p, bgDoodle: dk }))
                         }
                         sampleStyle={{
-                          backgroundColor: previewTheme.palette.bg,
-                          color: previewTheme.palette.ink,
+                          backgroundColor: editorPalette.bg,
+                          color: editorPalette.ink,
                         }}
                       >
                         <DoodleOverlay
@@ -1465,7 +1597,7 @@ export function AppearanceForm({
                     <div
                       role="group"
                       aria-label="Imagem de fundo"
-                      className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4"
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                     >
                       {(
                         Object.keys(BG_IMAGE_PRESETS) as BgImagePresetKey[]
@@ -1560,18 +1692,18 @@ export function AppearanceForm({
             </section>
 
             {/* Rodapé / Branding */}
-            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
+            <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-[#fafafa] p-4 sm:p-5 dark:bg-surface">
               <SectionTitle
                 icon="heart"
-                tile="bg-lilac"
+                color="text-[#a78bfa]"
                 title="Rodapé “Feito com linkmural”"
               />
               <div
                 aria-hidden
                 className="grid h-24 place-items-center rounded-[8px] border border-line"
                 style={{
-                  background: previewTheme.bgCss,
-                  color: previewTheme.palette.muted,
+                  background: editorPalette.bg,
+                  color: editorPalette.muted,
                 }}
               >
                 <span
@@ -1581,7 +1713,7 @@ export function AppearanceForm({
                   Feito com{" "}
                   <span
                     className="font-bold"
-                    style={{ color: previewTheme.palette.ink }}
+                    style={{ color: editorPalette.ink }}
                   >
                     linkmural
                   </span>
@@ -1594,9 +1726,10 @@ export function AppearanceForm({
                   onChange={(e) => setShowBranding(e.target.checked)}
                 />
               ) : (
-                <Link
-                  href="/app/plano"
-                  className="-my-2 flex min-h-11 items-center justify-between gap-4 text-ink no-underline"
+                <button
+                  type="button"
+                  onClick={() => setProFeature("Remoção da marca")}
+                  className="-my-2 flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-left text-ink"
                 >
                   <span className="text-caption font-medium">
                     Remova a assinatura do Linkmural no plano Pro.
@@ -1605,7 +1738,7 @@ export function AppearanceForm({
                     <Icon name="lock" size={12} />
                     Pro
                   </Badge>
-                </Link>
+                </button>
               )}
             </section>
           </div>
@@ -1616,7 +1749,13 @@ export function AppearanceForm({
         page={livePreview}
         pageUrl={pageUrl}
         unsaved={isDirty}
-        action={isDirty && saveButton}
+        action={isDirty && actionButtons}
+      />
+
+      <ProUpgradeDialog
+        open={proFeature !== null}
+        feature={proFeature}
+        onClose={() => setProFeature(null)}
       />
 
       <UnsplashPicker

@@ -295,7 +295,7 @@ export function InfoForm({
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <div className="flex min-h-11 items-center justify-between gap-3 xl:sticky xl:top-0 xl:z-10 xl:bg-paper/95 xl:py-2 xl:backdrop-blur-sm">
+        <div className="flex min-h-11 items-center justify-between gap-3 xl:sticky xl:top-0 xl:z-10 xl:bg-white/95 xl:py-2 xl:backdrop-blur-sm dark:xl:bg-paper/95">
           <h1 className="font-display text-display-md tracking-[-0.03em]">
             Informações
           </h1>
@@ -316,7 +316,7 @@ export function InfoForm({
           )}
 
           {/* Identity */}
-          <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+          <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
             <div className="flex min-h-11 items-center justify-between gap-3">
               <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
                 Identidade
@@ -364,7 +364,7 @@ export function InfoForm({
           />
 
           {/* Contact */}
-          <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+          <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
             <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
               Contato e localização
             </h2>
@@ -412,7 +412,7 @@ export function InfoForm({
           </section>
 
           {/* Opening Hours */}
-          <section className="flex flex-col gap-3 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+          <section className="flex flex-col gap-3 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
             <div>
               <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
                 Horário de funcionamento
@@ -535,7 +535,7 @@ export function InfoForm({
           </section>
 
           {/* Search Engine Indexing */}
-          <section className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+          <section className="flex flex-col gap-2 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
             <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
               Aparecer no Google
             </h2>
@@ -553,7 +553,7 @@ export function InfoForm({
         </form>
 
         {/* Page Slug */}
-        <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+        <section className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
           <div>
             <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
               Endereço da página

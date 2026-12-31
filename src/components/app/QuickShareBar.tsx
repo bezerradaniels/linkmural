@@ -25,7 +25,7 @@ export function QuickShareBar({ slug, pageUrl }: QuickShareBarProps) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-[16px] border border-line/70 bg-surface py-2 pr-2 pl-4 shadow-sm">
+    <div className="flex items-center justify-between gap-2 rounded-[16px] border border-line/70 bg-[#fafafa] py-2 pr-2 pl-4 shadow-sm dark:bg-surface">
       {/* A long address breaks after the domain instead of being cut. */}
       <p className="flex min-w-0 flex-1 flex-wrap text-small leading-snug text-ink-muted">
         <span>linkmural.com/</span>

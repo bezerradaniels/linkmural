@@ -62,7 +62,7 @@ export function AccountForm({
 
       <form
         onSubmit={handleSaveName}
-        className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
+        className="flex flex-col gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface"
       >
         {error && (
           <Alert tone="error" title="Não foi possível salvar">
@@ -92,7 +92,7 @@ export function AccountForm({
         </div>
       </form>
 
-      <section className="flex items-center justify-between gap-4 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm">
+      <section className="flex items-center justify-between gap-4 rounded-[16px] border border-line/70 bg-[#fafafa] p-5 shadow-sm dark:bg-surface">
         <div>
           <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
             Encerrar sessão

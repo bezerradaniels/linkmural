@@ -17,7 +17,7 @@ export default async function MaisPage() {
       <h1 className="font-display text-display-md tracking-[-0.03em]">Mais</h1>
 
       {/* Negócio & Plano */}
-      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/70 bg-surface shadow-sm">
+      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/70 bg-[#fafafa] shadow-sm dark:bg-surface">
         <Link
           href="/app/informacoes"
           className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-small font-semibold text-ink transition-colors hover:bg-hover"
@@ -77,7 +77,7 @@ export default async function MaisPage() {
       </div>
 
       {/* Conta & Suporte */}
-      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/70 bg-surface shadow-sm">
+      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[16px] border border-line/70 bg-[#fafafa] shadow-sm dark:bg-surface">
         <Link
           href="/app/conta"
           className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-small font-semibold text-ink transition-colors hover:bg-hover"

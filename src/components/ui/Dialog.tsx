@@ -59,14 +59,14 @@ export function Dialog({
         "m-0 mt-auto w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-overlay",
         size === "lg"
           ? "sm:m-auto sm:w-[calc(100%-32px)] sm:max-w-[680px]"
-          : "sm:m-auto sm:w-[calc(100%-48px)] sm:max-w-[380px]",
+          : "sm:m-auto sm:w-[calc(100%-48px)] sm:max-w-[440px]",
         "open:animate-rise",
       )}
     >
       <div
         className={cx(
-          "flex flex-col gap-3 bg-surface p-6 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-lg",
-          "rounded-t-[16px] sm:rounded-[12px] sm:pb-6",
+          "flex flex-col gap-3 bg-[#fafafa] p-6 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-lg dark:bg-surface",
+          "rounded-t-[16px] sm:rounded-[16px] sm:pb-6",
         )}
       >
         <div
