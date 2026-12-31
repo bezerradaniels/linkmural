@@ -1,31 +1,42 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   blockPageAction,
-  dismissReportAction,
-  flagLinkAction,
+  setLinkFlaggedAction,
+  setReportsDismissedAction,
   unblockPageAction,
 } from "@/app/(site)/admin/actions";
-import { Badge, Button, EmptyState, useToast } from "@/components/ui";
+import {
+  AdminConfirmDialog,
+  type AdminConfirmRequest,
+} from "@/components/admin/AdminConfirmDialog";
+import {
+  AdminCardTitle,
+  AdminPageHeader,
+  AdminTag,
+  adminCard,
+} from "@/components/admin/AdminLayout";
+import { useAdminAction } from "@/components/admin/useAdminAction";
+import {
+  Badge,
+  Button,
+  buttonClasses,
+  EmptyState,
+  Icon,
+} from "@/components/ui";
+import { companyHref } from "@/lib/admin/company-filters";
+import { formatDateTime } from "@/lib/admin/format";
+import {
+  pageState,
+  type Report,
+  type ReportedLink,
+  type ReportedPage,
+  type ReportGroup,
+} from "@/lib/admin/moderation";
 import { siteHref } from "@/lib/redirect";
-
-type ModerationItem = {
-  id: string;
-  reason: string;
-  details: string | null;
-  status: string;
-  created_at: string;
-  page: {
-    id: string;
-    slug: string;
-    business_name: string;
-    blocked: boolean;
-    links: { id: string; title: string; url: string; flagged: boolean }[];
-  } | null;
-};
+import { CopyButton } from "./copy-button";
 
 const REASON_LABELS: Record<string, string> = {
   golpe: "Golpe / phishing",
@@ -35,202 +46,344 @@ const REASON_LABELS: Record<string, string> = {
   outro: "Outro",
 };
 
-export function ModerationQueue({ items }: { items: ModerationItem[] }) {
-  const toast = useToast();
-  const router = useRouter();
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+const pageName = (page: ReportedPage) => page.business_name || `/${page.slug}`;
 
-  function run(
-    key: string,
-    fn: () => Promise<{ ok: boolean; error?: string }>,
-    okMsg: string,
-  ) {
-    setBusyKey(key);
-    startTransition(async () => {
-      const res = await fn();
-      setBusyKey(null);
-      if (res.ok) {
-        toast(okMsg);
-        router.refresh();
-      } else {
-        toast(res.error ?? "Erro ao executar ação.");
-      }
+function PageIdentity({ page }: { page: ReportedPage }) {
+  const state = pageState(page);
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small">
+      <strong className="font-semibold text-ink">{pageName(page)}</strong>
+      <Link
+        href={siteHref(`/${page.slug}`)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center text-accent-text underline underline-offset-4"
+      >
+        linkmural.com/{page.slug}
+      </Link>
+      <Badge variant="outline" dot={state.dot}>
+        {state.label}
+      </Badge>
+    </div>
+  );
+}
+
+export function ModerationQueue({
+  open,
+  resolved,
+  resolvedTotal,
+}: {
+  open: ReportGroup[];
+  resolved: Report[];
+  resolvedTotal: number;
+}) {
+  const { run, succeed, busyKey } = useAdminAction();
+  const [confirm, setConfirm] = useState<AdminConfirmRequest | null>(null);
+
+  function askBlock({ page, reports }: ReportGroup) {
+    setConfirm({
+      title: `Bloquear a página de ${pageName(page)}?`,
+      consequences: [
+        `linkmural.com/${page.slug} sai do ar na hora.`,
+        reports.length === 1
+          ? "Esta denúncia é encerrada."
+          : `As ${reports.length} denúncias desta página são encerradas.`,
+        "Você pode desbloquear a página depois.",
+      ],
+      confirmLabel: "Bloquear página",
+      action: () => blockPageAction(page.id),
+      successMessage: "Página bloqueada",
+      undo: {
+        action: (res) => unblockPageAction(page.id, res.reportIds),
+        successMessage: "Página desbloqueada e denúncias reabertas",
+      },
     });
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div>
-        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
-          Moderação
-        </h1>
-        <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
-          Fila de denúncias enviadas nas páginas públicas.
-        </p>
-      </div>
+  function askFlag(page: ReportedPage, link: ReportedLink) {
+    setConfirm({
+      title: `Tirar “${link.title}” do ar?`,
+      consequences: [
+        `O link some de linkmural.com/${page.slug} e para de abrir.`,
+        "O resto da página continua no ar.",
+        "Você pode restaurar o link depois, aqui mesmo.",
+      ],
+      confirmLabel: "Tirar link do ar",
+      action: () => setLinkFlaggedAction(link.id, page.slug, true),
+      successMessage: "Link fora do ar",
+      undo: {
+        action: () => setLinkFlaggedAction(link.id, page.slug, false),
+        successMessage: "Link restaurado",
+      },
+    });
+  }
 
-      {items.length === 0 ? (
-        <div className="rounded-[10px] border border-line bg-surface p-5 shadow-sm">
+  function setDismissed(
+    page: ReportedPage,
+    reportIds: string[],
+    dismissed: boolean,
+  ) {
+    const plural = reportIds.length > 1;
+    const dismissedText = plural
+      ? "Denúncias descartadas"
+      : "Denúncia descartada";
+    const reopenedText = plural ? "Denúncias reabertas" : "Denúncia reaberta";
+    const change = (value: boolean) =>
+      setReportsDismissedAction(page.id, page.slug, reportIds, value);
+    return run(
+      `reports-${reportIds[0]}`,
+      () => change(dismissed),
+      dismissed ? dismissedText : reopenedText,
+      {
+        action: () => change(!dismissed),
+        successMessage: dismissed ? reopenedText : dismissedText,
+      },
+    );
+  }
+
+  /** A suspended account keeps its page down, so the way back is the account. */
+  const renderPageAction = (page: ReportedPage) =>
+    page.owner_suspended ? (
+      <Link
+        href={companyHref(page.owner_id)}
+        className={buttonClasses({ variant: "outline" })}
+      >
+        Ver conta suspensa
+      </Link>
+    ) : (
+      page.blocked && (
+        <Button
+          variant="outline"
+          loading={busyKey === `unblock-${page.id}`}
+          aria-label={`Desbloquear página de ${pageName(page)}`}
+          onClick={() =>
+            run(
+              `unblock-${page.id}`,
+              () => unblockPageAction(page.id),
+              "Página desbloqueada",
+              {
+                action: () => blockPageAction(page.id),
+                successMessage: "Página bloqueada",
+              },
+            )
+          }
+        >
+          Desbloquear página
+        </Button>
+      )
+    );
+
+  const renderLinks = (page: ReportedPage) => (
+    <details className="group">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-small font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        <Icon
+          name="chevron"
+          size={14}
+          className="transition-transform group-open:rotate-90"
+        />
+        Links da página ({page.links.length})
+      </summary>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {page.links.map((link) => (
+          <li
+            key={link.id}
+            className="flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-[12px] bg-paper px-4 py-2 text-caption"
+          >
+            <div className="flex min-w-0 flex-1 basis-64 items-center justify-between gap-2">
+              <span className="min-w-0 break-words">
+                <strong>{link.title}</strong>
+                <span className="block break-all text-ink-muted">
+                  {link.url}
+                </span>
+              </span>
+              <CopyButton
+                value={link.url}
+                label={`Copiar endereço do link ${link.title}`}
+              />
+            </div>
+            {link.flagged ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge dot="negative">Fora do ar</Badge>
+                <Button
+                  variant="outline"
+                  loading={busyKey === `restore-${link.id}`}
+                  aria-label={`Restaurar link ${link.title}`}
+                  onClick={() =>
+                    run(
+                      `restore-${link.id}`,
+                      () => setLinkFlaggedAction(link.id, page.slug, false),
+                      "Link restaurado",
+                    )
+                  }
+                >
+                  Restaurar link
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                aria-haspopup="dialog"
+                aria-label={`Tirar link do ar: ${link.title}`}
+                onClick={() => askFlag(page, link)}
+              >
+                Tirar link do ar
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+
+  return (
+    <div className="flex flex-col gap-5">
+      <AdminPageHeader title="Moderação">
+        Denúncias enviadas nas páginas públicas, das mais antigas para as mais
+        novas.
+      </AdminPageHeader>
+
+      {open.length === 0 ? (
+        <div className={adminCard}>
           <EmptyState
             icon="check"
-            title="Nenhuma denúncia na fila"
+            title="Nenhuma denúncia aberta"
             text="Quando alguém denunciar uma página pública, ela aparece aqui."
           />
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="flex flex-col gap-3 rounded-[10px] border border-line bg-surface p-4 shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge
-                    variant="neutral"
-                    dot={
-                      item.status === "open"
-                        ? "warning"
-                        : item.status === "actioned"
-                          ? "negative"
-                          : "off"
-                    }
-                  >
-                    {item.status === "open"
-                      ? "Aberta"
-                      : item.status === "actioned"
-                        ? "Bloqueada"
-                        : "Descartada"}
-                  </Badge>
-                  <span className="text-[15px] font-semibold text-ink">
-                    {REASON_LABELS[item.reason] ?? item.reason}
-                  </span>
+        open.map((group) => {
+          const { page, reports } = group;
+          const ids = reports.map((r) => r.id);
+          return (
+            <article key={page.id} className={adminCard}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
+                    {reports.length === 1
+                      ? "1 denúncia aberta"
+                      : `${reports.length} denúncias abertas`}
+                  </h2>
+                  <PageIdentity page={page} />
                 </div>
-                <span className="text-[13px] text-ink-muted tabular-nums">
-                  {new Date(item.created_at).toLocaleString("pt-BR")}
-                </span>
-              </div>
-
-              {item.details && (
-                <p className="rounded-[8px] border border-line bg-paper p-3 text-[14px] text-ink">
-                  {item.details}
-                </p>
-              )}
-
-              {item.page && (
-                <div className="flex flex-col gap-2.5 border-t border-line pt-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-small">
-                      <strong>
-                        {item.page.business_name || item.page.slug}
-                      </strong>{" "}
-                      ·{" "}
-                      <Link
-                        href={siteHref(`/${item.page.slug}`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline"
-                      >
-                        linkmural.com/{item.page.slug}
-                      </Link>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      {item.page.blocked ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          loading={busyKey === `unblock-${item.page.id}`}
-                          onClick={() =>
-                            run(
-                              `unblock-${item.page!.id}`,
-                              () => unblockPageAction(item.page!.id),
-                              "Página desbloqueada",
-                            )
-                          }
-                        >
-                          Desbloquear página
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          loading={busyKey === `block-${item.id}`}
-                          onClick={() =>
-                            run(
-                              `block-${item.id}`,
-                              () => blockPageAction(item.page!.id, item.id),
-                              "Página bloqueada",
-                            )
-                          }
-                        >
-                          Bloquear página
-                        </Button>
-                      )}
-
-                      {item.status === "open" && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          loading={busyKey === `dismiss-${item.id}`}
-                          onClick={() =>
-                            run(
-                              `dismiss-${item.id}`,
-                              () => dismissReportAction(item.id),
-                              "Denúncia descartada",
-                            )
-                          }
-                        >
-                          Descartar
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-
-                  {item.page.links.length > 0 && (
-                    <div className="flex flex-col gap-1.5 pt-1">
-                      <span className="text-caption font-semibold text-ink-muted">
-                        Links da página:
-                      </span>
-                      {item.page.links.map((l) => (
-                        <div
-                          key={l.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-paper px-3 py-2 text-caption"
-                        >
-                          <span className="min-w-0 truncate">
-                            <strong>{l.title}</strong> — {l.url}
-                          </span>
-                          {l.flagged ? (
-                            <Badge variant="neutral" dot="negative">
-                              Sinalizado
-                            </Badge>
-                          ) : (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              loading={busyKey === `flag-${l.id}`}
-                              onClick={() =>
-                                run(
-                                  `flag-${l.id}`,
-                                  () => flagLinkAction(l.id, item.page!.slug),
-                                  "Link sinalizado",
-                                )
-                              }
-                            >
-                              Sinalizar link
-                            </Button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="ghost"
+                    loading={busyKey === `reports-${ids[0]}`}
+                    aria-label={`Descartar denúncias de ${pageName(page)}`}
+                    onClick={() => setDismissed(page, ids, true)}
+                  >
+                    {reports.length === 1 ? "Descartar" : "Descartar todas"}
+                  </Button>
+                  {renderPageAction(page) || (
+                    <Button
+                      variant="danger"
+                      aria-haspopup="dialog"
+                      aria-label={`Bloquear página de ${pageName(page)}`}
+                      onClick={() => askBlock(group)}
+                    >
+                      Bloquear página
+                    </Button>
                   )}
                 </div>
-              )}
+              </div>
+
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {reports.map((r) => (
+                  <li key={r.id} className="rounded-[12px] bg-paper p-4">
+                    <p className="flex flex-wrap items-center justify-between gap-2 text-small">
+                      <strong className="font-semibold text-ink">
+                        {REASON_LABELS[r.reason] ?? r.reason}
+                      </strong>
+                      <span className="text-caption text-ink-muted tabular-nums">
+                        {formatDateTime(r.created_at)}
+                      </span>
+                    </p>
+                    {r.details && (
+                      <p className="mt-1 text-small break-words whitespace-pre-wrap text-ink">
+                        {r.details}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              {page.links.length > 0 && renderLinks(page)}
             </article>
-          ))}
-        </div>
+          );
+        })
       )}
+
+      {resolved.length > 0 && (
+        <section className={adminCard}>
+          <div className="flex items-center justify-between gap-2">
+            <AdminCardTitle>Resolvidas</AdminCardTitle>
+            <AdminTag>
+              {resolvedTotal > resolved.length
+                ? `${resolved.length} mais recentes de ${resolvedTotal}`
+                : resolvedTotal}
+            </AdminTag>
+          </div>
+          <ul className="m-0 list-none divide-y divide-line p-0">
+            {resolved.map((r) => (
+              <li
+                key={r.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-small">
+                    <Badge dot={r.status === "actioned" ? "positive" : "off"}>
+                      {r.status === "actioned" ? "Resolvida" : "Descartada"}
+                    </Badge>
+                    <span className="font-semibold text-ink">
+                      {REASON_LABELS[r.reason] ?? r.reason}
+                    </span>
+                    <span className="text-caption text-ink-muted tabular-nums">
+                      {formatDateTime(r.created_at)}
+                    </span>
+                  </p>
+                  <PageIdentity page={r.page} />
+                  {r.details && (
+                    <p className="text-small break-words text-ink-muted">
+                      {r.details}
+                    </p>
+                  )}
+                  {/* A link taken down needs a way back after the report closes. */}
+                  {r.page.links.some((l) => l.flagged) && renderLinks(r.page)}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    loading={busyKey === `reports-${r.id}`}
+                    aria-label={`Reabrir denúncia de ${pageName(r.page)}`}
+                    onClick={() =>
+                      run(
+                        `reports-${r.id}`,
+                        () =>
+                          setReportsDismissedAction(
+                            r.page.id,
+                            r.page.slug,
+                            [r.id],
+                            false,
+                          ),
+                        "Denúncia reaberta",
+                      )
+                    }
+                  >
+                    Reabrir
+                  </Button>
+                  {renderPageAction(r.page)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <AdminConfirmDialog
+        request={confirm}
+        onClose={() => setConfirm(null)}
+        onSuccess={succeed}
+      />
     </div>
   );
 }
