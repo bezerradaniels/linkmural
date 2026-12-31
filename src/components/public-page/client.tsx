@@ -24,18 +24,15 @@ function beacon(body: Record<string, unknown>) {
 export function VisitBeacon({
   pageId,
   slug,
-  template,
   style,
 }: {
   pageId: string;
   slug: string;
-  template: string;
   style: string;
 }) {
   useEffect(() => {
     trackGaEvent("pagina_publica_visualizada", {
       slug,
-      modelo: template,
       estilo: style,
     });
 
@@ -48,7 +45,7 @@ export function VisitBeacon({
     }
     const utm = new URLSearchParams(window.location.search).get("utm_source");
     beacon({ pageId, event: "view", ref: document.referrer || null, utm });
-  }, [pageId, slug, template, style]);
+  }, [pageId, slug, style]);
 
   useEffect(() => {
     function handleClick(event: MouseEvent) {
@@ -377,7 +374,7 @@ export function PixCopyButton({
   );
 }
 
-/** Interactive photo carousel for the Studio plan Gallery block. */
+/** Interactive photo carousel for the Pro gallery block. */
 export function GalleryCarousel({
   images,
   title,
@@ -449,7 +446,7 @@ export function GalleryCarousel({
               className="size-full object-cover transition-opacity duration-200"
             />
             {current.caption && (
-              <div className=" inset-x-0 bottom-0 absolute bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3.5 pt-6 pb-2.5 text-[12px] font-medium text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3.5 pt-6 pb-2.5 text-[12px] font-medium text-white">
                 {current.caption}
               </div>
             )}
@@ -496,105 +493,6 @@ export function GalleryCarousel({
       ) : (
         <div className="mx-3 mb-3 grid h-36 place-items-center rounded-lg bg-(--soft) text-[13px] text-(--card-muted)">
           Galeria sem fotos
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Swipeable Widget Stack for public pages (Spec §6). */
-export function PublicStackCarousel({
-  slides,
-  className = "",
-}: {
-  slides: {
-    id: string;
-    title: string;
-    subtitle?: string;
-    href: string;
-  }[];
-  className?: string;
-}) {
-  const [idx, setIdx] = useState(0);
-  const startXRef = useRef<number | null>(null);
-  const didSwipeRef = useRef(false);
-  const count = slides.length;
-  const active = slides[idx] ?? slides[0];
-  if (!active) return null;
-
-  function step(delta: number) {
-    setIdx((cur) => (cur + delta + count) % count);
-  }
-
-  return (
-    <div
-      className={`relative select-none ${className}`}
-      style={{ touchAction: "pan-y" }}
-      onPointerDown={(e) => {
-        startXRef.current = e.clientX;
-        didSwipeRef.current = false;
-      }}
-      onPointerUp={(e) => {
-        if (startXRef.current === null) return;
-        const dx = e.clientX - startXRef.current;
-        startXRef.current = null;
-        if (Math.abs(dx) > 10) {
-          didSwipeRef.current = true;
-        }
-        if (Math.abs(dx) > 36) {
-          step(dx < 0 ? 1 : -1);
-        }
-      }}
-      onPointerCancel={() => {
-        startXRef.current = null;
-        didSwipeRef.current = false;
-      }}
-    >
-      <a
-        href={active.href}
-        rel="nofollow noopener"
-        data-lm-link-title={active.title}
-        data-lm-link-kind="stack"
-        onClick={(e) => {
-          if (didSwipeRef.current) {
-            e.preventDefault();
-            didSwipeRef.current = false;
-          }
-        }}
-        className="flex min-h-[104px] flex-col justify-between gap-3 rounded-(--r) border border-(--card-border) bg-(--card-bg) px-(--card-px) py-(--card-py) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-(--card-icon-bg) px-2.5 py-0.5 text-[11px] font-semibold text-(--card-ink)">
-            Pilha · {idx + 1}/{count}
-          </span>
-          <Icon name="arrow" size={16} strokeWidth={2} className="opacity-70" />
-        </div>
-
-        <div className="flex flex-col gap-0.5 text-left">
-          <span className="truncate text-(length:--card-title) leading-tight font-semibold">
-            {active.title}
-          </span>
-          {active.subtitle && (
-            <span className="truncate text-(length:--card-sub) text-(--card-muted)">
-              {active.subtitle}
-            </span>
-          )}
-        </div>
-      </a>
-
-      {count > 1 && (
-        <div className="mt-1.5 flex items-center justify-center gap-1.5">
-          {slides.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-label={`Ver item ${i + 1} da pilha`}
-              onClick={() => setIdx(i)}
-              className={`h-1.5 cursor-pointer rounded-full border-0 transition-all ${
-                i === idx ? "w-4 bg-(--ink)" : "w-1.5 bg-(--line)"
-              }`}
-            />
-          ))}
         </div>
       )}
     </div>

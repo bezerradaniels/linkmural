@@ -30,8 +30,7 @@ export default async function OnboardingStartPage({
       forwarded.set(k, val);
     }
   }
-  const confirmSuffix =
-    forwarded.size > 0 ? `?${forwarded.toString()}` : "";
+  const confirmSuffix = forwarded.size > 0 ? `?${forwarded.toString()}` : "";
   const { supabase, userId } = await requireUser("/onboarding/iniciar");
 
   // 1. If the user already has a page, resume where they left off (or go to /app if published).
@@ -80,7 +79,6 @@ export default async function OnboardingStartPage({
       owner_id: userId,
       slug: hold.slug,
       style: "classic",
-      template: "mosaico",
       onboarding_step: 3,
       published: false,
     })

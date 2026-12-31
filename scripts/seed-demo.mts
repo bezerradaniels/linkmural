@@ -55,7 +55,6 @@ async function main() {
   const pageRow = {
     owner_id: ownerId,
     slug: SLUG,
-    template: "balcao",
     style: "sport",
     theme: {},
     business_name: "Studio Força",

@@ -146,63 +146,22 @@ export type StyleKey = keyof typeof STYLES;
 export const STYLE_KEYS = Object.keys(STYLES) as StyleKey[];
 export const DEFAULT_STYLE: StyleKey = "classic";
 
-export const CARD_SIZES = {
-  compact: {
-    label: "Compacto",
-    py: 10,
-    padX: 14,
-    icon: 36,
-    title: 14,
-    sub: 12,
-    gap: 8,
-    tile: 104,
-  },
-  regular: {
-    label: "Regular",
-    py: 14,
-    padX: 16,
-    icon: 44,
-    title: 16,
-    sub: 13,
-    gap: 10,
-    tile: 128,
-  },
-  large: {
-    label: "Grande",
-    py: 20,
-    padX: 18,
-    icon: 56,
-    title: 18,
-    sub: 14,
-    gap: 12,
-    tile: 160,
-  },
-} as const;
-export type CardSize = keyof typeof CARD_SIZES;
+export type CardFill = "solid" | "outline" | "tint";
 
-export const CARD_FILLS = {
-  solid: "Sólido",
-  outline: "Contorno",
-  tint: "Tinta",
-  accent: "Destaque",
-} as const;
-export type CardFill = keyof typeof CARD_FILLS;
-
-export const RADIUS = { min: 0, max: 32, step: 2, default: 20 } as const;
-
-export const TEMPLATES = {
-  balcao: "Balcão",
-  mosaico: "Mosaico",
-  cartao: "Cartão",
-} as const;
-export type TemplateKey = keyof typeof TEMPLATES;
-
-export const LINK_SIZES = {
-  "2x1": "Barra (2×1)",
-  "1x1": "Quadrado (1×1)",
-  "2x2": "Grande (2×2)",
-} as const;
-export type LinkSize = keyof typeof LINK_SIZES;
+/** Ready-made link card looks: fill + corners. Free uses the default one. */
+export const CARD_STYLES = {
+  soft: { label: "Suave", fill: "solid", radius: 20 },
+  pill: { label: "Cápsula", fill: "solid", radius: 36 },
+  straight: { label: "Reto", fill: "solid", radius: 4 },
+  outline: { label: "Contorno", fill: "outline", radius: 20 },
+  tint: { label: "Tinta", fill: "tint", radius: 20 },
+} as const satisfies Record<
+  string,
+  { label: string; fill: CardFill; radius: number }
+>;
+export type CardStyleKey = keyof typeof CARD_STYLES;
+export const CARD_STYLE_KEYS = Object.keys(CARD_STYLES) as CardStyleKey[];
+export const DEFAULT_CARD_STYLE: CardStyleKey = "soft";
 
 export const BG_TYPES = ["solid", "gradient", "doodles", "image"] as const;
 export type BgType = (typeof BG_TYPES)[number];
@@ -273,20 +232,6 @@ export const BG_IMAGE_PRESETS = {
 } as const;
 export type BgImagePresetKey = keyof typeof BG_IMAGE_PRESETS;
 
-export const CARD_EFFECTS = {
-  none: "Padrão",
-  glass: "Transparência",
-  glossy: "Glossy",
-} as const;
-export type CardEffect = keyof typeof CARD_EFFECTS;
-
-export const COVER_HEIGHTS = {
-  compact: { label: "Compacta", h: "h-28" },
-  regular: { label: "Média", h: "h-36" },
-  tall: { label: "Destaque", h: "h-48" },
-} as const;
-export type CoverHeightKey = keyof typeof COVER_HEIGHTS;
-
 export const COVER_STYLES = {
   clean: "Limpa",
   fade: "Degradê na base",
@@ -301,87 +246,19 @@ export const LOGO_SHAPES = {
 } as const;
 export type LogoShapeKey = keyof typeof LOGO_SHAPES;
 
-export const LOGO_SIZES = {
-  sm: { label: "Pequeno", px: 68 },
-  md: { label: "Médio", px: 76 },
-  lg: { label: "Grande", px: 92 },
-} as const;
-export type LogoSizeKey = keyof typeof LOGO_SIZES;
-
 export const HEADER_ALIGNS = {
   left: "Esquerda",
   center: "Centralizado",
 } as const;
 export type HeaderAlignKey = keyof typeof HEADER_ALIGNS;
 
-export const TEMPLATE_DEFAULTS: Record<
-  TemplateKey,
-  {
-    description: string;
-    header: {
-      coverHeight: CoverHeightKey;
-      coverStyle: CoverStyleKey;
-      logoShape: LogoShapeKey;
-      logoSize: LogoSizeKey;
-      headerAlign: HeaderAlignKey;
-    };
-    cards: {
-      cardEffect: CardEffect;
-      cardSize: CardSize;
-      cardFill: CardFill;
-      radius: number;
-    };
-  }
-> = {
-  balcao: {
-    description:
-      "Ação principal em destaque, atalhos rápidos e barra fixa de contato.",
-    header: {
-      coverHeight: "regular",
-      coverStyle: "clean",
-      logoShape: "rounded",
-      logoSize: "md",
-      headerAlign: "left",
-    },
-    cards: {
-      cardEffect: "none",
-      cardSize: "regular",
-      cardFill: "solid",
-      radius: 20,
-    },
-  },
-  mosaico: {
-    description:
-      "Capa ampla com degradê, perfil centralizado e foco visual no Bento Grid.",
-    header: {
-      coverHeight: "tall",
-      coverStyle: "fade",
-      logoShape: "circle",
-      logoSize: "lg",
-      headerAlign: "center",
-    },
-    cards: {
-      cardEffect: "none",
-      cardSize: "regular",
-      cardFill: "solid",
-      radius: 22,
-    },
-  },
-  cartao: {
-    description:
-      "Cartão de visita digital no topo com capa integrada e links logo abaixo.",
-    header: {
-      coverHeight: "compact",
-      coverStyle: "clean",
-      logoShape: "rounded",
-      logoSize: "sm",
-      headerAlign: "left",
-    },
-    cards: {
-      cardEffect: "none",
-      cardSize: "compact",
-      cardFill: "solid",
-      radius: 16,
-    },
-  },
+/** Header look when the owner has not changed it. */
+export const HEADER_DEFAULTS: {
+  coverStyle: CoverStyleKey;
+  logoShape: LogoShapeKey;
+  headerAlign: HeaderAlignKey;
+} = {
+  coverStyle: "fade",
+  logoShape: "circle",
+  headerAlign: "center",
 };

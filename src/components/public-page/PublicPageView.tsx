@@ -1,12 +1,10 @@
 import { buildModel } from "@/lib/public-actions";
 import type { PublicPage } from "@/lib/public-page";
 import { resolveTheme } from "@/lib/theme";
+import { PageLayout } from "./PageLayout";
 import { PageShell } from "./parts";
-import { Balcao, Cartao, Mosaico } from "./templates";
 
-const TEMPLATES = { balcao: Balcao, mosaico: Mosaico, cartao: Cartao };
-
-/** Renders a public page with its template, style and plan rules. */
+/** Renders a public page with its style and plan rules. */
 export function PublicPageView({
   page,
   pageUrl,
@@ -21,12 +19,11 @@ export function PublicPageView({
   /** Rendered inside another page: implies preview, no landmarks or h1. */
   embedded?: boolean;
 }) {
-  const theme = resolveTheme(page.style, page.theme, page.plan, page.template);
+  const theme = resolveTheme(page.style, page.theme, page.plan);
   const model = buildModel(page, now);
-  const Template = TEMPLATES[page.template] ?? Balcao;
   return (
     <PageShell page={page} theme={theme} preview={preview || embedded}>
-      <Template
+      <PageLayout
         page={page}
         model={model}
         theme={theme}

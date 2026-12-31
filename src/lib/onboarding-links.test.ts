@@ -56,12 +56,12 @@ describe("resolveOnboardingLink", () => {
       status: "ready",
       url: "https://wa.me/5511999998888",
     });
-    expect(
-      resolveOnboardingLink("whatsapp", "(11) 99999-88880"),
-    ).toMatchObject({
-      status: "ready",
-      url: "https://wa.me/55119999988880",
-    });
+    expect(resolveOnboardingLink("whatsapp", "(11) 99999-88880")).toMatchObject(
+      {
+        status: "ready",
+        url: "https://wa.me/55119999988880",
+      },
+    );
     expect(resolveOnboardingLink("whatsapp", "0800 123 4567")).toMatchObject({
       status: "ready",
       url: "https://wa.me/5508001234567",
@@ -134,10 +134,7 @@ describe("resolveOnboardingLink", () => {
       extractSocialDisplayValue("tiktok", "https://tiktok.com/@padaria"),
     ).toBe("padaria");
     expect(
-      extractSocialDisplayValue(
-        "instagram",
-        "https://instagram.com/p/abc123/",
-      ),
+      extractSocialDisplayValue("instagram", "https://instagram.com/p/abc123/"),
     ).toBe("https://instagram.com/p/abc123/");
   });
 });

@@ -1,4 +1,5 @@
 import { recordEvent } from "@/lib/events";
+import { buildModel } from "@/lib/public-actions";
 import { getPublicPage } from "@/lib/public-page";
 import { siteUrl } from "@/lib/redirect";
 import { buildVCard } from "@/lib/vcard";
@@ -10,7 +11,9 @@ export async function GET(
 ) {
   const { slug } = await params;
   const page = await getPublicPage(slug);
-  if (!page) return new Response("Página não encontrada", { status: 404 });
+  if (!page || !buildModel(page).contactHref) {
+    return new Response("Página não encontrada", { status: 404 });
+  }
 
   recordEvent(request, { pageId: page.id, event: "contact" });
 

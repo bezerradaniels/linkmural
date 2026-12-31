@@ -3,8 +3,6 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { mediaUrl, type PublicLink, type PublicPage } from "@/lib/public-page";
 import type { Plan } from "@/lib/plans";
-import { TEMPLATE_DEFAULTS } from "@/lib/styles";
-import { parseTheme } from "@/lib/theme";
 import type { Tables } from "@/utils/supabase/types";
 
 export type OnboardingPageRow = Tables<"pages"> & {
@@ -41,7 +39,7 @@ export async function requireOnboardingPage(stepPath: string) {
 /** Converts an owner's page row into the PublicPage shape used by PublicPageView. */
 export function toPreviewPage(
   page: OnboardingPageRow,
-  overrides?: Partial<Pick<PublicPage, "template" | "style">>,
+  overrides?: Partial<Pick<PublicPage, "style">>,
   plan: Plan = "free",
 ): PublicPage {
   const links: PublicLink[] = page.links
@@ -56,24 +54,14 @@ export function toPreviewPage(
       icon: l.icon,
       featured: l.featured,
       position: l.position,
-      size: l.size,
       data: l.data,
     }));
-
-  const resolvedTemplate = overrides?.template ?? page.template;
-  const resolvedTheme = overrides?.template
-    ? {
-        ...parseTheme(page.theme),
-        ...TEMPLATE_DEFAULTS[resolvedTemplate].header,
-      }
-    : page.theme;
 
   return {
     id: page.id,
     slug: page.slug,
-    template: resolvedTemplate,
     style: overrides?.style ?? page.style,
-    theme: resolvedTheme,
+    theme: page.theme,
     business_name: page.business_name || page.slug,
     kind: page.kind,
     bio: page.bio,

@@ -1,4 +1,5 @@
 import { openStatus, type OpenStatus } from "./hours";
+import { planInfo } from "./plans";
 import type { PublicLink, PublicPage } from "./public-page";
 
 /** Digits only, with Brazil's country code when it is missing. */
@@ -63,19 +64,42 @@ export type PageModel = {
   whatsapp: { href: string; tracked: boolean } | null;
   call: { href: string; label: string } | null;
   directions: { href: string; label: string } | null;
-  email: { href: string; label: string } | null;
   contactHref: string | null;
 };
 
-/** Everything the three templates need, derived once from the page row. */
+/**
+ * What the plan lets a page show. A page that went back to Free keeps its
+ * content in the database: galleries are hidden, videos and service cards
+ * become plain links.
+ */
+function linksForPlan(page: PublicPage): PublicLink[] {
+  if (planInfo(page.plan).richBlocks) return page.links;
+  return page.links
+    .filter((l) => l.kind !== "gallery")
+    .map((l) =>
+      l.kind === "youtube" || l.kind === "service"
+        ? { ...l, kind: "link" as const }
+        : l,
+    );
+}
+
+/**
+ * Everything the public page needs, derived once from the page row. The plan
+ * rules for contact buttons, opening hours and rich blocks live here, so the
+ * page and the previews always agree.
+ */
 export function buildModel(
   page: PublicPage,
   now: Date = new Date(),
 ): PageModel {
   const name = page.business_name.trim() || page.slug;
-  const actions = parsePageActions(page.actions);
+  const plan = planInfo(page.plan);
+  const actions = plan.quickActions
+    ? parsePageActions(page.actions)
+    : { whatsapp: false, contact: false, directions: false };
+  const links = linksForPlan(page);
   const featured =
-    page.links.find(
+    links.find(
       (l) =>
         l.featured &&
         l.kind !== "pix" &&
@@ -83,7 +107,7 @@ export function buildModel(
         l.kind !== "youtube" &&
         l.kind !== "service",
     ) ?? null;
-  const waLink = page.links.find((l) => l.kind === "whatsapp") ?? null;
+  const waLink = links.find((l) => l.kind === "whatsapp") ?? null;
   const waDigits = phoneDigits(page.whatsapp);
   const callDigits = phoneDigits(page.phone) ?? waDigits;
 
@@ -108,20 +132,20 @@ export function buildModel(
   return {
     name,
     initials: initialsOf(name),
-    status:
-      openStatus(page.hours, now) ??
-      (page.status_text ? { open: true, label: page.status_text } : null),
+    status: plan.openingHours
+      ? (openStatus(page.hours, now) ??
+        (page.status_text ? { open: true, label: page.status_text } : null))
+      : null,
     place,
     featured,
-    links: page.links.filter((l) => l !== featured && l !== waLink),
+    // The WhatsApp link leaves the list only when the quick button replaces it.
+    links: links.filter((l) => l !== featured && !(whatsapp && l === waLink)),
     whatsapp,
-    call: callDigits
-      ? { href: `tel:+${callDigits}`, label: formatPhone(callDigits) }
-      : null,
+    call:
+      plan.quickActions && callDigits
+        ? { href: `tel:+${callDigits}`, label: formatPhone(callDigits) }
+        : null,
     directions,
-    email: page.email
-      ? { href: `mailto:${page.email}`, label: page.email }
-      : null,
     contactHref: actions.contact ? `/${page.slug}/contato.vcf` : null,
   };
 }

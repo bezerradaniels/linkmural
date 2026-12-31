@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
-import type { Plan } from "./plans";
+import { toPlan, type Plan } from "./plans";
 import type { Database, Tables } from "@/utils/supabase/types";
 
 /*
@@ -22,7 +22,6 @@ export type PublicLink = Pick<
   | "featured"
   | "position"
 > & {
-  size?: string | null;
   data?: unknown;
 };
 
@@ -30,7 +29,6 @@ export type PublicPage = Pick<
   Tables<"pages">,
   | "id"
   | "slug"
-  | "template"
   | "style"
   | "theme"
   | "business_name"
@@ -80,7 +78,7 @@ export function mediaUrl(path: string | null | undefined) {
 }
 
 const PAGE_FIELDS =
-  "id, slug, template, style, theme, business_name, kind, bio, city, address, whatsapp, phone, actions, email, hours, status_text, show_branding, allow_indexing, avatar_path, cover_path, links(id, kind, title, subtitle, url, icon, featured, position, size, data)";
+  "id, slug, style, theme, business_name, kind, bio, city, address, whatsapp, phone, actions, email, hours, status_text, show_branding, allow_indexing, avatar_path, cover_path, links(id, kind, title, subtitle, url, icon, featured, position, data)";
 
 async function loadPublicPage(slug: string): Promise<PublicPage | null> {
   const supabase = anonClient();
@@ -99,7 +97,7 @@ async function loadPublicPage(slug: string): Promise<PublicPage | null> {
 
   return {
     ...page,
-    plan: plan ?? "free",
+    plan: toPlan(plan),
     avatarUrl: mediaUrl(avatar_path),
     coverUrl: mediaUrl(cover_path),
     links: [...(links ?? [])].sort((a, b) => a.position - b.position),
@@ -139,7 +137,7 @@ export async function getPublicPage(slug: string): Promise<PublicPage | null> {
   if (!SLUG_RE.test(slug)) return null;
   return cachedOrNull(
     () => loadPublicPage(slug),
-    ["public-page", "v3", slug],
+    ["public-page", "v4", slug],
     [pageTag(slug)],
   );
 }

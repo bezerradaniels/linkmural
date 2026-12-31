@@ -8,7 +8,7 @@ import {
 } from "./rich-blocks";
 
 describe("rich-blocks", () => {
-  it("identifies studio rich block kinds", () => {
+  it("identifies rich block kinds", () => {
     expect(isRichBlockKind("gallery")).toBe(true);
     expect(isRichBlockKind("youtube")).toBe(true);
     expect(isRichBlockKind("service")).toBe(true);
@@ -23,9 +23,9 @@ describe("rich-blocks", () => {
     expect(extractYoutubeId("https://youtu.be/dQw4w9WgXcQ?si=123")).toBe(
       "dQw4w9WgXcQ",
     );
-    expect(
-      extractYoutubeId("https://www.youtube.com/shorts/dQw4w9WgXcQ"),
-    ).toBe("dQw4w9WgXcQ");
+    expect(extractYoutubeId("https://www.youtube.com/shorts/dQw4w9WgXcQ")).toBe(
+      "dQw4w9WgXcQ",
+    );
     expect(extractYoutubeId("https://www.youtube.com/embed/dQw4w9WgXcQ")).toBe(
       "dQw4w9WgXcQ",
     );
@@ -44,10 +44,7 @@ describe("rich-blocks", () => {
     expect(parseGalleryData({})).toEqual({ images: [] });
 
     expect(
-      parseYoutubeVideoId(
-        {},
-        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      ),
+      parseYoutubeVideoId({}, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
     ).toBe("dQw4w9WgXcQ");
 
     expect(

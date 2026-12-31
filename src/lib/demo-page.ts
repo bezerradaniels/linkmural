@@ -1,5 +1,5 @@
 import type { PublicPage } from "./public-page";
-import type { StyleKey, TemplateKey } from "./styles";
+import type { StyleKey } from "./styles";
 
 /*
  * Example business used by /dev/pagina and the studioforca seed.
@@ -58,17 +58,13 @@ export const DEMO_LINKS = [
   },
 ] as const;
 
-export function demoPage(
-  template: TemplateKey = "balcao",
-  style: StyleKey = "sport",
-): PublicPage {
+export function demoPage(style: StyleKey = "sport"): PublicPage {
   return {
     id: "00000000-0000-0000-0000-000000000000",
     slug: "studioforca",
-    template,
     style,
     theme: {},
-    plan: "free",
+    plan: "pro",
     business_name: "Studio Força",
     kind: "Academia · Treino funcional",
     bio: "Treinos em grupo e personal. A primeira aula é por nossa conta.",
@@ -86,8 +82,7 @@ export function demoPage(
 }
 
 /*
- * Fictional clinic shown in the home hero, rendered by the real public page
- * templates. Links point nowhere real: the hero preview is inert.
+ * Fictional clinic shown in the home hero, rendered by the real public page. Links point nowhere real: the hero preview is inert.
  */
 const CLINIC_LINKS = [
   {
@@ -128,10 +123,9 @@ export function clinicDemoPage(): PublicPage {
   return {
     id: "00000000-0000-0000-0000-00000000c11c",
     slug: "clinicaaurora",
-    template: "balcao",
     style: "calm",
-    theme: {},
-    plan: "free",
+    theme: { headerAlign: "left", logoShape: "rounded", coverStyle: "clean" },
+    plan: "pro",
     business_name: "Clínica Aurora",
     kind: "Dermatologia e estética",
     bio: "Consultas, tratamentos faciais e cuidados com a pele. Atendemos convênios.",

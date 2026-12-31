@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrast } from "./color";
-import { STYLE_KEYS, STYLES } from "./styles";
+import { CARD_STYLE_KEYS, STYLE_KEYS, STYLES } from "./styles";
 import { customPalette, parseTheme, resolveTheme } from "./theme";
 
 const MIN = 4.5;
@@ -70,24 +70,18 @@ describe("resolveTheme and plans", () => {
     background: "#000000",
     bgType: "doodles",
     bgDoodle: "waves",
-    cardEffect: "glass",
-    cardSize: "large",
-    cardFill: "outline",
-    radius: 8,
+    cardStyle: "outline",
     iconColor: "style",
   };
 
-  it("keeps font, custom colors and gradient on Free, while ignoring Pro+ effects and card controls", () => {
+  it("keeps font, custom colors and gradient on Free, while ignoring Pro backgrounds and card styles", () => {
     const t = resolveTheme("calm", paidTheme, "free");
     expect(t.font).toBe("Inter");
     expect(t.palette.bg).toBe("#000000");
     expect(t.bgType).toBe("solid"); // doodles downgraded to solid on Free
-    expect(t.cardEffect).toBe("none");
-    expect(t.cardSize).toBe("regular");
-    expect(t.cardFill).toBe("solid");
-    expect(t.radius).toBe(20);
+    expect(t.cardStyle).toBe("soft");
+    expect(t.vars["--r"]).toBe("20px");
     expect(t.iconColor).toBe("style");
-    expect(t.allowBentoResize).toBe(false);
 
     const grad = resolveTheme(
       "calm",
@@ -98,49 +92,41 @@ describe("resolveTheme and plans", () => {
     expect(grad.bgGradient).toBe("sunset");
   });
 
-  it("applies all Pro+ fields on paid plans", () => {
+  it("applies all Pro fields on paid plans", () => {
     const t = resolveTheme("calm", paidTheme, "pro");
     expect(t.font).toBe("Inter");
     expect(t.palette.bg).toBe("#000000");
     expect(t.bgType).toBe("doodles");
     expect(t.bgDoodle).toBe("waves");
-    expect(t.cardEffect).toBe("glass");
-    expect(t.cardSize).toBe("large");
-    expect(t.cardFill).toBe("outline");
-    expect(t.vars["--r"]).toBe("8px");
-    expect(t.allowBentoResize).toBe(true);
+    expect(t.cardStyle).toBe("outline");
+    expect(t.vars["--card-bg"]).toBe("transparent");
   });
 
-  it("applies template-specific header and card defaults when not overridden", () => {
-    const mosaico = resolveTheme("calm", {}, "pro", "mosaico");
-    expect(mosaico.coverHeight).toBe("tall");
-    expect(mosaico.coverStyle).toBe("fade");
-    expect(mosaico.logoShape).toBe("circle");
-    expect(mosaico.headerAlign).toBe("center");
-    expect(mosaico.radius).toBe(22);
+  it("gives every card style its own look", () => {
+    const looks = CARD_STYLE_KEYS.map((cardStyle) => {
+      const { vars } = resolveTheme("calm", { cardStyle }, "pro");
+      return `${vars["--r"]} ${vars["--card-bg"]} ${vars["--card-border"]}`;
+    });
+    expect(new Set(looks).size).toBe(CARD_STYLE_KEYS.length);
+  });
 
-    const cartao = resolveTheme("calm", {}, "pro", "cartao");
-    expect(cartao.coverHeight).toBe("compact");
-    expect(cartao.logoShape).toBe("rounded");
-    expect(cartao.headerAlign).toBe("left");
-    expect(cartao.cardSize).toBe("compact");
-    expect(cartao.radius).toBe(16);
-
-    const overridden = resolveTheme(
-      "calm",
-      {
-        headerAlign: "center",
-        logoShape: "square",
-        coverHeight: "tall",
-        coverStyle: "tint",
-      },
-      "free",
-      "balcao",
-    );
-    expect(overridden.headerAlign).toBe("center");
-    expect(overridden.logoShape).toBe("square");
-    expect(overridden.coverHeight).toBe("tall");
-    expect(overridden.coverStyle).toBe("tint");
+  it("keeps the header choices on Free and has defaults for the rest", () => {
+    expect(resolveTheme("calm", {}, "free")).toMatchObject({
+      headerAlign: "center",
+      logoShape: "circle",
+      coverStyle: "fade",
+    });
+    expect(
+      resolveTheme(
+        "calm",
+        { headerAlign: "left", logoShape: "square", coverStyle: "tint" },
+        "free",
+      ),
+    ).toMatchObject({
+      headerAlign: "left",
+      logoShape: "square",
+      coverStyle: "tint",
+    });
   });
 
   it("falls back to Classic for an unknown style", () => {
@@ -152,12 +138,12 @@ describe("resolveTheme and plans", () => {
     expect(
       parseTheme({
         font: "Comic Sans",
-        radius: 99,
         accent: "red",
-        cardFill: "tint",
+        cardStyle: "tint",
+        cardEffect: "glass", // retired field, may still be stored
         extra: 1,
       }),
-    ).toEqual({ cardFill: "tint" });
+    ).toEqual({ cardStyle: "tint" });
     expect(parseTheme("oops")).toEqual({});
   });
 });

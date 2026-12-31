@@ -14,14 +14,7 @@ import { resolveOnboardingLink } from "@/lib/onboarding-links";
 import { pageTag } from "@/lib/public-page";
 import { checkSafeUrl } from "@/lib/safe-browsing";
 import { finalizeSlug, isValidSlug } from "@/lib/slug";
-import {
-  DEFAULT_STYLE,
-  STYLE_KEYS,
-  TEMPLATE_DEFAULTS,
-  type StyleKey,
-  type TemplateKey,
-} from "@/lib/styles";
-import { parseTheme } from "@/lib/theme";
+import { DEFAULT_STYLE, STYLE_KEYS, type StyleKey } from "@/lib/styles";
 import { isUnsplashCdnUrl } from "@/lib/unsplash";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -88,7 +81,6 @@ export async function createPageWithSlugAction(
       owner_id: userId,
       slug,
       style: DEFAULT_STYLE,
-      template: "mosaico",
       onboarding_step: 3,
       published: false,
     })
@@ -379,7 +371,6 @@ export async function saveLinksAction(
       url: detected.url,
       icon: item.icon ?? detected.icon,
       position: i,
-      size: "2x1",
       active: true,
     };
 
@@ -419,52 +410,6 @@ export async function saveLinksAction(
 }
 
 // ---------------------------------------------------------------------------
-// Step 5 · Modelo
-// ---------------------------------------------------------------------------
-
-const templateSchema = z.enum(["balcao", "mosaico", "cartao"]);
-
-export async function saveTemplateAction(formData: FormData) {
-  const { supabase, userId } = await requireUser("/onboarding/5");
-  const parsed = templateSchema.safeParse(formData.get("template"));
-  const template: TemplateKey = parsed.success ? parsed.data : "mosaico";
-
-  const { data: page } = await supabase
-    .from("pages")
-    .select("id, slug, onboarding_step, theme")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (!page) redirect("/onboarding/iniciar");
-
-  const currentTheme = parseTheme(page.theme);
-  const nextTheme = {
-    ...currentTheme,
-    ...TEMPLATE_DEFAULTS[template].header,
-  };
-
-  const nextStep = Math.max(page.onboarding_step, 6);
-  const { error } = await supabase
-    .from("pages")
-    .update({ template, theme: nextTheme, onboarding_step: nextStep })
-    .eq("id", page.id);
-
-  if (error) throw new Error(friendlyDbError(error.message));
-
-  recordOnboardingEvent({
-    event: "modelo_escolhido",
-    userId,
-    pageId: page.id,
-    slug: page.slug,
-    metadata: { template },
-  });
-
-  redirect("/onboarding/6");
-}
-
-// ---------------------------------------------------------------------------
 // Step 6 · Estilo
 // ---------------------------------------------------------------------------
 
@@ -490,7 +435,7 @@ export async function saveStyleAction(formData: FormData) {
   const nextStep = Math.max(page.onboarding_step, 7);
   const { error } = await supabase
     .from("pages")
-    .update({ style, template: "mosaico", onboarding_step: nextStep })
+    .update({ style, onboarding_step: nextStep })
     .eq("id", page.id);
 
   if (error) throw new Error(friendlyDbError(error.message));
