@@ -57,7 +57,9 @@ test.describe("Onboarding end-to-end", () => {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page
-        .getByRole("link", { name: /Cadastre-se grátis|Criar minha página grátis/i })
+        .getByRole("link", {
+          name: /^Criar (minha )?página( grátis)?$/i,
+        })
         .first()
         .click();
       await expect(page).toHaveURL(/\/cadastro$/);
@@ -93,39 +95,34 @@ test.describe("Onboarding end-to-end", () => {
       });
       await page.getByRole("button", { name: "Continuar" }).click();
 
-      // 3. Step 3 · Estilo
+      // 3. Step 3 · Dados
       await expect(page).toHaveURL(/\/onboarding\/3$/, { timeout: 15_000 });
-      await page.getByRole("radio", { name: /Sport/i }).click();
-      await page.getByRole("button", { name: "Continuar" }).click();
-
-      // 4. Step 4 · Dados
-      await expect(page).toHaveURL(/\/onboarding\/4$/);
-      await page.getByLabel("Nome do negócio *").fill(businessName);
+      await page.getByLabel("Nome do perfil ou negócio *").fill(businessName);
       await page.getByLabel("WhatsApp (opcional)").fill("11999998888");
       await page.getByLabel("Cidade (opcional)").fill("São Paulo, SP");
       await page.getByRole("button", { name: "Continuar" }).click();
 
-      // 5. Step 5 · Primeiros links (WhatsApp, Instagram e Site vêm por padrão)
-      await expect(page).toHaveURL(/\/onboarding\/5$/);
+      // 4. Step 4 · Primeiros links (WhatsApp, Instagram e Site vêm por padrão)
+      await expect(page).toHaveURL(/\/onboarding\/4$/);
       await page
-        .getByRole("textbox", { name: "Endereço de Instagram", exact: true })
+        .getByRole("textbox", { name: "Perfil ou link de instagram" })
         .fill("https://instagram.com/cafetestee2e");
+      await page
+        .getByRole("textbox", { name: /Seguir no Instagram/ })
+        .fill("Instagram");
       await expect(page.getByText("2 de 5 no Grátis")).toBeVisible();
-      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: /^Continuar/ }).click();
 
-      // 6. Step 6 · Modelo
+      // 5. Step 6 · Estilo
       await expect(page).toHaveURL(/\/onboarding\/6$/);
-      await expect(
-        page.getByRole("radio", { name: /Balcão/i }),
-      ).toHaveAttribute("aria-checked", "true");
-      await page.getByRole("radio", { name: /Mosaico/i }).click();
+      await page.getByRole("radio", { name: /Sport/i }).click();
       await page.getByRole("button", { name: "Continuar" }).click();
 
-      // 7. Step 7 · Publicar
+      // 6. Step 7 · Publicar
       await expect(page).toHaveURL(/\/onboarding\/7$/);
       await page.getByRole("button", { name: "Publicar minha página" }).click();
 
-      // 8. Success screen
+      // 7. Success screen
       await expect(page).toHaveURL(/\/onboarding\/pronto$/);
       await expect(
         page.getByRole("heading", { name: "Sua página está no ar!" }),
@@ -140,10 +137,10 @@ test.describe("Onboarding end-to-end", () => {
         page.getByRole("link", { name: "Baixar SVG" }),
       ).toBeVisible();
       await expect(
-        page.getByText("Como colocar na bio do Instagram"),
+        page.getByText("Como colocar na bio do TikTok e Instagram"),
       ).toBeVisible();
 
-      // 9. Public page is live at /<slug>
+      // 8. Public page is live at /<slug>
       await page.goto(`/${slug}`);
       await expect(
         page.getByRole("heading", { name: businessName }),

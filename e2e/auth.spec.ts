@@ -5,7 +5,9 @@ test("protected routes send visitors to /entrar with next", async ({
 }) => {
   await page.goto("/app");
   await expect(page).toHaveURL(/\/entrar\?next=%2Fapp$/);
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Que bom te ver de novo" }),
+  ).toBeVisible();
 });
 
 test("invalid email shows a friendly error", async ({ page }) => {

@@ -67,7 +67,6 @@ test.describe("Client dashboard end-to-end", () => {
           business_name: "Negócio Inicial",
           whatsapp: "5511988887777",
           style: "classic",
-          template: "balcao",
           published: true,
           onboarding_step: 8,
         })
@@ -110,12 +109,12 @@ test.describe("Client dashboard end-to-end", () => {
       await page.goto("/app/pagina");
       await page.getByRole("button", { name: "Adicionar link" }).click();
       await page
-        .getByLabel("Endereço (URL ou chave Pix)")
+        .getByLabel("Link ou chave Pix *")
         .fill("https://instagram.com/painelteste");
-      await expect(page.getByLabel("Título", { exact: true })).toHaveValue(
+      await expect(page.getByLabel("Texto do botão *")).toHaveValue(
         "Instagram",
       );
-      await page.getByRole("button", { name: "Salvar link" }).click();
+      await page.getByRole("button", { name: "Salvar", exact: true }).click();
       // Each link in the editor has one "Excluir <title>" button; the title
       // itself also shows in the live preview and the toast.
       await expect(
@@ -125,10 +124,10 @@ test.describe("Client dashboard end-to-end", () => {
       // Add a second link and delete it
       await page.getByRole("button", { name: "Adicionar link" }).click();
       await page
-        .getByLabel("Endereço (URL ou chave Pix)")
+        .getByLabel("Link ou chave Pix *")
         .fill("https://exemplo.com.br");
-      await page.getByLabel("Título", { exact: true }).fill("Site temporário");
-      await page.getByRole("button", { name: "Salvar link" }).click();
+      await page.getByLabel("Texto do botão *").fill("Site temporário");
+      await page.getByRole("button", { name: "Salvar", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "Excluir Site temporário" }),
       ).toBeVisible();
@@ -136,14 +135,14 @@ test.describe("Client dashboard end-to-end", () => {
       await page
         .getByRole("button", { name: "Excluir Site temporário" })
         .click();
-      await page.getByRole("button", { name: "Excluir link" }).click();
+      await page.getByRole("button", { name: "Excluir", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "Excluir Site temporário" }),
       ).toHaveCount(0);
 
-      // 2. Aparência: switch style & template
+      // 2. Aparência: switch style
       await page.goto("/app/aparencia");
-      await page.getByRole("button", { name: "Mosaico" }).click();
+      await page.getByRole("tab", { name: /Estilo & Fundo/ }).click();
       await page.getByRole("radio", { name: /Pop/i }).click();
       await page
         .getByRole("button", { name: "Salvar aparência" })
@@ -151,13 +150,14 @@ test.describe("Client dashboard end-to-end", () => {
         .click();
       await expect(page.getByText("Salvo")).toBeVisible();
 
-      // 3. Informações: edit business name, bio and opening hours
+      // 3. Informações: edit business name and bio; hours are Pro
       await page.goto("/app/informacoes");
       const updatedName = "Padaria Painel E2E";
       const updatedBio = "Pães artesanais todos os dias.";
       await page.getByLabel("Nome do negócio *").fill(updatedName);
       await page.getByLabel("Descrição (opcional)").fill(updatedBio);
-      await page.getByLabel("Segunda").check();
+      await expect(page.getByLabel("Segunda")).toHaveCount(0);
+      await expect(page.getByText("Disponível no plano Pro")).toBeVisible();
       await page.getByLabel("WhatsApp", { exact: true }).fill("21 97777-6666");
       await page
         .getByRole("button", { name: "Salvar informações" })
