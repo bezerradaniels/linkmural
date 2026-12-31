@@ -11,6 +11,7 @@
   color-scheme: light;
   --paper: #f7f7f8;
   --surface: #ffffff;
+  --card: #fafafa;
   --ink: #17171a;
   --ink-muted: #5f5f66;
   --ink-soft: #2c2c31;
@@ -31,6 +32,9 @@
   --peach-soft: #ffede4;
   --peach-strong: #c9581f;
   --butter: #fff3d1;
+  --nav-orange: #fb923c;
+  --nav-violet: #a78bfa;
+  --nav-green: #4ade80;
   --focus: #17171a;
   --positive: #1e7a43;
   --warning: #9a5200;
@@ -79,6 +83,7 @@
   color-scheme: dark;
   --paper: #0f0f11;
   --surface: #1a1a1d;
+  --card: #1a1a1d;
   --ink: #f4f4f5;
   --ink-muted: #a1a1aa;
   --ink-soft: #e4e4e7;

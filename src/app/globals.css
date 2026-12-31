@@ -13,6 +13,7 @@
 
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-card: var(--card);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-muted: var(--ink-muted);
@@ -37,6 +38,9 @@
   --color-lime-strong: var(--lime-strong);
   --color-lime-soft: var(--lime-soft);
   --color-on-lime: var(--on-lime);
+  --color-nav-orange: var(--nav-orange);
+  --color-nav-violet: var(--nav-violet);
+  --color-nav-green: var(--nav-green);
   --color-focus: var(--focus);
   --color-positive: var(--positive);
   --color-positive-soft: var(--positive-soft);
