@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { contrast } from "./color";
-import { CARD_STYLE_KEYS, STYLE_KEYS, STYLES } from "./styles";
-import { customPalette, parseTheme, resolveTheme } from "./theme";
+import { CARD_STYLE_KEYS, COLOR_PRESETS, STYLE_KEYS, STYLES } from "./styles";
+import {
+  customPalette,
+  hasStyleOverrides,
+  parseTheme,
+  resolveTheme,
+  withoutStyleOverrides,
+} from "./theme";
 
 const MIN = 4.5;
 
@@ -134,6 +140,24 @@ describe("resolveTheme and plans", () => {
     expect(resolveTheme(null, null, null).font).toBe("Fraunces");
   });
 
+  it("shows the whole style once hand-made choices are dropped", () => {
+    const theme = parseTheme({
+      font: "DM Sans",
+      palette: "custom",
+      background: "#1BB607",
+      accent: "#E858EE",
+      bgType: "gradient",
+      logoShape: "circle",
+    });
+    expect(hasStyleOverrides("sport", theme)).toBe(true);
+    const clean = withoutStyleOverrides(theme);
+    expect(hasStyleOverrides("sport", clean)).toBe(false);
+    expect(clean).toEqual({ logoShape: "circle" });
+    const resolved = resolveTheme("sport", clean, "free");
+    expect(resolved.font).toBe(STYLES.sport.font);
+    expect(resolved.palette).toEqual(STYLES.sport.palette);
+  });
+
   it("drops malformed theme fields instead of failing", () => {
     expect(
       parseTheme({
@@ -145,5 +169,17 @@ describe("resolveTheme and plans", () => {
       }),
     ).toEqual({ cardStyle: "tint" });
     expect(parseTheme("oops")).toEqual({});
+  });
+});
+
+describe("ready-made colors", () => {
+  it.each(COLOR_PRESETS)("$label keeps text readable", ({ hex }) => {
+    for (const other of COLOR_PRESETS) {
+      const p = customPalette(hex, other.hex);
+      expect(contrast(p.ink, p.bg)).toBeGreaterThanOrEqual(MIN);
+      expect(contrast(p.ink, p.surface)).toBeGreaterThanOrEqual(MIN);
+      expect(contrast(p.muted, p.bg)).toBeGreaterThanOrEqual(MIN);
+      expect(contrast(p.onAccent, p.accent)).toBeGreaterThanOrEqual(MIN);
+    }
   });
 });

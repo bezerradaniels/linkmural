@@ -22,7 +22,6 @@ export const DEMO_LINKS = [
     subtitle: "Escolha o dia e o horário",
     url: "https://calendly.com/studioforca",
     icon: "si:calendly",
-    featured: true,
   },
   {
     kind: "whatsapp",
@@ -30,7 +29,6 @@ export const DEMO_LINKS = [
     subtitle: null,
     url: "https://wa.me/5511999990000",
     icon: "si:whatsapp",
-    featured: false,
   },
   {
     kind: "link",
@@ -38,7 +36,6 @@ export const DEMO_LINKS = [
     subtitle: "Mensal, trimestral e anual",
     url: "https://studioforca.com.br/planos",
     icon: "lm:coupon",
-    featured: false,
   },
   {
     kind: "link",
@@ -46,7 +43,6 @@ export const DEMO_LINKS = [
     subtitle: "@studioforca",
     url: "https://instagram.com/studioforca",
     icon: "si:instagram",
-    featured: false,
   },
   {
     kind: "pix",
@@ -54,7 +50,6 @@ export const DEMO_LINKS = [
     subtitle: "Chave aleatória",
     url: "123e4567-e89b-12d3-a456-426614174000",
     icon: "si:pix",
-    featured: false,
   },
 ] as const;
 
@@ -74,6 +69,13 @@ export function demoPage(style: StyleKey = "sport"): PublicPage {
     email: "contato@[seudominio].com",
     hours: DEMO_HOURS,
     status_text: null,
+    actions: {
+      socials: [
+        { network: "instagram", url: "https://instagram.com/studioforca" },
+        { network: "tiktok", url: "https://tiktok.com/@studioforca" },
+        { network: "youtube", url: "https://youtube.com/@studioforca" },
+      ],
+    },
     show_branding: true,
     avatarUrl: null,
     coverUrl: null,
@@ -90,7 +92,6 @@ const CLINIC_LINKS = [
     title: "Agendar consulta",
     subtitle: "Escolha o dia e o horário",
     icon: "lm:calendar",
-    featured: true,
   },
   { kind: "whatsapp", title: "WhatsApp", subtitle: null, icon: "si:whatsapp" },
   {
@@ -140,7 +141,6 @@ export function clinicDemoPage(): PublicPage {
     avatarUrl: "/images/home/clinica-aurora-logo.svg",
     coverUrl: "/images/home/clinica-aurora-capa.jpg",
     links: CLINIC_LINKS.map((l, i) => ({
-      featured: false,
       ...l,
       url: "#",
       id: `clinica-${i}`,

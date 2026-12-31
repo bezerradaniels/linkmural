@@ -12,7 +12,6 @@ function link(id: string, kind: PublicLink["kind"], extra = {}): PublicLink {
     subtitle: null,
     url: "https://example.com",
     icon: null,
-    featured: false,
     position: 0,
     data: {},
     ...extra,
@@ -71,6 +70,14 @@ describe("buildModel and plans", () => {
       ["corte", "link"],
       ["site", "link"],
     ]);
+  });
+
+  it("shows social profiles on every plan", () => {
+    const actions = {
+      socials: [{ network: "instagram", url: "https://instagram.com/a" }],
+    };
+    for (const plan of ["free", "pro"] as const)
+      expect(buildModel(page(plan, { actions })).socials).toHaveLength(1);
   });
 
   it("keeps the WhatsApp link when its quick button is off", () => {

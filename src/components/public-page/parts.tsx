@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- avatars come from Supabase Storage */
 import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
-import type { IconName } from "@/components/ui/icons";
 import { brandColor, resolveIcon } from "@/lib/icons";
 import { linkHref, type PageModel } from "@/lib/public-actions";
 import type { PublicLink, PublicPage } from "@/lib/public-page";
 import { publicFont } from "@/lib/public-fonts";
+import { socialNetwork } from "@/lib/socials";
 import {
   parseGalleryData,
   parseServiceData,
@@ -25,24 +25,26 @@ export type PageLayoutProps = {
   model: PageModel;
   theme: ResolvedTheme;
   pageUrl: string;
-  /** Rendered inside an onboarding/panel preview card: no fixed bottom bars. */
+  /** Rendered in the onboarding or the panel: nothing is counted. */
   preview?: boolean;
   /** Shown inside another page (home hero): no <main> or <h1> of its own. */
   embedded?: boolean;
 };
 
-function DoodleOverlay({
+export function DoodleOverlay({
   doodle,
   preview,
+  className = "opacity-[0.075]",
 }: {
   doodle: ResolvedTheme["bgDoodle"];
   preview: boolean;
+  className?: string;
 }) {
   const patternId = `lm-doodle-${doodle}`;
   return (
     <svg
       aria-hidden
-      className={`pointer-events-none inset-0 size-full text-(--ink) opacity-[0.075] ${preview ? "absolute" : "fixed"}`}
+      className={`pointer-events-none inset-0 size-full text-(--ink) ${className} ${preview ? "absolute" : "fixed"}`}
     >
       <defs>
         {doodle === "dots" && (
@@ -89,34 +91,24 @@ function DoodleOverlay({
         {doodle === "organic" && (
           <pattern
             id={patternId}
-            width="64"
-            height="64"
+            width="68"
+            height="56"
             patternUnits="userSpaceOnUse"
           >
-            <circle
-              cx="16"
-              cy="18"
-              r="8"
+            {/* Heart, spark, wave and smile */}
+            <g
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M 42 14 L 52 24 M 52 14 L 42 24"
-              stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.5"
               strokeLinecap="round"
-            />
-            <rect
-              x="38"
-              y="42"
-              width="12"
-              height="12"
-              rx="4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-            />
+              strokeLinejoin="round"
+            >
+              <path d="M16 24c-6-4-8.5-7-8.5-10.5a4.3 4.3 0 0 1 8.5-1.5a4.3 4.3 0 0 1 8.5 1.5c0 3.5-2.5 6.5-8.5 10.5z" />
+              <path d="M50 6c1 6 3 8 9 9c-6 1-8 3-9 9c-1-6-3-8-9-9c6-1 8-3 9-9z" />
+              <path d="M6 42q3.3-6 6.6 0t6.6 0t6.6 0" />
+              <circle cx="50" cy="42" r="8" />
+              <path d="M46.5 44q3.5 3.5 7 0M47.3 39.8h.01M52.700 39.8h.01" />
+            </g>
           </pattern>
         )}
       </defs>
@@ -150,9 +142,7 @@ export function PageShell({
       {theme.bgType === "doodles" && (
         <DoodleOverlay doodle={theme.bgDoodle} preview={preview} />
       )}
-      {!preview && (
-        <VisitBeacon pageId={page.id} slug={page.slug} style={page.style} />
-      )}
+      {!preview && <VisitBeacon pageId={page.id} />}
       <div className="relative z-1 mx-auto w-full max-w-[460px]">
         {children}
       </div>
@@ -182,9 +172,12 @@ export function CoverBanner({
       ? "bg-(--surface)"
       : "bg-(--bg)"
     : "bg-(--accent)";
+  // The photo itself fades out, so it blends with any page background and
+  // leaves no hairline at the bottom edge.
+  const fadePhoto = Boolean(page.coverUrl) && theme.coverStyle === "fade";
   return (
     <div
-      className={`relative overflow-hidden ${baseBg} h-36 ${className}`}
+      className={`relative overflow-hidden ${fadePhoto ? "" : baseBg} h-36 ${className}`}
       style={{
         backgroundImage: page.coverUrl
           ? undefined
@@ -196,6 +189,14 @@ export function CoverBanner({
           src={page.coverUrl}
           alt={`Capa de ${model.name}`}
           className="absolute inset-0 size-full object-cover"
+          style={
+            fadePhoto
+              ? {
+                  maskImage:
+                    "linear-gradient(to top, transparent 0%, transparent 6%, #000 70%)",
+                }
+              : undefined
+          }
         />
       )}
       {theme.coverStyle === "tint" && (
@@ -204,7 +205,7 @@ export function CoverBanner({
           className="pointer-events-none absolute inset-0 bg-(--accent) opacity-40 mix-blend-multiply"
         />
       )}
-      {theme.coverStyle === "fade" && (
+      {theme.coverStyle === "fade" && !page.coverUrl && (
         <div
           aria-hidden
           className="pointer-events-none absolute -inset-x-px -bottom-px h-24"
@@ -365,7 +366,6 @@ export function LinkCard({
         subtitle={link.subtitle}
         pageId={page.id}
         linkId={link.id}
-        slug={page.slug}
         className="flex flex-col overflow-hidden rounded-(--r-big) border border-(--card-border) bg-(--card-bg) text-(--card-ink)"
       />
     );
@@ -474,7 +474,6 @@ export function LinkCard({
         pixKey={link.url}
         linkId={link.id}
         pageId={page.id}
-        slug={page.slug}
         className={`${cardBase} w-full cursor-pointer`}
       >
         {inner}
@@ -513,58 +512,87 @@ export function SectionHeader({ count }: { count: number }) {
   );
 }
 
-/** The accent pin on the featured link. */
-export function Pin() {
+/** A brand logo or line icon in the current text color. */
+export function Glyph({ icon, size = 20 }: { icon: string; size?: number }) {
+  const resolved = resolveIcon(icon);
+  const line = resolved.type === "line";
   return (
-    <span
+    <svg
+      viewBox="0 0 24 24"
       aria-hidden
-      className="absolute -top-1.5 -right-1.5 size-[18px] animate-pin-drop rounded-full border-[3px] border-(--bg) bg-(--accent)"
-    />
+      focusable="false"
+      width={size}
+      height={size}
+      fill={line ? "none" : "currentColor"}
+      stroke={line ? "currentColor" : undefined}
+      strokeWidth={line ? 1.8 : undefined}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={resolved.path} />
+    </svg>
   );
 }
 
-export function QuickIcon({
-  name,
-  monochrome = false,
-  size = 20,
+const iconLink =
+  "grid size-12 place-items-center rounded-full text-(--ink) no-underline transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-95";
+
+/** Social profiles, call and directions, as one row of icons under the bio. */
+export function IconRow({
+  model,
+  centered,
 }: {
-  name: IconName | "whatsapp";
-  monochrome?: boolean;
-  size?: number;
+  model: PageModel;
+  centered: boolean;
 }) {
-  if (name === "whatsapp") {
-    const brand = resolveIcon("si:whatsapp");
-    if (brand.type === "brand") {
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden
-          focusable="false"
-          style={{
-            width: size,
-            height: size,
-            fill: monochrome ? "currentColor" : brandColor(brand, "brand"),
-          }}
-        >
-          <path d={brand.path} />
-        </svg>
-      );
-    }
-  }
-  return <Icon name={name === "whatsapp" ? "chat" : name} size={size} />;
+  if (!model.socials.length && !model.call && !model.directions) return null;
+  return (
+    <ul
+      aria-label="Redes e contato"
+      className={`m-0 flex list-none flex-wrap p-0 ${centered ? "justify-center" : "-ml-3"}`}
+    >
+      {model.socials.map(({ network, url }) => {
+        const { label, icon } = socialNetwork(network);
+        return (
+          <li key={network}>
+            <a
+              href={url}
+              rel="nofollow noopener me"
+              aria-label={label}
+              data-lm-social={label}
+              className={iconLink}
+            >
+              <Glyph icon={icon} size={25} />
+            </a>
+          </li>
+        );
+      })}
+      {model.call && (
+        <li>
+          <a href={model.call.href} aria-label="Ligar" className={iconLink}>
+            <Icon name="phone" size={25} />
+          </a>
+        </li>
+      )}
+      {model.directions && (
+        <li>
+          <a
+            href={model.directions.href}
+            rel="nofollow noopener"
+            aria-label="Como chegar"
+            className={iconLink}
+          >
+            <Icon name="pin" size={25} />
+          </a>
+        </li>
+      )}
+    </ul>
+  );
 }
 
-export function Footer({
-  page,
-  extraBottom = false,
-}: {
-  page: PublicPage;
-  extraBottom?: boolean;
-}) {
+export function Footer({ page }: { page: PublicPage }) {
   return (
-    <footer
-      className={`flex flex-col items-center gap-2 px-6 pt-8 text-[13px] text-(--muted) ${extraBottom ? "pb-[120px]" : "pb-10"}`}
-    >
+    <footer className="flex flex-col items-center gap-2 px-6 pt-8 pb-10 text-[13px] text-(--muted)">
       {page.show_branding && (
         <a
           href={`https://linkmural.com/?ref=${encodeURIComponent(page.slug)}`}

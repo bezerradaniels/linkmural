@@ -1,6 +1,7 @@
 import { openStatus, type OpenStatus } from "./hours";
 import { planInfo } from "./plans";
 import type { PublicLink, PublicPage } from "./public-page";
+import { parseSocials, type Social } from "./socials";
 
 /** Digits only, with Brazil's country code when it is missing. */
 export function phoneDigits(raw: string | null | undefined): string | null {
@@ -58,13 +59,14 @@ export type PageModel = {
   initials: string;
   status: OpenStatus | null;
   place: string | null;
-  featured: PublicLink | null;
-  /** Links shown in the list or grid (not the featured one, not the WhatsApp action). */
+  /** Links shown in the list or grid (the WhatsApp quick button replaces its link). */
   links: PublicLink[];
   whatsapp: { href: string; tracked: boolean } | null;
   call: { href: string; label: string } | null;
   directions: { href: string; label: string } | null;
   contactHref: string | null;
+  /** Profiles in the icon row, on every plan. */
+  socials: Social[];
 };
 
 /**
@@ -98,15 +100,6 @@ export function buildModel(
     ? parsePageActions(page.actions)
     : { whatsapp: false, contact: false, directions: false };
   const links = linksForPlan(page);
-  const featured =
-    links.find(
-      (l) =>
-        l.featured &&
-        l.kind !== "pix" &&
-        l.kind !== "gallery" &&
-        l.kind !== "youtube" &&
-        l.kind !== "service",
-    ) ?? null;
   const waLink = links.find((l) => l.kind === "whatsapp") ?? null;
   const waDigits = phoneDigits(page.whatsapp);
   const callDigits = phoneDigits(page.phone) ?? waDigits;
@@ -137,9 +130,8 @@ export function buildModel(
         (page.status_text ? { open: true, label: page.status_text } : null))
       : null,
     place,
-    featured,
     // The WhatsApp link leaves the list only when the quick button replaces it.
-    links: links.filter((l) => l !== featured && !(whatsapp && l === waLink)),
+    links: links.filter((l) => !(whatsapp && l === waLink)),
     whatsapp,
     call:
       plan.quickActions && callDigits
@@ -147,5 +139,6 @@ export function buildModel(
         : null,
     directions,
     contactHref: actions.contact ? `/${page.slug}/contato.vcf` : null,
+    socials: parseSocials(page.actions),
   };
 }

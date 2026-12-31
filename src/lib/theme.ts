@@ -85,6 +85,29 @@ export function parseTheme(raw: unknown): Theme {
   return out as Theme;
 }
 
+/** Font, colors or background chosen by hand, on top of the ready-made style. */
+export function hasStyleOverrides(style: StyleKey, theme: Theme): boolean {
+  return (
+    (theme.font !== undefined && theme.font !== STYLES[style].font) ||
+    theme.palette === "custom" ||
+    (theme.bgType ?? "solid") !== "solid"
+  );
+}
+
+/**
+ * Theme for a newly picked style: drops the font, colors and background chosen
+ * by hand, which would hide the style. Header, cards and icons stay.
+ */
+export function withoutStyleOverrides(theme: Theme): Theme {
+  const next = { ...theme };
+  delete next.font;
+  delete next.palette;
+  delete next.background;
+  delete next.accent;
+  delete next.bgType;
+  return next;
+}
+
 export type ResolvedTheme = {
   style: StyleKey;
   font: FontName;

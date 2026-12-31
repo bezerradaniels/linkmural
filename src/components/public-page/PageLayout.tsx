@@ -1,25 +1,25 @@
 import { Icon } from "@/components/ui/Icon";
-import { linkHref } from "@/lib/public-actions";
-import { QrButton, ShareButton } from "./client";
+import { BrandInvite, ShareSheet } from "./client";
 import {
   LinkCard,
   CoverBanner,
   Footer,
+  Glyph,
+  IconRow,
   Logo,
-  Pin,
-  QuickIcon,
   SectionHeader,
   Status,
   type PageLayoutProps,
 } from "./parts";
 
 const LOGO_PX = 76;
-const roundBtn =
-  "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0";
+/** Buttons over the cover: page colors, so they stay readable on any photo. */
+const topBtn =
+  "flex h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] text-(--ink) no-underline shadow-[0_1px_4px_rgba(0,0,0,0.14)] backdrop-blur-sm transition-transform duration-200 ease-out active:scale-95";
 const pill =
-  "inline-flex h-[34px] items-center gap-2 rounded-full px-3 text-[13px] font-medium";
+  "inline-flex h-[34px] items-center gap-2 rounded-full bg-(--soft) px-3 text-[13px] font-medium";
 
-/** The public page: main action first, contact buttons, then the links. */
+/** The public page: who it is, social profiles, then the links. */
 export function PageLayout({
   page,
   model,
@@ -31,27 +31,6 @@ export function PageLayout({
   const Main = embedded ? "div" : "main";
   const Title = embedded ? "p" : "h1";
   const centered = theme.headerAlign === "center";
-  const quick = [
-    model.whatsapp && {
-      label: "WhatsApp",
-      href: model.whatsapp.href,
-      icon: "whatsapp" as const,
-    },
-    model.call && {
-      label: "Ligar",
-      href: model.call.href,
-      icon: "phone" as const,
-    },
-    model.directions && {
-      label: "Como chegar",
-      href: model.directions.href,
-      icon: "pin" as const,
-    },
-  ].filter(Boolean) as {
-    label: string;
-    href: string;
-    icon: "whatsapp" | "phone" | "pin";
-  }[];
 
   return (
     <>
@@ -59,18 +38,38 @@ export function PageLayout({
         page={page}
         model={model}
         theme={theme}
-        className="flex items-start justify-between px-5 pt-5 text-(--on-accent)"
+        className="flex items-start gap-2 px-4 pt-4"
       >
-        <Status
-          page={page}
-          model={model}
-          className={`${pill} relative z-1 bg-(--chip-on-accent) font-semibold backdrop-blur-sm`}
-        />
+        {page.plan === "free" && (
+          <BrandInvite
+            slug={page.slug}
+            className={`${topBtn} relative z-1 w-11`}
+          />
+        )}
         <div className="relative z-1 ml-auto flex gap-2">
-          <ShareButton
+          {model.whatsapp && (
+            <a
+              href={model.whatsapp.href}
+              rel="nofollow noopener"
+              className={`${topBtn} gap-2 px-4 text-[14px] font-semibold`}
+            >
+              <Glyph icon="si:whatsapp" size={18} />
+              WhatsApp
+            </a>
+          )}
+          <ShareSheet
+            slug={page.slug}
+            pageId={page.id}
             url={pageUrl}
             title={model.name}
-            className={`${roundBtn} bg-(--chip-on-accent) text-(--on-accent) backdrop-blur-sm`}
+            contactHref={model.contactHref}
+            icons={{
+              whatsapp: <Glyph icon="si:whatsapp" />,
+              facebook: <Glyph icon="si:facebook" />,
+              x: <Glyph icon="si:x" size={18} />,
+            }}
+            track={!preview}
+            className={`${topBtn} w-11`}
           />
         </div>
       </CoverBanner>
@@ -94,18 +93,20 @@ export function PageLayout({
               <span className="text-[14px] text-(--muted)">{page.kind}</span>
             )}
           </div>
+          {(model.status || model.place) && (
+            <div
+              className={`mt-1 flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}
+            >
+              <Status page={page} model={model} className={pill} />
+              {model.place && (
+                <span className={pill}>
+                  <Icon name="pin" size={15} />
+                  {model.place}
+                </span>
+              )}
+            </div>
+          )}
         </header>
-
-        {model.place && (
-          <div
-            className={`flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}
-          >
-            <span className={`${pill} bg-(--soft)`}>
-              <Icon name="pin" size={15} />
-              {model.place}
-            </span>
-          </div>
-        )}
 
         {page.bio && (
           <p
@@ -115,71 +116,7 @@ export function PageLayout({
           </p>
         )}
 
-        {model.featured && (
-          <a
-            href={linkHref(model.featured)}
-            rel="nofollow noopener"
-            className="relative flex items-center gap-3.5 rounded-(--r-big) bg-(--accent) p-[18px] text-(--on-accent) no-underline transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]"
-          >
-            <Pin />
-            <span className="flex flex-1 flex-col gap-0.5">
-              <span className="text-[20px] leading-tight font-bold">
-                {model.featured.title}
-              </span>
-              {model.featured.subtitle && (
-                <span className="text-[13px] opacity-90">
-                  {model.featured.subtitle}
-                </span>
-              )}
-            </span>
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-(--on-accent) text-(--accent)">
-              <Icon name="arrow" size={20} strokeWidth={2} />
-            </span>
-          </a>
-        )}
-
-        {quick.length > 0 && (
-          <div
-            className="grid gap-2.5"
-            style={{
-              gridTemplateColumns: `repeat(${quick.length}, minmax(0, 1fr))`,
-            }}
-          >
-            {quick.map((q) =>
-              quick.length === 1 ? (
-                <a
-                  key={q.label}
-                  href={q.href}
-                  rel="nofollow noopener"
-                  className="flex items-center gap-3 rounded-(--r) border border-(--card-border) bg-(--card-bg) px-4 py-3.5 text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-(--card-icon-r) bg-(--card-icon-bg) text-(--card-icon-ink) ring-1 ring-black/[0.06]">
-                    <QuickIcon name={q.icon} size={20} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-left text-[16px] leading-tight font-semibold">
-                    {q.label}
-                  </span>
-                  <Icon
-                    name="arrow"
-                    size={18}
-                    strokeWidth={2}
-                    className="shrink-0 opacity-70"
-                  />
-                </a>
-              ) : (
-                <a
-                  key={q.label}
-                  href={q.href}
-                  rel="nofollow noopener"
-                  className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-(--r) border border-(--card-border) bg-(--card-bg) text-(--card-ink) no-underline transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
-                >
-                  <QuickIcon name={q.icon} size={22} />
-                  <span className="text-[13px] font-semibold">{q.label}</span>
-                </a>
-              ),
-            )}
-          </div>
-        )}
+        <IconRow model={model} centered={centered} />
 
         {model.links.length > 0 && (
           <>
@@ -193,35 +130,7 @@ export function PageLayout({
         )}
       </Main>
 
-      <Footer page={page} extraBottom={!preview} />
-
-      {!preview && (
-        <div className="fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 mx-auto w-full max-w-[460px] px-6">
-          <div className="flex gap-1.5 rounded-full bg-(--ink) p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.25)]">
-            {model.contactHref ? (
-              <a
-                href={model.contactHref}
-                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-(--accent) text-[15px] font-bold text-(--on-accent) no-underline"
-              >
-                <Icon name="contact" size={18} />
-                Salvar contato
-              </a>
-            ) : (
-              <ShareButton
-                url={pageUrl}
-                title={model.name}
-                className="flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-(--accent) text-[15px] font-bold text-(--on-accent)"
-              />
-            )}
-            <QrButton
-              slug={page.slug}
-              pageId={page.id}
-              pageUrl={pageUrl}
-              className="grid size-[52px] shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-(--bg) text-(--ink)"
-            />
-          </div>
-        </div>
-      )}
+      <Footer page={page} />
     </>
   );
 }

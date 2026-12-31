@@ -6,9 +6,9 @@
  * No UI libraries; dialogs use the native <dialog>.
  */
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { trackGaEvent } from "@/lib/gtm";
 import { openStatus, type OpenStatus } from "@/lib/hours";
 
 function beacon(body: Record<string, unknown>) {
@@ -21,21 +21,8 @@ function beacon(body: Record<string, unknown>) {
 }
 
 /** Counts one visit per browser session; no cookies, no personal data. */
-export function VisitBeacon({
-  pageId,
-  slug,
-  style,
-}: {
-  pageId: string;
-  slug: string;
-  style: string;
-}) {
+export function VisitBeacon({ pageId }: { pageId: string }) {
   useEffect(() => {
-    trackGaEvent("pagina_publica_visualizada", {
-      slug,
-      estilo: style,
-    });
-
     const key = `lm:v:${pageId}`;
     try {
       if (sessionStorage.getItem(key)) return;
@@ -45,28 +32,21 @@ export function VisitBeacon({
     }
     const utm = new URLSearchParams(window.location.search).get("utm_source");
     beacon({ pageId, event: "view", ref: document.referrer || null, utm });
-  }, [pageId, slug, style]);
+  }, [pageId]);
 
+  // Social profiles are not links of the page: count the click here. Links
+  // are counted by /l/[linkId].
   useEffect(() => {
     function handleClick(event: MouseEvent) {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const anchor = target.closest<HTMLAnchorElement>(
-        'a[data-lm-link-kind], a[href^="/l/"]',
-      );
-      if (!anchor) return;
-      trackGaEvent("link_publico_clicado", {
-        slug,
-        titulo_link:
-          anchor.dataset.lmLinkTitle?.trim() ||
-          anchor.textContent?.trim().slice(0, 60) ||
-          "link",
-        tipo_link: anchor.dataset.lmLinkKind || "link",
-      });
+      if (target.closest("a[data-lm-social]")) {
+        beacon({ pageId, event: "click" });
+      }
     }
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, [slug]);
+  }, [pageId]);
 
   return null;
 }
@@ -189,136 +169,270 @@ function ManualCopy({ value, hint }: { value: string; hint: string }) {
   );
 }
 
-/** Web Share API, falling back to copying the link. */
-export function ShareButton({
+/** One round button of the share sheet, with its label below. */
+const shareItem =
+  "flex w-[72px] shrink-0 cursor-pointer flex-col items-center gap-1.5 border-0 bg-transparent p-0 text-[12px] font-medium text-(--ink) no-underline";
+const shareDot =
+  "grid size-12 place-items-center rounded-full bg-(--soft) text-(--ink)";
+const sheetRow =
+  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border border-(--line) bg-transparent px-4 text-left text-[15px] font-semibold text-(--ink) no-underline";
+
+/**
+ * Share button of the page. Its sheet holds everything about passing the page
+ * on: copy, social networks, QR code and "Salvar contato".
+ */
+export function ShareSheet({
+  slug,
+  pageId,
   url,
   title,
+  contactHref,
+  icons,
+  track,
   className,
-  children,
 }: {
+  slug: string;
+  pageId: string;
   url: string;
   title: string;
+  /** vCard address; null hides "Salvar contato". */
+  contactHref: string | null;
+  /** Brand logos, drawn on the server to keep them out of this bundle. */
+  icons: { whatsapp: ReactNode; facebook: ReactNode; x: ReactNode };
+  /** False in previews: nothing is counted. */
+  track: boolean;
   className?: string;
-  children?: ReactNode;
 }) {
-  const [copied, setCopied] = useState(false);
   const dialog = useDialog();
+  const [copy, setCopy] = useState<"idle" | "copied" | "manual">("idle");
+  const [canShare, setCanShare] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const text = encodeURIComponent(`${title}: ${url}`);
+  const link = encodeURIComponent(url);
+  const networks = [
+    {
+      key: "whatsapp" as const,
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${text}`,
+    },
+    {
+      key: "facebook" as const,
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${link}`,
+    },
+    {
+      key: "x" as const,
+      label: "X",
+      href: `https://x.com/intent/tweet?text=${encodeURIComponent(title)}&url=${link}`,
+    },
+  ];
+
   return (
     <>
       <button
         type="button"
-        aria-label={copied ? "Link copiado" : "Compartilhar página"}
+        aria-label="Compartilhar página"
+        aria-haspopup="dialog"
         className={className}
-        onClick={async () => {
-          if (navigator.share) {
-            try {
-              await navigator.share({ title, url });
-              trackGaEvent("pagina_compartilhada", { metodo: "nativo" });
-              return;
-            } catch (error) {
-              if ((error as Error).name === "AbortError") return;
-            }
-          }
-          if (await copyText(url)) {
-            trackGaEvent("pagina_compartilhada", { metodo: "copiar_link" });
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          } else {
-            dialog.open();
-          }
+        onClick={() => {
+          setCanShare(typeof navigator.share === "function");
+          dialog.open();
         }}
       >
-        {copied ? (
-          <Icon name="check" size={20} />
-        ) : (
-          (children ?? <Icon name="share" size={20} />)
-        )}
+        <Icon name="share" size={20} />
       </button>
-      <Sheet
-        dialogRef={dialog.ref}
-        title="Compartilhar página"
-        onClose={dialog.close}
-      >
-        <ManualCopy value={url} hint="Toque e segure o link para copiar:" />
+      <Sheet dialogRef={dialog.ref} title="Compartilhar" onClose={dialog.close}>
+        <div className="flex flex-col gap-0.5 rounded-2xl bg-(--soft) px-4 py-3 text-center">
+          <span className="text-[17px] font-bold">{title}</span>
+          <span className="text-[13px] break-all opacity-80">
+            {url.replace(/^https?:\/\//, "")}
+          </span>
+        </div>
+
+        <div className="-mx-2 flex flex-wrap justify-center gap-y-3">
+          <button
+            type="button"
+            className={shareItem}
+            onClick={async () => {
+              if (await copyText(url)) {
+                setCopy("copied");
+                setTimeout(() => setCopy("idle"), 2000);
+              } else {
+                setCopy("manual");
+              }
+            }}
+          >
+            <span className={shareDot}>
+              <Icon name={copy === "copied" ? "check" : "link"} size={20} />
+            </span>
+            <span aria-live="polite">
+              {copy === "copied" ? "Copiado!" : "Copiar link"}
+            </span>
+          </button>
+          {networks.map((n) => (
+            <a
+              key={n.key}
+              href={n.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={shareItem}
+            >
+              <span className={shareDot}>{icons[n.key]}</span>
+              {n.label}
+            </a>
+          ))}
+          {canShare && (
+            <button
+              type="button"
+              className={shareItem}
+              onClick={async () => {
+                try {
+                  await navigator.share({ title, url });
+                } catch {
+                  // Closed by the person, or refused by the browser.
+                }
+              }}
+            >
+              <span className={shareDot}>
+                <Icon name="share" size={20} />
+              </span>
+              Mais
+            </button>
+          )}
+        </div>
+        {copy === "manual" && (
+          <ManualCopy value={url} hint="Toque e segure o link para copiar:" />
+        )}
+
+        <div className="flex flex-col gap-2">
+          {contactHref && (
+            <a href={contactHref} className={sheetRow}>
+              <Icon name="contact" size={20} />
+              Salvar contato
+            </a>
+          )}
+          <button
+            type="button"
+            aria-expanded={qrOpen}
+            className={sheetRow}
+            onClick={() => {
+              if (!qrOpen && track) beacon({ pageId, event: "qr" });
+              setQrOpen(!qrOpen);
+            }}
+          >
+            <Icon name="qr" size={20} />
+            {qrOpen ? "Esconder QR Code" : "Mostrar QR Code"}
+          </button>
+        </div>
+
+        {qrOpen && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- generated on demand */}
+            <img
+              src={`/${slug}/qr?format=svg`}
+              alt={`QR Code para ${url}`}
+              width={200}
+              height={200}
+              decoding="async"
+              className="mx-auto size-50 rounded-2xl bg-white p-3"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              {(["png", "svg"] as const).map((format) => (
+                <a
+                  key={format}
+                  href={`/${slug}/qr?format=${format}&download=1`}
+                  className="flex h-12 items-center justify-center rounded-full border border-(--line) font-semibold text-(--ink) no-underline"
+                >
+                  Baixar {format.toUpperCase()}
+                </a>
+              ))}
+            </div>
+          </>
+        )}
       </Sheet>
     </>
   );
 }
 
-/** Opens the page QR code, with downloads in PNG and SVG. */
-export function QrButton({
+// Loaded only when the invitation opens, so visitors do not pay for it.
+const SlugReserveForm = dynamic(() =>
+  import("@/components/home/SlugReserveForm").then((m) => m.SlugReserveForm),
+);
+
+/** Linkmural mark on Free pages. Opens an invitation to create a page. */
+export function BrandInvite({
   slug,
-  pageId,
-  pageUrl,
   className,
 }: {
   slug: string;
-  pageId: string;
-  pageUrl: string;
   className?: string;
 }) {
-  const dialog = useDialog();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        aria-label="Mostrar QR code"
+        aria-label="Feito com linkmural. Criar minha página"
+        aria-haspopup="dialog"
         className={className}
         onClick={() => {
-          dialog.open();
-          beacon({ pageId, event: "qr" });
-          trackGaEvent("qrcode_visualizado", { slug });
+          setOpen(true);
+          ref.current?.showModal();
         }}
       >
-        <Icon name="qr" size={20} />
-      </button>
-      <Sheet
-        dialogRef={dialog.ref}
-        title="QR code da página"
-        onClose={dialog.close}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- generated on demand */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
         <img
-          src={`/${slug}/qr?format=svg`}
-          alt={`QR code para ${pageUrl}`}
-          width={240}
-          height={240}
-          loading="lazy"
+          src="/brand/linkmural-simbolo.svg"
+          alt=""
+          width={26}
+          height={26}
           decoding="async"
-          className="mx-auto size-60 rounded-2xl bg-white p-3"
         />
-        <p className="m-0 text-center text-[14px] break-all opacity-80">
-          {pageUrl}
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <a
-            href={`/${slug}/qr?format=png&download=1`}
-            onClick={() =>
-              trackGaEvent("qrcode_baixado", {
-                origem: "pagina_publica",
-                formato: "png",
-                slug,
-              })
-            }
-            className="flex h-12 items-center justify-center rounded-full bg-(--accent) font-semibold text-(--on-accent) no-underline"
-          >
-            Baixar PNG
-          </a>
-          <a
-            href={`/${slug}/qr?format=svg&download=1`}
-            onClick={() =>
-              trackGaEvent("qrcode_baixado", {
-                origem: "pagina_publica",
-                formato: "svg",
-                slug,
-              })
-            }
-            className="flex h-12 items-center justify-center rounded-full border border-(--line) font-semibold text-(--ink) no-underline"
-          >
-            Baixar SVG
-          </a>
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="Crie sua página no linkmural"
+        onClose={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) ref.current?.close();
+        }}
+        className="brand-colors m-0 mt-auto w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-black/50 open:animate-rise sm:m-auto sm:max-w-[440px]"
+      >
+        <div className="flex flex-col gap-4 rounded-t-[24px] bg-surface p-6 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-[24px] sm:pb-6">
+          <div className="flex items-center justify-between">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
+            <img
+              src="/brand/linkmural-simbolo.svg"
+              alt=""
+              width={44}
+              height={44}
+              loading="lazy"
+            />
+            <button
+              type="button"
+              onClick={() => ref.current?.close()}
+              aria-label="Fechar"
+              className="grid size-11 cursor-pointer place-items-center rounded-full border-0 bg-hover text-ink"
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="m-0 font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.03em]">
+              Todos os seus links. Num mural só.
+            </h2>
+            <p className="m-0 text-[15px] leading-normal text-ink-muted">
+              Crie a sua página grátis, com WhatsApp, Pix e QR Code.
+            </p>
+          </div>
+          <div className="min-h-[136px]">
+            {open && (
+              <SlugReserveForm referralSlug={slug} source="pagina_publica" />
+            )}
+          </div>
         </div>
-      </Sheet>
+      </dialog>
     </>
   );
 }
@@ -328,7 +442,6 @@ export function PixCopyButton({
   pixKey,
   linkId,
   pageId,
-  slug,
   wrapperClassName,
   className,
   children,
@@ -336,7 +449,6 @@ export function PixCopyButton({
   pixKey: string;
   linkId: string;
   pageId: string;
-  slug: string;
   wrapperClassName?: string;
   className?: string;
   children: ReactNode;
@@ -350,7 +462,6 @@ export function PixCopyButton({
         aria-live="polite"
         onClick={async () => {
           beacon({ pageId, event: "click", linkId });
-          trackGaEvent("chave_pix_copiada", { slug });
           if (await copyText(pixKey)) {
             setState("copied");
             setTimeout(() => setState("idle"), 2500);
@@ -381,7 +492,6 @@ export function GalleryCarousel({
   subtitle,
   pageId,
   linkId,
-  slug,
   className = "",
 }: {
   images: { url: string; caption?: string }[];
@@ -389,7 +499,6 @@ export function GalleryCarousel({
   subtitle?: string | null;
   pageId: string;
   linkId: string;
-  slug: string;
   className?: string;
 }) {
   const [index, setIndex] = useState(0);
@@ -401,11 +510,6 @@ export function GalleryCarousel({
     if (trackedRef.current) return;
     trackedRef.current = true;
     beacon({ pageId, event: "click", linkId });
-    trackGaEvent("link_publico_clicado", {
-      slug,
-      titulo_link: title,
-      tipo_link: "gallery",
-    });
   }
 
   function goTo(nextIdx: number) {
@@ -551,9 +655,6 @@ export function ReportButton({
                   details: form.get("details") || undefined,
                 }),
               }).catch(() => null);
-              if (res?.ok) {
-                trackGaEvent("denuncia_enviada", { motivo: reason });
-              }
               setState(res?.ok ? "sent" : "error");
             }}
           >

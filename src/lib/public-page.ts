@@ -13,14 +13,7 @@ import type { Database, Tables } from "@/utils/supabase/types";
 
 export type PublicLink = Pick<
   Tables<"links">,
-  | "id"
-  | "kind"
-  | "title"
-  | "subtitle"
-  | "url"
-  | "icon"
-  | "featured"
-  | "position"
+  "id" | "kind" | "title" | "subtitle" | "url" | "icon" | "position"
 > & {
   data?: unknown;
 };
@@ -78,7 +71,7 @@ export function mediaUrl(path: string | null | undefined) {
 }
 
 const PAGE_FIELDS =
-  "id, slug, style, theme, business_name, kind, bio, city, address, whatsapp, phone, actions, email, hours, status_text, show_branding, allow_indexing, avatar_path, cover_path, links(id, kind, title, subtitle, url, icon, featured, position, data)";
+  "id, slug, style, theme, business_name, kind, bio, city, address, whatsapp, phone, actions, email, hours, status_text, show_branding, allow_indexing, avatar_path, cover_path, links(id, kind, title, subtitle, url, icon, position, data)";
 
 async function loadPublicPage(slug: string): Promise<PublicPage | null> {
   const supabase = anonClient();

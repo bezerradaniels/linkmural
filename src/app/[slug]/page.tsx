@@ -6,6 +6,7 @@ import { PublicPageView } from "@/components/public-page/PublicPageView";
 import { getPublicPage, isSlugBlocked } from "@/lib/public-page";
 import { siteUrl } from "@/lib/redirect";
 import { isPublicPageIndexable } from "@/lib/seo";
+import { buttonClasses } from "@/components/ui/Button";
 
 // Rendered on first visit, then cached (ISR). The data itself is cached per
 // page tag and refreshed with revalidateTag when the owner saves.
@@ -69,10 +70,7 @@ export default async function PublicPageRoute({ params }: Props) {
           <p className="max-w-sm text-body text-ink-muted">
             O conteúdo deste endereço foi suspenso pela moderação do linkmural.
           </p>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center rounded-pill bg-ink px-5 text-small font-semibold text-paper no-underline"
-          >
+          <Link href="/" className={buttonClasses()}>
             Ir para linkmural.com
           </Link>
         </main>
