@@ -3,7 +3,7 @@
   "default": "classic",
   "styles": {
     "sport": {
-      "label": "Sport",
+      "label": "Esportivo",
       "font": "Space Grotesk",
       "palette": {
         "bg": "#0F1012",
@@ -17,7 +17,7 @@
       }
     },
     "calm": {
-      "label": "Calm",
+      "label": "Calmo",
       "font": "Plus Jakarta Sans",
       "palette": {
         "bg": "#F2F5F9",
@@ -31,7 +31,7 @@
       }
     },
     "classic": {
-      "label": "Classic",
+      "label": "Clássico",
       "font": "Fraunces",
       "palette": {
         "bg": "#F6F4EF",
@@ -59,7 +59,7 @@
       }
     },
     "bold": {
-      "label": "Bold",
+      "label": "Marcante",
       "font": "Space Grotesk",
       "palette": {
         "bg": "#FFFFFF",
@@ -73,7 +73,7 @@
       }
     },
     "fresh": {
-      "label": "Fresh",
+      "label": "Leve",
       "font": "DM Sans",
       "palette": {
         "bg": "#EEF0F3",
@@ -101,7 +101,7 @@
       }
     },
     "dark": {
-      "label": "Dark",
+      "label": "Escuro",
       "font": "Sora",
       "palette": {
         "bg": "#111214",

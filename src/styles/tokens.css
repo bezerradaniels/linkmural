@@ -5,7 +5,9 @@
  * apelidos de accent* até o código migrar.
  */
 
-:root {
+/* .brand-colors: volta às cores da marca dentro de uma página com estilo próprio. */
+:root,
+.brand-colors {
   color-scheme: light;
   --paper: #f7f7f8;
   --surface: #ffffff;
@@ -24,8 +26,10 @@
   --action-strong: #0369a1;
   --lilac: #b9a4ff;
   --lilac-soft: #efeaff;
+  --lilac-strong: #7a5ae0;
   --peach: #ffb08a;
   --peach-soft: #ffede4;
+  --peach-strong: #c9581f;
   --butter: #fff3d1;
   --focus: #17171a;
   --positive: #1e7a43;
@@ -35,6 +39,15 @@
   --positive-soft: #e3f4e9;
   --warning-soft: #fbebd6;
   --negative-soft: #fbe3e3;
+  --action-edge: #7cc4ea;
+  --positive-edge: #8cc9a1;
+  --negative-edge: #e8a0a3;
+  --neutral-edge: #bfbfc6;
+  --ink-edge: #5f5f66;
+  --accent-hover: #eef9ff;
+  --positive-hover: #eefaf2;
+  --negative-hover: #fdefef;
+  --neutral-hover: #dddde1;
   --hover: rgba(23,23,26,0.06);
   --shimmer: rgba(255,255,255,0.7);
   --overlay: rgba(23,23,26,0.48);
@@ -81,8 +94,10 @@
   --action-strong: #0369a1;
   --lilac: #b9a4ff;
   --lilac-soft: #251d3d;
+  --lilac-strong: #b9a4ff;
   --peach: #ffb08a;
   --peach-soft: #3a2219;
+  --peach-strong: #ffb08a;
   --butter: #33290f;
   --focus: #38bdf8;
   --positive: #4ade80;
@@ -92,6 +107,15 @@
   --positive-soft: #13281b;
   --warning-soft: #2e2210;
   --negative-soft: #33171a;
+  --action-edge: #1f5f82;
+  --positive-edge: #2c6540;
+  --negative-edge: #7a373c;
+  --neutral-edge: #4a4a52;
+  --ink-edge: #a1a1aa;
+  --accent-hover: #113549;
+  --positive-hover: #193523;
+  --negative-hover: #421e22;
+  --neutral-hover: #34343a;
   --hover: rgba(244,244,245,0.08);
   --shimmer: rgba(255,255,255,0.08);
   --overlay: rgba(0,0,0,0.6);

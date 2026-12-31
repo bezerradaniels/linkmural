@@ -26,9 +26,10 @@ export type InputProps = Omit<
   ref?: React.Ref<HTMLInputElement>;
 };
 
-const field =
-  "h-11 w-full min-w-0 rounded-[12px] border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
-  "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-line-strong " +
+/** Look shared by every text field; the height comes from the caller. */
+export const fieldClasses =
+  "w-full min-w-0 rounded-[12px] border border-line-strong bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted " +
+  "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted " +
   "focus:border-action focus:shadow-[0_0_0_1px_var(--action)] focus:outline-none " +
   "aria-invalid:border-negative focus:aria-invalid:border-negative focus:aria-invalid:shadow-[0_0_0_1px_var(--negative)] " +
   "disabled:cursor-not-allowed disabled:bg-hover disabled:text-ink-muted";
@@ -58,7 +59,8 @@ export function Input({
       aria-invalid={error ? true : undefined}
       aria-describedby={message ? messageId : undefined}
       className={cx(
-        field,
+        fieldClasses,
+        "h-11",
         Boolean(prefix || suffix) &&
           "border-0 shadow-none hover:border-0 focus:border-0 focus:shadow-none focus:aria-invalid:border-0 focus:aria-invalid:shadow-none",
         Boolean(prefix) && "pl-0",
@@ -80,8 +82,8 @@ export function Input({
       {prefix || suffix ? (
         <div
           className={cx(
-            "flex items-stretch overflow-hidden rounded-[12px] border border-line bg-surface",
-            "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-line-strong",
+            "flex items-stretch overflow-hidden rounded-[12px] border border-line-strong bg-surface",
+            "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-ink-muted",
             "focus-within:border-action focus-within:shadow-[0_0_0_1px_var(--action)]",
             !!error &&
               "border-negative focus-within:border-negative focus-within:shadow-[0_0_0_1px_var(--negative)]",

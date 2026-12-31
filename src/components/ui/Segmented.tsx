@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { optionClasses } from "./Button";
 import { cx } from "./cx";
 
 export type SegmentedOption<T extends string> = { value: T; label: string };
@@ -34,7 +35,7 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       className={cx(
-        "inline-flex max-w-full flex-wrap gap-0.5 rounded-pill bg-hover p-[3px]",
+        "inline-flex max-w-full flex-wrap gap-1 rounded-[14px] bg-hover p-1",
         className,
       )}
     >
@@ -50,9 +51,10 @@ export function Segmented<T extends string>({
               onChange?.(option.value);
             }}
             className={cx(
-              "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-pill px-3 text-small font-medium text-ink-muted sm:min-h-9 sm:px-3.5",
-              "transition-[background-color,color] duration-(--duration-base) ease-out hover:text-ink",
-              "aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-sm",
+              "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[10px] px-3 text-small font-semibold sm:px-3.5",
+              active
+                ? optionClasses(true)
+                : "border border-transparent text-ink-muted transition-colors hover:text-ink",
             )}
           >
             {option.label}

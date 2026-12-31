@@ -10,25 +10,29 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .lm-ico { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Botões ---------- */
-.lm-btn { --h: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--h); padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid transparent; font: 600 15px/1 var(--font-sans); cursor: pointer; text-decoration: none; white-space: nowrap;
+.lm-btn { --h: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--h); padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge); box-shadow: inset 0 -3px 0 var(--edge); font: 600 15px/1 var(--font-sans); cursor: pointer; text-decoration: none; white-space: nowrap;
   transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-base) var(--ease-out); }
 .lm-btn .lm-ico { width: 18px; height: 18px; }
-.lm-btn:hover { transform: translateY(-1px); }
-.lm-btn:active { transform: translateY(0) scale(0.98); }
+.lm-btn:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--edge); }
 .lm-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lm-btn[disabled], .lm-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
-.lm-btn--sm { --h: 32px; padding: 0 14px; font-size: 13px; }
-.lm-btn--lg { --h: 52px; padding: 0 26px; font-size: 16px; }
+.lm-btn--sm { --h: 36px; padding: 0 10px; font-size: 13px; }
+.lm-btn--lg { --h: 52px; padding: 0 20px; font-size: 16px; }
 .lm-btn--icon { width: var(--h); padding: 0; }
-.lm-btn--primary { background: var(--action); color: var(--on-action); }
-.lm-btn--primary:hover { background: var(--action-strong); box-shadow: var(--shadow-md); }
-.lm-btn--secondary { background: var(--ink); color: var(--paper); }
-.lm-btn--secondary:hover { background: var(--ink-soft); }
-.lm-btn--outline { background: transparent; color: var(--ink); border-color: var(--line-strong); }
-.lm-btn--outline:hover { background: var(--surface); border-color: var(--ink); }
-.lm-btn--ghost { background: transparent; color: var(--ink); }
+.lm-btn--primary { --edge: var(--action-edge); background: var(--accent-soft); color: var(--accent-text); }
+.lm-btn--primary:hover { background: var(--accent-hover); }
+.lm-btn--success { --edge: var(--positive-edge); background: var(--positive-soft); color: var(--positive); }
+.lm-btn--success:hover { background: var(--positive-hover); }
+.lm-btn--secondary { --edge: var(--neutral-edge); background: var(--line); color: var(--ink); }
+.lm-btn--secondary:hover { background: var(--neutral-hover); }
+.lm-btn--outline { --edge: var(--neutral-edge); background: var(--surface); color: var(--ink); }
+.lm-btn--outline:hover { background: var(--paper); }
+.lm-btn--ghost { background: transparent; color: var(--ink); border-color: transparent; box-shadow: none; }
 .lm-btn--ghost:hover { background: var(--hover); }
-.lm-btn--danger { background: var(--negative); color: var(--on-negative); }
+.lm-btn--danger { --edge: var(--negative-edge); background: var(--negative-soft); color: var(--negative); }
+.lm-btn--danger:hover { background: var(--negative-hover); }
+.lm-btn--dark { --edge: var(--ink-edge); background: var(--ink); color: var(--paper); }
+.lm-btn--dark:hover { background: var(--ink-soft); }
 .lm-spinner { width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: lm-spin 0.7s linear infinite; }
 @keyframes lm-spin { to { transform: rotate(360deg); } }
 
@@ -76,7 +80,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .lm-chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .lm-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lm-badge { height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; background: var(--hover); color: var(--ink); white-space: nowrap; }
-.lm-badge--pro { background: var(--accent); color: var(--on-accent); }
+.lm-badge--pro { background: var(--action); color: var(--on-action); }
 .lm-badge--business { background: var(--ink); color: var(--paper); }
 .lm-badge--outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .lm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--positive); flex-shrink: 0; }

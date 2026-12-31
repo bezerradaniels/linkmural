@@ -6,7 +6,7 @@ export type DotTone = "positive" | "warning" | "negative" | "off";
 
 const variants: Record<BadgeVariant, string> = {
   neutral: "bg-hover text-ink",
-  pro: "bg-accent text-on-accent",
+  pro: "bg-action text-on-action",
   outline:
     "bg-transparent text-ink shadow-[inset_0_0_0_1px_var(--line-strong)]",
 };
@@ -65,6 +65,15 @@ export function Badge({
     >
       {dot && <Dot tone={dot} live={live} />}
       {children}
+    </span>
+  );
+}
+
+/** Marks an option of the Pro plan, beside its name. */
+export function ProTag() {
+  return (
+    <span className="inline-flex h-4 shrink-0 items-center rounded-[4px] bg-action px-1 text-[10px] leading-none font-semibold text-on-action">
+      Pro
     </span>
   );
 }

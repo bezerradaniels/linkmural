@@ -24,9 +24,18 @@ export const FONTS = [
 ] as const;
 export type FontName = (typeof FONTS)[number];
 
+/** Ready-made colors for the page background and accent, all in tone 500. */
+export const COLOR_PRESETS = [
+  { label: "Vermelho", hex: "#EF4444" },
+  { label: "Amarelo", hex: "#EAB308" },
+  { label: "Verde", hex: "#22C55E" },
+  { label: "Azul", hex: "#3B82F6" },
+  { label: "Roxo", hex: "#A855F7" },
+] as const;
+
 export const STYLES = {
   sport: {
-    label: "Sport",
+    label: "Esportivo",
     font: "Space Grotesk",
     palette: {
       bg: "#0F1012",
@@ -40,7 +49,7 @@ export const STYLES = {
     },
   },
   calm: {
-    label: "Calm",
+    label: "Calmo",
     font: "Plus Jakarta Sans",
     palette: {
       bg: "#F2F5F9",
@@ -54,7 +63,7 @@ export const STYLES = {
     },
   },
   classic: {
-    label: "Classic",
+    label: "Clássico",
     font: "Fraunces",
     palette: {
       bg: "#F6F4EF",
@@ -82,7 +91,7 @@ export const STYLES = {
     },
   },
   bold: {
-    label: "Bold",
+    label: "Marcante",
     font: "Space Grotesk",
     palette: {
       bg: "#FFFFFF",
@@ -96,7 +105,7 @@ export const STYLES = {
     },
   },
   fresh: {
-    label: "Fresh",
+    label: "Leve",
     font: "DM Sans",
     palette: {
       bg: "#EEF0F3",
@@ -124,7 +133,7 @@ export const STYLES = {
     },
   },
   dark: {
-    label: "Dark",
+    label: "Escuro",
     font: "Sora",
     palette: {
       bg: "#111214",
@@ -234,8 +243,8 @@ export type BgImagePresetKey = keyof typeof BG_IMAGE_PRESETS;
 
 export const COVER_STYLES = {
   clean: "Limpa",
-  fade: "Degradê na base",
-  tint: "Película de cor",
+  fade: "Degradê",
+  tint: "Película",
 } as const;
 export type CoverStyleKey = keyof typeof COVER_STYLES;
 

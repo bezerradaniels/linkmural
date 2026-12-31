@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- avatars come from Supabase Storage at many sizes */
 import { cx } from "./cx";
 
-export type AvatarSize = 32 | 48 | 56 | 64;
+export type AvatarSize = 32 | 40 | 48 | 56 | 64;
 
 /** Up to two initials from a name ("Studio Força" → "SF"). */
 export function initials(name: string) {

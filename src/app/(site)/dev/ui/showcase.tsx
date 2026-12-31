@@ -97,7 +97,8 @@ export function Showcase() {
         <Section title="Button">
           <Row>
             <Button>Publicar</Button>
-            <Button variant="secondary">
+            <Button variant="secondary">Alterar</Button>
+            <Button variant="success">
               <Icon name="plus" /> Adicionar link
             </Button>
             <Button variant="outline">Ver planos</Button>

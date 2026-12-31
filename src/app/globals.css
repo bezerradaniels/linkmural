@@ -28,8 +28,10 @@
   --color-action-strong: var(--action-strong);
   --color-lilac: var(--lilac);
   --color-lilac-soft: var(--lilac-soft);
+  --color-lilac-strong: var(--lilac-strong);
   --color-peach: var(--peach);
   --color-peach-soft: var(--peach-soft);
+  --color-peach-strong: var(--peach-strong);
   --color-butter: var(--butter);
   --color-lime: var(--lime);
   --color-lime-strong: var(--lime-strong);
@@ -43,6 +45,10 @@
   --color-negative: var(--negative);
   --color-negative-soft: var(--negative-soft);
   --color-on-negative: var(--on-negative);
+  --color-accent-hover: var(--accent-hover);
+  --color-positive-hover: var(--positive-hover);
+  --color-negative-hover: var(--negative-hover);
+  --color-neutral-hover: var(--neutral-hover);
   --color-hover: var(--hover);
   --color-shimmer: var(--shimmer);
   --color-overlay: var(--overlay);

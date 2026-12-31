@@ -3,37 +3,62 @@ import { cx } from "./cx";
 import { Spinner } from "./Spinner";
 
 export type ButtonVariant =
-  "primary" | "secondary" | "outline" | "ghost" | "danger";
+  "primary" | "success" | "secondary" | "outline" | "ghost" | "danger" | "dark";
 export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonRadius = "pill" | "md" | "sm";
 
 const base =
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap border font-sans font-semibold leading-none no-underline " +
-  "transition-[background-color,border-color,transform] duration-(--duration-fast) ease-out " +
-  "enabled:hover:-translate-y-px enabled:active:translate-y-0 enabled:active:scale-[0.98] " +
+  "transition-[background-color,border-color,box-shadow,translate] duration-(--duration-fast) ease-out " +
+  "not-disabled:active:translate-y-0.5 motion-reduce:not-disabled:active:translate-y-0 " +
   "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 " +
   "[&_svg]:size-[18px] cursor-pointer";
 
 const radii: Record<ButtonRadius, string> = {
   pill: "rounded-pill",
-  md: "rounded-[10px]",
-  sm: "rounded-[8px]",
+  md: "rounded-[12px]",
+  sm: "rounded-[10px]",
 };
+
+/** A tinted key: thin outline and a thicker bottom edge that sinks on press. */
+const key =
+  "shadow-[inset_0_-3px_0_var(--edge)] border-(--edge) not-disabled:active:shadow-[inset_0_-1px_0_var(--edge)]";
+
+/**
+ * Same key for choices (chips, samples): green when selected. Size, radius and
+ * layout come from the caller.
+ */
+export function optionClasses(selected: boolean, className?: string) {
+  return cx(
+    "cursor-pointer border transition-[background-color,box-shadow,translate] duration-(--duration-fast) ease-out",
+    "not-disabled:active:translate-y-0.5 motion-reduce:not-disabled:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45",
+    key,
+    selected
+      ? "[--edge:var(--positive)] bg-positive-soft text-positive"
+      : "[--edge:var(--neutral-edge)] bg-surface text-ink hover:bg-paper",
+    className,
+  );
+}
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "border-transparent bg-action text-on-action enabled:hover:bg-action-strong",
-  secondary: "border-transparent bg-ink text-paper enabled:hover:bg-ink-soft",
-  outline:
-    "border-line-strong bg-transparent text-ink enabled:hover:border-ink enabled:hover:bg-surface",
-  ghost: "border-transparent bg-transparent text-ink enabled:hover:bg-hover",
-  danger: "border-transparent bg-negative text-on-negative",
+  primary: `${key} [--edge:var(--action-edge)] bg-accent-soft text-accent-text not-disabled:hover:bg-accent-hover`,
+  success: `${key} [--edge:var(--positive-edge)] bg-positive-soft text-positive not-disabled:hover:bg-positive-hover`,
+  secondary: `${key} [--edge:var(--neutral-edge)] bg-line text-ink not-disabled:hover:bg-neutral-hover`,
+  outline: `${key} [--edge:var(--neutral-edge)] bg-surface text-ink not-disabled:hover:bg-paper`,
+  ghost:
+    "border-transparent bg-transparent text-ink not-disabled:hover:bg-hover",
+  danger: `${key} [--edge:var(--negative-edge)] bg-negative-soft text-negative not-disabled:hover:bg-negative-hover`,
+  dark: `${key} [--edge:var(--ink-edge)] bg-ink text-paper not-disabled:hover:bg-ink-soft`,
 };
 
+/** Phones: a 36px key that still answers to a 44px tall touch. */
+const smTouch =
+  "relative after:absolute after:inset-x-0 after:-inset-y-[5px] sm:after:hidden";
+
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-11 sm:min-h-9 sm:h-9 px-3.5 text-[13px]",
-  md: "h-11 px-5 text-[15px]",
-  lg: "h-13 px-6.5 text-base",
+  sm: `${smTouch} h-9 px-2.5 text-[13px]`,
+  md: "h-11 px-4 text-[15px]",
+  lg: "h-13 px-5 text-base",
 };
 
 const iconSizes: Record<ButtonSize, string> = {
@@ -46,7 +71,7 @@ const iconSizes: Record<ButtonSize, string> = {
 export function buttonClasses({
   variant = "primary",
   size = "md",
-  radius = "pill",
+  radius = "md",
   iconOnly = false,
   className,
 }: {
@@ -79,7 +104,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 export function Button({
   variant = "primary",
   size = "md",
-  radius = "pill",
+  radius = "md",
   iconOnly = false,
   loading = false,
   disabled,

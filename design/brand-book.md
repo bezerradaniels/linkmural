@@ -59,19 +59,21 @@ A base é neutra e o azul é a assinatura. Proporção de referência: **70% pap
 | `ink-muted` | #5F5F66 | #A1A1AA | Texto secundário (5,9:1) |
 | `line` | #E6E6E9 | #2A2A2E | Bordas de cards e divisórias |
 | `line-strong` | #8E8E96 | #6B6B73 | Bordas de campos e chips (3,2:1) |
-| `accent` | #38BDF8 | #38BDF8 | Botão principal, destaques |
+| `accent` | #38BDF8 | #38BDF8 | Destaques, selos, ícones sobre preto |
 | `accent-strong` | #0EA5E9 | #7DD3FC | Hover de preenchimentos em accent |
-| `action` | #0277B6 | #0277B6 | Fundo do botão principal, com texto branco (4,9:1) |
-| `action-strong` | #0369A1 | #0369A1 | Hover do botão principal |
+| `action` | #0277B6 | #0277B6 | Preenchimento forte com texto branco (4,9:1) |
+| `action-strong` | #0369A1 | #0369A1 | Hover de preenchimentos em `action` |
 | `accent-soft` | #E0F4FE | #0C2A3A | Avisos, seleção, etiquetas |
 | `accent-text` | #0369A1 | #7DD3FC | Links em texto corrido (5,9:1) |
 | `lilac` / `lilac-soft` | #B9A4FF / #EFEAFF | — / #251D3D | Pastel de apoio |
 | `peach` / `peach-soft` | #FFB08A / #FFEDE4 | — / #3A2219 | Pastel de apoio |
+| `lilac-strong` / `peach-strong` | #7A5AE0 / #C9581F | #B9A4FF / #FFB08A | Traço de ícone colorido sem fundo (menu do painel) |
 | `butter` | #FFF3D1 | #33290F | Fundo do Fofo e de campanhas |
 
 Regras:
 - `accent` é só preenchimento, com `on-accent` (tinta) por cima: 8,4:1. **Nunca use accent como cor de texto sobre fundo claro** (2,1:1). Para link escrito, use `accent-text`.
-- Texto branco sobre accent não passa. Botão principal: fundo `action` (azul escuro), texto branco.
+- Texto branco sobre accent não passa.
+- **Botões (dez/2026):** formato de tecla. Fundo claro (`*-soft`), texto escuro da mesma cor, contorno de 1px e borda inferior de 3px em `*-edge`, cantos de 12px; ao apertar, a borda afunda. Azul para a ação principal, verde para adicionar e salvar, vermelho para excluir, neutro para o resto. O botão fixo "Prévia" é preto com ícone `accent`.
 - Pastéis (`lilac`, `peach`, `butter` e os `-soft`) são fundo de bloco, etiqueta e ilustração, sempre com texto tinta. Um pastel por peça, além do azul.
 - No tema escuro, `paper` e `ink` se invertem; o `accent` continua igual.
 - `positive`, `warning` e `negative` são só para estados (ativo, atenção, erro), nunca decoração.
@@ -118,7 +120,7 @@ Kit v2 em `icons-v2.json` (54 ícones) e um SVG por ícone em `assets/icons/v2/`
 
 ## Aplicações
 
-- **Página de links:** fundo `paper`, cards `surface`, botão principal em `action`. No rodapé do plano Grátis, o selo "Feito com linkmural" com o Muralzinho de 16px.
+- **Página de links:** fundo `paper`, cards `surface`, cores do estilo escolhido. No rodapé do plano Grátis, o selo "Feito com linkmural" com o Muralzinho de 16px.
 - **Painel:** interface clara e discreta em Onest; o azul aparece só no botão principal e nos destaques.
 - **Site:** o Fofo como herói da homepage, sobre `butter` ou `paper`.
 - **Redes sociais:** avatar com o Muralzinho sobre tinta ou azul; posts com o Fofo e blocos de pastel.
