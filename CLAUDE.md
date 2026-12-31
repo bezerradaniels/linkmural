@@ -1,6 +1,6 @@
 # Linkmural
 
-Página de links para negócios e profissionais (linkmural.com/<endereco>). Mobile first, 3 modelos × 8 estilos, planos Grátis / Pro / Negócios.
+Página de links para negócios e profissionais (linkmural.com/<endereco>). Mobile first, um layout com 8 estilos, planos Grátis / Pro.
 
 Leia antes de começar qualquer tarefa:
 - `docs/HANDOFF.md`: especificação completa (rotas, dados, planos, telas, cobrança, deploy).
@@ -40,6 +40,8 @@ supabase gen types typescript --linked > src/lib/supabase/types.ts
 - Nunca commitar `.env*` (só `.env.example`).
 
 ## Ajustes ao handoff (o código vence o documento)
+- **Reforma de dez/2026:** só há 2 planos (`src/lib/plans.ts`; o valor `business` do banco é lido como Pro por `toPlan()`), um layout de página (`src/components/public-page/PageLayout.tsx`) e 5 estilos prontos de card (`CARD_STYLES`, Pro). Não existem mais editor visual, modelos Balcão/Mosaico/Cartão nem tamanhos de bloco; as colunas `pages.template` e `links.size` ficaram sem uso.
+- As regras do que cada plano mostra na página pública ficam em `buildModel()` e `resolveTheme()`, e são conferidas de novo nas ações do servidor.
 - Next.js 16: o antigo `middleware.ts` se chama `src/proxy.ts` (função `proxy`). Onde o HANDOFF diz `middleware.ts`, use `src/proxy.ts`.
 - Clientes do Supabase ficam em `src/utils/supabase/{client,server,proxy}.ts` (não em `src/lib/supabase/`). O `admin.ts` (service role, `server-only`) e o `types.ts` entram na mesma pasta.
 - A chave pública do Supabase é `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (não `ANON_KEY`).
@@ -48,7 +50,7 @@ supabase gen types typescript --linked > src/lib/supabase/types.ts
 ## Ambientes e publicação
 - `develop` → https://beta.linkmural.com (homologação). `main` → https://linkmural.com (produção). A Hostinger faz o build sozinha a cada push.
 - Fluxo: trabalhar na `develop`, conferir no beta e só então juntar na `main` (fast-forward).
-- **Painel em subdomínio:** com `NEXT_PUBLIC_APP_URL` definida, login, cadastro, `/app`, `/editor`, `/onboarding` e `/admin` respondem em `app.linkmural.com` (beta: `app-beta.linkmural.com`). É o mesmo app Next: o subdomínio é um domínio estacionado (alias) do mesmo site na Hostinger, e `src/lib/panel-host.ts` + `src/proxy.ts` mandam cada rota para o domínio certo. Sem a variável, tudo fica em um domínio só.
+- **Painel em subdomínio:** com `NEXT_PUBLIC_APP_URL` definida, login, cadastro, `/app`, `/onboarding` e `/admin` respondem em `app.linkmural.com` (beta: `app-beta.linkmural.com`). É o mesmo app Next: o subdomínio é um domínio estacionado (alias) do mesmo site na Hostinger, e `src/lib/panel-host.ts` + `src/proxy.ts` mandam cada rota para o domínio certo. Sem a variável, tudo fica em um domínio só.
 - Links do site para o painel usam `appHref()`, do painel para o site usam `siteHref()`, e URLs absolutas do painel usam `appUrl()` (`src/lib/redirect.ts`). Cookies lidos nos dois domínios levam `domain: cookieDomain()`. Rota nova do painel entra em `PANEL_PREFIXES`.
 - As variáveis de cada site ficam na Hostinger (app Node.js). `NEXT_PUBLIC_*` só valem depois de um build novo.
 - Supabase separado por ambiente: produção usa `araffhwlwiznmwilpxao`; beta e `.env.local` usam **Beta Linkmural** (`ctmhsvmbwwfkucpqaggt`). Configurações de Auth (Redirect URLs, provedores, modelos de e-mail) precisam ser feitas nos dois. O servidor MCP `supabase` do projeto aponta para a produção.

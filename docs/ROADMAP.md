@@ -1,5 +1,7 @@
 # Roadmap de implementação
 
+> **Atualização de dez/2026:** este documento é anterior à reforma da edição da página. Valem 2 planos (Grátis e Pro), um layout único com 8 estilos e 5 estilos de card. O plano Negócios/Studio, o editor visual, os 3 modelos e os tamanhos de bloco foram descontinuados. Limites em `src/lib/plans.ts`.
+
 Uma fase por vez. Antes de cada fase, leia as seções indicadas do `docs/HANDOFF.md`. Ao terminar, marque os itens, rode a definição de pronto (§17) e faça commit.
 
 Datas do plano: início em 23/11, beta fechado (só Grátis) em 20/12, lançamento com planos pagos em 18/01. A ordem das fases foi revista em 20/11: o MVP de lançamento (Fase 4) vem antes da cobrança (Fase 8).

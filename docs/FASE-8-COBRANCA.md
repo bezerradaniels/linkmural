@@ -1,5 +1,7 @@
 # Fase 8 · Cobrança (Stripe): plano atualizado
 
+> **Atualização de dez/2026:** este documento é anterior à reforma da edição da página. Valem 2 planos (Grátis e Pro), um layout único com 8 estilos e 5 estilos de card. O plano Negócios/Studio, o editor visual, os 3 modelos e os tamanhos de bloco foram descontinuados. Limites em `src/lib/plans.ts`.
+
 Atualização de 21/11/2026 · Substitui a antiga Fase 4 (Cobrança) do roteiro e os preços do `docs/HANDOFF.md` §1 e §12 da primeira versão.
 Referências: `docs/HANDOFF.md` §12 (cobrança), `docs/ROADMAP.md` (Fase 8), `docs/FASE-4-MVP.md` (lista de espera e lançamento).
 

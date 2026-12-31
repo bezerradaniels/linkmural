@@ -1,5 +1,7 @@
 # Linkmural · Handoff de implementação
 
+> **Atualização de dez/2026:** este documento é anterior à reforma da edição da página. Valem 2 planos (Grátis e Pro), um layout único com 8 estilos e 5 estilos de card. O plano Negócios/Studio, o editor visual, os 3 modelos e os tamanhos de bloco foram descontinuados. Limites em `src/lib/plans.ts`.
+
 Versão 1 · 20/11/2026 · Dono: Daniel
 
 Referências visuais (abrir no navegador, logado no Claude):
