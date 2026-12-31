@@ -10,7 +10,8 @@ const TONE_STYLES: Record<
   danger: {
     bg: "bg-negative-soft",
     fg: "text-negative",
-    iconPath: "M12 9v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
+    iconPath:
+      "M12 9v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
   },
   emerald: {
     bg: "bg-positive-soft",
@@ -20,15 +21,12 @@ const TONE_STYLES: Record<
   indigo: {
     bg: "bg-accent-soft",
     fg: "text-accent-text",
-    iconPath: "M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3Z",
+    iconPath:
+      "M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3Z",
   },
 };
 
-export function AdminInsightsCard({
-  insights,
-}: {
-  insights: InsightDatum[];
-}) {
+export function AdminInsightsCard({ insights }: { insights: InsightDatum[] }) {
   return (
     <section className="flex flex-col justify-between rounded-[10px] border border-line bg-accent-soft/60 p-3 shadow-sm">
       <div className="flex items-center justify-between gap-2">
@@ -51,7 +49,7 @@ export function AdminInsightsCard({
             Insights operacionais
           </h2>
         </div>
-        <span className="inline-flex h-5 items-center rounded-md bg-surface px-2 text-[12px] leading-none font-semibold text-accent-text">
+        <span className="inline-flex h-5 items-center rounded-md bg-surface px-2 text-caption leading-none font-semibold text-accent-text">
           Ao vivo
         </span>
       </div>

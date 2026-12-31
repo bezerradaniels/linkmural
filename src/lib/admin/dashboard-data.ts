@@ -492,7 +492,7 @@ export async function getAdminDashboardData(
     const drop = Math.max(0, steps[i].count - steps[i + 1].count);
     if (drop > biggestDropCount) {
       biggestDropCount = drop;
-      biggestDropLabel = `${steps[i].label} → ${steps[i + 1].label} (${drop})`;
+      biggestDropLabel = `${steps[i].label} para ${steps[i + 1].label} (${drop})`;
       opportunityStep = steps[i + 1].label;
     }
   }
@@ -511,7 +511,7 @@ export async function getAdminDashboardData(
       deltaPct: pctDelta(newMrrCur, newMrrPrev),
       positiveIsGood: true,
       compareLabel: `vs ${range.prevRangeLabel}`,
-      color: "#6366F1",
+      color: "var(--action)",
       series: publishedSpark.map((v, i) => v + (signupsSpark[i] ?? 0)),
     },
     {
@@ -521,7 +521,7 @@ export async function getAdminDashboardData(
       deltaPct: pctDelta(newProfilesCur, newProfilesPrev),
       positiveIsGood: true,
       compareLabel: `vs ${range.prevRangeLabel}`,
-      color: "#10B981",
+      color: "var(--action)",
       series: signupsSpark,
     },
     {
@@ -531,17 +531,17 @@ export async function getAdminDashboardData(
       deltaPct: pctDelta(newPublishedCur, newPublishedPrev),
       positiveIsGood: true,
       compareLabel: `vs ${range.prevRangeLabel}`,
-      color: "#3B82F6",
+      color: "var(--action)",
       series: publishedSpark,
     },
     {
       id: "views",
-      label: "Visualizações",
+      label: "Visitas",
       value: viewsCur.toLocaleString("pt-BR"),
       deltaPct: pctDelta(viewsCur, viewsPrev),
       positiveIsGood: true,
       compareLabel: `vs ${range.prevRangeLabel}`,
-      color: "#14B8A6",
+      color: "var(--action)",
       series: viewsSpark,
     },
     {
@@ -552,7 +552,7 @@ export async function getAdminDashboardData(
         signupPrev > 0 ? Number((abandonCur - abandonPrev).toFixed(1)) : 0,
       positiveIsGood: false,
       compareLabel: `vs ${range.prevRangeLabel}`,
-      color: "#EF4444",
+      color: "var(--negative)",
       series: steps.map((s) => Math.max(0, 100 - s.pctOfTop)),
     },
   ];
@@ -567,19 +567,19 @@ export async function getAdminDashboardData(
       sublabel: `${proCount} assinantes`,
       metric: `${pctOf(proCount, totalPlans)}%`,
       href: "/admin/faturamento",
-      color: "#5B4FE9",
-      bgTint: "#EEF0FF",
+      color: "var(--accent-text)",
+      bgTint: "var(--accent-soft)",
       series: publishedSpark,
       trendPositive: true,
     },
     {
       id: "free",
-      label: "Plano Free",
+      label: "Plano Grátis",
       sublabel: `${freeCount} contas`,
       metric: `${pctOf(freeCount, totalPlans)}%`,
       href: "/admin/empresas",
-      color: "#10B981",
-      bgTint: "#D1FAE5",
+      color: "var(--ink-muted)",
+      bgTint: "var(--line)",
       series: signupsSpark,
       trendPositive: true,
     },
@@ -589,8 +589,8 @@ export async function getAdminDashboardData(
       sublabel: "Ainda não publicadas",
       metric: draftPages.toLocaleString("pt-BR"),
       href: "/admin/empresas",
-      color: "#F59E0B",
-      bgTint: "#FEF3C7",
+      color: "var(--warning)",
+      bgTint: "var(--warning-soft)",
       series: signupsSpark.map((v, i) =>
         Math.max(0, v - (publishedSpark[i] ?? 0)),
       ),
@@ -602,8 +602,8 @@ export async function getAdminDashboardData(
       sublabel: openReports > 0 ? "Aguardando revisão" : "Fila zerada",
       metric: openReports.toLocaleString("pt-BR"),
       href: "/admin/moderacao",
-      color: "#EF4444",
-      bgTint: "#FEE2E2",
+      color: "var(--negative)",
+      bgTint: "var(--negative-soft)",
       series: [openReports, openReports, openReports, openReports],
       trendPositive: openReports === 0,
     },
@@ -621,7 +621,7 @@ export async function getAdminDashboardData(
         biggestDropCount > 0
           ? `${biggestDropLabel} não avançaram no período.`
           : "Todas as etapas estão fluindo bem no período.",
-      ctaLabel: "Ver atividades →",
+      ctaLabel: "Ver atividades",
       href: "/admin/atividades",
     },
     {
@@ -629,7 +629,7 @@ export async function getAdminDashboardData(
       tone: "emerald",
       title: "Contas sem página criada",
       description: `${accountsWithoutPage.toLocaleString("pt-BR")} contas ainda não finalizaram o primeiro mural.`,
-      ctaLabel: "Ver empresas →",
+      ctaLabel: "Ver empresas",
       href: "/admin/empresas",
     },
     {
@@ -643,7 +643,7 @@ export async function getAdminDashboardData(
         openReports > 0
           ? "Há páginas sinalizadas aguardando análise."
           : "Nenhuma denúncia pendente na fila.",
-      ctaLabel: "Ir para moderação →",
+      ctaLabel: "Ir para moderação",
       href: "/admin/moderacao",
     },
   ];
@@ -655,31 +655,31 @@ export async function getAdminDashboardData(
   const deviceBreakdown: HorizontalRankDatum[] = [
     {
       id: "mobile",
-      label: "Mobile",
+      label: "Celular",
       count: mobileEvents,
       pct: pctOf(mobileEvents, totalDevices),
-      color: "#5B4FE9",
+      color: "var(--action)",
     },
     {
       id: "desktop",
-      label: "Desktop",
+      label: "Computador",
       count: desktopEvents,
       pct: pctOf(desktopEvents, totalDevices),
-      color: "#38BDF8",
+      color: "var(--action)",
     },
     {
       id: "tablet",
       label: "Tablet",
       count: tabletEvents,
       pct: pctOf(tabletEvents, totalDevices),
-      color: "#2DD4BF",
+      color: "var(--action)",
     },
     {
       id: "other",
       label: "Outros",
       count: otherDeviceEvents,
       pct: pctOf(otherDeviceEvents, totalDevices),
-      color: "#A7F3D0",
+      color: "var(--action)",
     },
   ];
 
@@ -687,7 +687,6 @@ export async function getAdminDashboardData(
     1,
     Array.from(sourceCounts.values()).reduce((a, b) => a + b, 0),
   );
-  const sourceColors = ["#5B4FE9", "#38BDF8", "#2DD4BF", "#6EE7B7", "#C4B5FD"];
   const sourceBreakdown: HorizontalRankDatum[] = Array.from(
     sourceCounts.entries(),
   )
@@ -698,7 +697,7 @@ export async function getAdminDashboardData(
       label,
       count,
       pct: pctOf(count, totalSources),
-      color: sourceColors[idx % sourceColors.length],
+      color: "var(--action)",
     }));
 
   return {

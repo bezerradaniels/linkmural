@@ -6,11 +6,7 @@ import { buildSmoothLinePath } from "@/lib/admin/svg-curve";
 
 type Mode = "traffic" | "growth";
 
-export function AdminTrendLinesCard({
-  series,
-}: {
-  series: DailyTrendPoint[];
-}) {
+export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
   const [mode, setMode] = useState<Mode>("traffic");
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
@@ -58,7 +54,7 @@ export function AdminTrendLinesCard({
   const hovered = hoverIdx !== null ? series[hoverIdx] : null;
 
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
+    <section className="flex flex-col justify-between rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[17px] font-semibold text-ink">
           Tendência no período
@@ -68,21 +64,21 @@ export function AdminTrendLinesCard({
           value={mode}
           onChange={(e) => setMode(e.target.value as Mode)}
           aria-label="Selecionar métrica do gráfico"
-          className="h-7 cursor-pointer rounded-lg border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink-soft focus:border-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="h-7 cursor-pointer rounded-[10px] border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink-soft focus:border-action focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
         >
-          <option value="traffic">Views &amp; Cliques</option>
-          <option value="growth">Contas &amp; Publicações</option>
+          <option value="traffic">Visitas e cliques</option>
+          <option value="growth">Contas e publicações</option>
         </select>
       </div>
 
       <div className="relative mt-1.5">
         {hovered && (
-          <div className="pointer-events-none absolute top-0 right-2 z-10 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium shadow-sm">
+          <div className="pointer-events-none absolute top-0 right-2 z-10 rounded-[10px] border border-line bg-surface px-2.5 py-1.5 text-caption font-medium shadow-sm">
             <p className="font-semibold text-ink">{hovered.label}</p>
-            <p className="text-[#5B4FE9]">
+            <p className="text-ink-muted">
               {primaryLabel}: {hovered[primaryKey].toLocaleString("pt-BR")}
             </p>
-            <p className="text-[#14B8A6]">
+            <p className="text-ink-muted">
               {secondaryLabel}: {hovered[secondaryKey].toLocaleString("pt-BR")}
             </p>
           </div>
@@ -107,7 +103,7 @@ export function AdminTrendLinesCard({
                 x={padL - 6}
                 y={t.y + 3}
                 textAnchor="end"
-                className="fill-ink-muted text-[9px]"
+                className="fill-ink-muted text-caption"
               >
                 {t.val}
               </text>
@@ -126,7 +122,7 @@ export function AdminTrendLinesCard({
                 x={x}
                 y={h - 4}
                 textAnchor="middle"
-                className="fill-ink-muted text-[9px]"
+                className="fill-ink-muted text-caption"
               >
                 {d.label}
               </text>
@@ -137,7 +133,7 @@ export function AdminTrendLinesCard({
             <path
               d={line1}
               fill="none"
-              stroke="#5B4FE9"
+              stroke="var(--action)"
               strokeWidth={1.8}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -147,7 +143,7 @@ export function AdminTrendLinesCard({
             <path
               d={line2}
               fill="none"
-              stroke="#14B8A6"
+              stroke="var(--accent)"
               strokeWidth={1.8}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -168,7 +164,7 @@ export function AdminTrendLinesCard({
                 cx={pt.x}
                 cy={pt.y}
                 r={hoverIdx === i ? 3.5 : 2.2}
-                fill="#5B4FE9"
+                fill="var(--action)"
                 stroke="var(--surface)"
                 strokeWidth={1}
               />
@@ -176,7 +172,7 @@ export function AdminTrendLinesCard({
                 cx={p2[i].x}
                 cy={p2[i].y}
                 r={hoverIdx === i ? 3.5 : 2.2}
-                fill="#14B8A6"
+                fill="var(--accent)"
                 stroke="var(--surface)"
                 strokeWidth={1}
               />
@@ -187,11 +183,11 @@ export function AdminTrendLinesCard({
 
       <div className="mt-2 flex items-center gap-4 text-[14px] text-ink-muted">
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-[#5B4FE9]" />
+          <span className="size-2 rounded-full bg-action" />
           {primaryLabel}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-[#14B8A6]" />
+          <span className="size-2 rounded-full bg-accent" />
           {secondaryLabel}
         </span>
       </div>

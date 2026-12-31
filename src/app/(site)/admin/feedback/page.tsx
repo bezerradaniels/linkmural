@@ -20,7 +20,7 @@ export default async function AdminFeedbackPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-ink">
+        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
           Feedback
         </h1>
         <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
@@ -33,7 +33,7 @@ export default async function AdminFeedbackPage() {
           <h2 className="text-[17px] font-semibold text-ink">
             Sugestões dos usuários
           </h2>
-          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
+          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-caption leading-none font-semibold text-accent-text">
             {feedbacks.length}
           </span>
         </div>
@@ -58,7 +58,7 @@ export default async function AdminFeedbackPage() {
                   <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink-muted">
                     <div className="flex items-center gap-2">
                       {isBrandRequest && (
-                        <span className="inline-flex h-5 items-center rounded-md bg-warning-soft px-2 text-[11px] leading-none font-semibold text-warning">
+                        <span className="inline-flex h-5 items-center rounded-md bg-warning-soft px-2 text-caption leading-none font-semibold text-warning">
                           Solicitação de marca
                         </span>
                       )}

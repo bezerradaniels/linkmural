@@ -4,7 +4,11 @@ import Link from "next/link";
 import type { PerformanceRowDatum } from "@/lib/admin/dashboard-data";
 import { buildSmoothLinePath } from "@/lib/admin/svg-curve";
 
-function miniSparkPath(series: number[], width: number, height: number): string {
+function miniSparkPath(
+  series: number[],
+  width: number,
+  height: number,
+): string {
   const safe = series.length >= 2 ? series : [0, ...series, 0];
   const max = Math.max(1, ...safe);
   const min = Math.min(0, ...safe);
@@ -23,24 +27,22 @@ export function AdminPerformanceListCard({
   rows: PerformanceRowDatum[];
 }) {
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
+    <section className="flex flex-col justify-between rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold text-ink">
-            Resumo da base
-          </h2>
+          <h2 className="text-[17px] font-semibold text-ink">Resumo da base</h2>
           <Link
             href="/admin/empresas"
-            className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
+            className="inline-flex h-7 items-center rounded-[10px] border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
           >
             Ver todos
           </Link>
         </div>
 
-        <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-2 border-b border-line pb-1 text-[12px] font-semibold tracking-wider text-ink-muted uppercase">
+        <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-2 border-b border-line pb-1 text-caption font-semibold text-ink-muted">
           <span>Categoria</span>
           <span className="text-right">Total / %</span>
-          <span className="w-12 text-right">Tendência</span>
+          <span className="w-16 text-right">Tendência</span>
         </div>
 
         <div className="divide-y divide-line">
@@ -57,7 +59,7 @@ export function AdminPerformanceListCard({
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="grid size-6 shrink-0 place-items-center rounded-md text-[10px] font-bold"
+                    className="grid size-6 shrink-0 place-items-center rounded-md text-caption font-bold"
                     style={{ backgroundColor: row.bgTint, color: row.color }}
                   >
                     {row.label.slice(0, 2).toUpperCase()}
@@ -78,7 +80,7 @@ export function AdminPerformanceListCard({
 
                 <svg
                   viewBox="0 0 48 18"
-                  className="h-4.5 w-12 shrink-0"
+                  className="h-4.5 w-16 shrink-0"
                   aria-hidden="true"
                 >
                   <path
@@ -100,7 +102,7 @@ export function AdminPerformanceListCard({
         href="/admin/empresas"
         className="mt-2.5 inline-flex items-center gap-1 text-[14px] font-semibold text-accent-text hover:text-action-strong"
       >
-        Ver todas as empresas →
+        Ver todas as empresas
       </Link>
     </section>
   );

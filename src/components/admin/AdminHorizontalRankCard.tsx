@@ -16,14 +16,14 @@ export function AdminHorizontalRankCard({
   const rows = tab === "devices" ? devices : sources;
 
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
+    <section className="flex flex-col justify-between rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm">
       <div>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold text-ink">
             {tab === "devices" ? "Dispositivos" : "Origens de cadastro"}
           </h2>
 
-          <div className="inline-flex rounded-lg border border-line bg-paper p-0.5 text-[13px]">
+          <div className="inline-flex rounded-[10px] border border-line bg-paper p-0.5 text-[13px]">
             <button
               type="button"
               onClick={() => setTab("devices")}
@@ -58,7 +58,7 @@ export function AdminHorizontalRankCard({
             rows.map((row) => (
               <div
                 key={row.id}
-                className="grid grid-cols-[112px_1fr_50px] items-center gap-3"
+                className="grid grid-cols-[112px_1fr_60px] items-center gap-3"
               >
                 <span className="truncate text-[15px] font-medium text-ink-soft">
                   {row.label}
@@ -82,7 +82,7 @@ export function AdminHorizontalRankCard({
       </div>
 
       <p className="mt-3 text-[14px] text-ink-muted">
-        Baseado em {totalViews.toLocaleString("pt-BR")} visualizações no período
+        Baseado em {totalViews.toLocaleString("pt-BR")} visitas no período
       </p>
     </section>
   );

@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui";
 
 export type DatePresetKey =
   | "today"
@@ -188,8 +189,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
 
   const committedFrom =
     urlFrom && parseIsoDate(urlFrom) ? urlFrom : defaultRange.from;
-  const committedTo =
-    urlTo && parseIsoDate(urlTo) ? urlTo : defaultRange.to;
+  const committedTo = urlTo && parseIsoDate(urlTo) ? urlTo : defaultRange.to;
   const committedPreset: DatePresetKey =
     urlPreset &&
     (urlPreset === "custom" || PRESETS.some((p) => p.key === urlPreset))
@@ -328,7 +328,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
         onClick={handleOpenToggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[12px] font-medium text-ink-soft shadow-sm transition-colors hover:bg-paper"
+        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 text-caption font-medium text-ink-soft shadow-sm transition-colors hover:bg-paper"
       >
         <svg
           viewBox="0 0 24 24"
@@ -348,7 +348,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
           <span className="font-semibold text-ink">{activePresetLabel}:</span>{" "}
           <span className="text-ink-soft">{rangeSummary}</span>
         </span>
-        <span className="sm:hidden text-ink-soft">{rangeSummary}</span>
+        <span className="text-ink-soft sm:hidden">{rangeSummary}</span>
         <svg
           viewBox="0 0 24 24"
           width={14}
@@ -365,12 +365,12 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
         </svg>
       </button>
 
-      {/* Meta Ads Popover */}
+      {/* Popover */}
       {open && (
         <div
           role="dialog"
           aria-label="Selecionar período de datas"
-          className="animate-pop-in absolute top-full right-0 z-40 mt-2 w-[min(94vw,680px)] overflow-hidden rounded-[22px] border border-line bg-surface shadow-lg"
+          className="absolute top-full right-0 z-40 mt-2 w-[min(94vw,680px)] animate-pop-in overflow-hidden rounded-[16px] border border-line bg-surface shadow-lg"
         >
           <div className="flex flex-col md:flex-row">
             {/* Left Presets Column */}
@@ -382,7 +382,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                     key={preset.key}
                     type="button"
                     onClick={() => handlePresetSelect(preset.key)}
-                    className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-left text-caption font-medium transition-colors ${
+                    className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-[12px] px-3 text-left text-caption font-medium transition-colors ${
                       selected
                         ? "bg-surface font-semibold text-ink shadow-sm"
                         : "text-ink-muted hover:bg-hover hover:text-ink"
@@ -391,12 +391,12 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                     <span
                       className={`inline-grid size-4 shrink-0 place-items-center rounded-full border ${
                         selected
-                          ? "border-ink bg-accent"
+                          ? "border-positive bg-positive"
                           : "border-line-strong bg-surface"
                       }`}
                     >
                       {selected && (
-                        <span className="size-1.5 rounded-full bg-ink" />
+                        <span className="size-1.5 rounded-full bg-surface" />
                       )}
                     </span>
                     <span className="whitespace-nowrap">{preset.label}</span>
@@ -472,7 +472,7 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                       key={`${ym.year}-${ym.month}`}
                       className={idx === 0 ? "hidden sm:block" : "block"}
                     >
-                      <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-semibold text-ink-muted">
+                      <div className="mb-1.5 grid grid-cols-7 text-center text-caption font-semibold text-ink-muted">
                         {WEEKDAYS.map((wd, i) => (
                           <span key={`${wd}-${i}`} className="py-1">
                             {wd}
@@ -509,15 +509,15 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                                   : "cursor-pointer"
                               } ${
                                 isStart || isEnd
-                                  ? "rounded-full bg-ink font-semibold text-paper"
+                                  ? "rounded-[10px] bg-positive font-semibold text-on-action"
                                   : isInRange
-                                    ? "bg-accent-soft font-medium text-ink"
+                                    ? "bg-positive-soft font-medium text-ink"
                                     : !isFuture
                                       ? "rounded-full text-ink hover:bg-hover"
                                       : ""
                               } ${
                                 isToday && !isStart && !isEnd
-                                  ? "ring-1 ring-inset ring-ink/40 rounded-full"
+                                  ? "rounded-full ring-1 ring-ink/40 ring-inset"
                                   : ""
                               }`}
                             >
@@ -531,33 +531,29 @@ export function AdminDateRangePicker({ todayIso }: { todayIso: string }) {
                 })}
               </div>
 
-              {/* Footer: Selected range display + Cancel / Update (Meta Ads style) */}
+              {/* Footer: Selected range display + Cancel / Apply */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
                 <div className="flex items-center gap-2 text-caption">
-                  <span className="rounded-lg border border-line bg-paper px-2.5 py-1.5 font-medium text-ink">
+                  <span className="rounded-[10px] border border-line bg-paper px-2.5 py-1.5 font-medium text-ink">
                     {formatInputBr(draftFrom)}
                   </span>
                   <span className="text-ink-muted">–</span>
-                  <span className="rounded-lg border border-line bg-paper px-2.5 py-1.5 font-medium text-ink">
+                  <span className="rounded-[10px] border border-line bg-paper px-2.5 py-1.5 font-medium text-ink">
                     {formatInputBr(draftTo)}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setOpen(false)}
-                    className="inline-flex min-h-9 cursor-pointer items-center rounded-pill border border-line px-3.5 text-caption font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
                   >
                     Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApply}
-                    className="inline-flex min-h-9 cursor-pointer items-center rounded-pill bg-accent px-4 text-caption font-semibold text-on-accent shadow-sm transition-colors hover:bg-accent-strong"
-                  >
-                    Atualizar
-                  </button>
+                  </Button>
+                  <Button variant="success" size="sm" onClick={handleApply}>
+                    Aplicar
+                  </Button>
                 </div>
               </div>
             </div>

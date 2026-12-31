@@ -62,7 +62,7 @@ export function ModerationQueue({ items }: { items: ModerationItem[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-ink">
+        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
           Moderação
         </h1>
         <p className="mt-0.5 text-[15px] font-medium text-ink-muted">

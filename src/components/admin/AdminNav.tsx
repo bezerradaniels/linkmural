@@ -64,7 +64,7 @@ function ExportCsvButton() {
   return (
     <a
       href={href}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-action px-3.5 text-[12px] font-semibold text-on-action shadow-sm transition-colors hover:bg-action-strong"
+      className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3.5 text-caption font-semibold text-ink transition-colors hover:bg-paper"
     >
       <svg
         viewBox="0 0 24 24"
@@ -127,11 +127,11 @@ export function AdminShell({
 
   const navGroups: NavGroup[] = [
     {
-      title: "Visão geral",
+      title: "Resumo",
       items: [
         {
           href: "/admin",
-          label: "Dashboard",
+          label: "Visão geral",
           icon: (
             <SidebarIcon path="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z" />
           ),
@@ -216,7 +216,7 @@ export function AdminShell({
         <nav aria-label="Navegação do admin" className="flex flex-col gap-4">
           {navGroups.map((group) => (
             <div key={group.title} className="flex flex-col gap-1">
-              <p className="px-2.5 text-[11.5px] font-semibold tracking-wider text-ink-muted uppercase">
+              <p className="px-2.5 text-caption font-semibold text-ink-muted">
                 {group.title}
               </p>
               {group.items.map((item) => {
@@ -227,22 +227,20 @@ export function AdminShell({
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-8.5 items-center justify-between gap-2 rounded-lg px-2.5 text-[14.5px] transition-colors ${
+                    className={`flex min-h-10 items-center justify-between gap-2 rounded-[10px] px-2.5 text-small transition-colors ${
                       active
-                        ? "bg-accent-soft font-semibold text-accent-text"
+                        ? "bg-line font-semibold text-ink"
                         : "font-medium text-ink-soft hover:bg-hover hover:text-ink"
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <span
-                        className={active ? "text-accent-text" : "text-ink-muted"}
-                      >
+                      <span className={active ? "text-ink" : "text-ink-muted"}>
                         {item.icon}
                       </span>
                       <span>{item.label}</span>
                     </span>
                     {item.badge !== undefined && (
-                      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-negative-soft px-1.5 py-0.5 text-[10px] font-semibold text-negative">
+                      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-negative-soft px-1.5 py-0.5 text-caption font-semibold text-negative">
                         {item.badge}
                       </span>
                     )}
@@ -259,24 +257,24 @@ export function AdminShell({
         <div className="flex items-center gap-2.5 px-1.5 py-1">
           <Avatar name={displayName} size={32} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[12px] font-semibold text-ink">
+            <p className="truncate text-caption font-semibold text-ink">
               {displayName}
             </p>
-            <p className="text-[11px] text-ink-muted">Admin</p>
+            <p className="text-caption text-ink-muted">Admin</p>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-1 px-1">
           <Link
             href="/app"
-            className="rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+            className="rounded-md px-2 py-1 text-caption font-medium text-ink-muted transition-colors hover:bg-hover hover:text-ink"
           >
-            ← Ir ao app
+            Voltar ao painel
           </Link>
           <SignOutForm>
             <button
               type="submit"
-              className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-negative-soft hover:text-negative"
+              className="cursor-pointer rounded-md px-2 py-1 text-caption font-medium text-ink-muted transition-colors hover:bg-negative-soft hover:text-negative"
             >
               Sair
             </button>
@@ -290,7 +288,7 @@ export function AdminShell({
     <ToastProvider>
       <div className="flex min-h-dvh bg-paper text-ink">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[216px] shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-surface px-3 py-4">
+        <aside className="hidden shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-surface px-3 py-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[216px]">
           {sidebarBody}
         </aside>
 
@@ -317,7 +315,7 @@ export function AdminShell({
                 onClick={() => setMobileMenuOpen((v) => !v)}
                 aria-expanded={mobileMenuOpen}
                 aria-label="Abrir menu do admin"
-                className="inline-grid size-9 cursor-pointer place-items-center rounded-lg border border-line-strong bg-surface text-ink-soft lg:hidden"
+                className="inline-grid size-9 cursor-pointer place-items-center rounded-[10px] border border-line-strong bg-surface text-ink-soft lg:hidden"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -358,9 +356,9 @@ export function AdminShell({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar empresa, @slug ou e-mail..."
                   aria-label="Buscar empresa, slug ou e-mail"
-                  className="h-9 w-full rounded-lg border border-line bg-paper pr-11 pl-8.5 text-[12px] text-ink placeholder:text-ink-muted transition-colors focus:border-action focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="h-9 w-full rounded-[10px] border border-line bg-paper pr-11 pl-8.5 text-caption text-ink transition-colors placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                 />
-                <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-ink-muted">
+                <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-caption font-medium text-ink-muted">
                   ⌘K
                 </kbd>
               </form>

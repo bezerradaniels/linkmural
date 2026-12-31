@@ -57,7 +57,7 @@ export default async function AdminFaturamentoPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-ink">
+        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
           Faturamento
         </h1>
         <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
@@ -71,7 +71,7 @@ export default async function AdminFaturamentoPage() {
           <span className="text-[14px] font-medium text-ink-muted">
             Assinaturas ativas
           </span>
-          <span className="text-[24px] font-bold tracking-tight text-ink tabular-nums">
+          <span className="font-display text-display-md tracking-[-0.03em] text-ink tabular-nums">
             {formatMetricNumber(activeRows.length)}
           </span>
         </div>
@@ -89,7 +89,7 @@ export default async function AdminFaturamentoPage() {
           <span className="text-[14px] font-medium text-ink-muted">
             Cancelamento agendado
           </span>
-          <span className="text-[24px] font-bold tracking-tight text-ink tabular-nums">
+          <span className="font-display text-display-md tracking-[-0.03em] text-ink tabular-nums">
             {formatMetricNumber(scheduledCancelCount)}
           </span>
         </div>
@@ -107,7 +107,7 @@ export default async function AdminFaturamentoPage() {
       <section className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold text-ink">Assinaturas</h2>
-          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
+          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-caption leading-none font-semibold text-accent-text">
             {rows.length}
           </span>
         </div>
@@ -122,7 +122,7 @@ export default async function AdminFaturamentoPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[14px]">
               <thead>
-                <tr className="border-b border-line bg-paper text-[12px] font-semibold tracking-wider text-ink-muted uppercase">
+                <tr className="border-b border-line bg-paper text-caption font-semibold tracking-wider text-ink-muted uppercase">
                   <th className="py-2 pr-4 pl-3">Cliente</th>
                   <th className="py-2 pr-4">Plano</th>
                   <th className="py-2 pr-4">Status</th>

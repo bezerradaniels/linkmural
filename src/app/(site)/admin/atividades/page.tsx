@@ -52,7 +52,7 @@ export default async function AdminAtividadesPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-ink">
+        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
           Atividades
         </h1>
         <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
@@ -64,10 +64,8 @@ export default async function AdminAtividadesPage() {
       {/* Admin audit log */}
       <section className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold text-ink">
-            Ações do admin
-          </h2>
-          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
+          <h2 className="text-[17px] font-semibold text-ink">Ações do admin</h2>
+          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-caption leading-none font-semibold text-accent-text">
             {actions.length}
           </span>
         </div>
@@ -116,7 +114,7 @@ export default async function AdminAtividadesPage() {
           <h2 className="text-[17px] font-semibold text-ink">
             E-mails automáticos enviados
           </h2>
-          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
+          <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-caption leading-none font-semibold text-accent-text">
             {emails.length}
           </span>
         </div>

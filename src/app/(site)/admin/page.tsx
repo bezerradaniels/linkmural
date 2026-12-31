@@ -22,10 +22,10 @@ export default async function AdminDashboardPage({
     <div className="flex flex-col gap-2.5">
       {/* Page Title */}
       <div>
-        <h1 className="text-[24px] font-bold tracking-tight text-ink">
+        <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
           Visão geral
         </h1>
-        <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
+        <p className="mt-0.5 text-small text-ink-muted">
           Analise a ativação, receita e engajamento do Linkmural em{" "}
           <span className="font-semibold text-ink-soft">
             {data.range.rangeLabel.toLowerCase()}

@@ -9,7 +9,7 @@ import {
   suspendUserAction,
   unblockPageAction,
 } from "@/app/(site)/admin/actions";
-import { useToast } from "@/components/ui";
+import { Icon, useToast } from "@/components/ui";
 import { formatMetricNumber } from "@/lib/panel-helpers";
 import { siteHref } from "@/lib/redirect";
 
@@ -187,18 +187,20 @@ function FilterOption({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-caption transition-colors ${
+      className={`flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-[10px] px-2.5 text-left text-caption transition-colors ${
         selected
-          ? "bg-accent-soft font-semibold text-ink"
+          ? "bg-positive-soft font-semibold text-ink"
           : "text-ink-muted hover:bg-hover hover:text-ink"
       }`}
     >
       <span
         className={`inline-grid size-3.5 shrink-0 place-items-center rounded-full border ${
-          selected ? "border-ink bg-accent" : "border-line-strong bg-surface"
+          selected
+            ? "border-positive bg-positive"
+            : "border-line-strong bg-surface"
         }`}
       >
-        {selected && <span className="size-1.5 rounded-full bg-ink" />}
+        {selected && <span className="size-1.5 rounded-full bg-surface" />}
       </span>
       <span className="truncate">{label}</span>
     </button>
@@ -225,9 +227,13 @@ function SortButton({
       }`}
     >
       <span>{label}</span>
-      <span className="text-[11px]" aria-hidden="true">
-        {active ? (dir === "asc" ? "↑" : "↓") : "↑↓"}
-      </span>
+      {active && (
+        <Icon
+          name="chevron"
+          size={12}
+          className={dir === "asc" ? "-rotate-90" : "rotate-90"}
+        />
+      )}
     </button>
   );
 }
@@ -495,7 +501,7 @@ export function EmpresasTable({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-bold tracking-tight text-ink">
+          <h1 className="font-display text-display-md tracking-[-0.03em] text-ink">
             Empresas
           </h1>
           <p className="mt-0.5 text-[15px] font-medium text-ink-muted">
@@ -803,7 +809,7 @@ export function EmpresasTable({
                 onClick={() => setFiltersOpen((v) => !v)}
                 aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
                 title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
-                className={`inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border transition-colors ${
+                className={`inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] border transition-colors ${
                   filtersOpen
                     ? "border-action bg-accent-soft text-accent-text"
                     : "border-line-strong bg-surface text-ink-muted hover:text-ink"
@@ -846,7 +852,7 @@ export function EmpresasTable({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar empresa, e-mail, /slug..."
                   aria-label="Buscar empresa, e-mail ou endereço"
-                  className="h-9 w-full rounded-lg border border-line bg-paper pr-3 pl-8.5 text-[14px] text-ink placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                  className="h-9 w-full rounded-[10px] border border-line bg-paper pr-3 pl-8.5 text-[14px] text-ink placeholder:text-ink-muted focus:border-action focus:bg-surface focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                 />
               </div>
             </div>
@@ -856,7 +862,7 @@ export function EmpresasTable({
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-paper disabled:opacity-60"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-paper disabled:opacity-60"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -879,7 +885,7 @@ export function EmpresasTable({
                 type="button"
                 onClick={clearAllFilters}
                 disabled={activeFiltersCount === 0}
-                className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-paper hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-9 cursor-pointer items-center rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-paper hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Limpar filtros
               </button>
@@ -890,7 +896,7 @@ export function EmpresasTable({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] border-collapse text-left text-[14px]">
               <thead>
-                <tr className="border-b border-line bg-paper text-[12px] font-semibold tracking-wider text-ink-muted uppercase">
+                <tr className="border-b border-line bg-paper text-caption font-semibold tracking-wider text-ink-muted uppercase">
                   <th className="py-3 pr-3 pl-4 font-semibold">
                     <SortButton
                       label="Criada UTC-3"
@@ -1037,13 +1043,13 @@ export function EmpresasTable({
                             </span>
                             {statusBadge && (
                               <span
-                                className={`inline-flex items-center rounded-pill px-2 py-0.5 text-[10px] font-bold tracking-wide ${statusBadge.cls}`}
+                                className={`inline-flex items-center rounded-[6px] px-2 py-0.5 text-caption font-bold tracking-wide ${statusBadge.cls}`}
                               >
                                 {statusBadge.label}
                               </span>
                             )}
                             {row.role === "admin" && (
-                              <span className="inline-flex items-center rounded-pill bg-ink px-2 py-0.5 text-[10px] font-bold text-paper">
+                              <span className="inline-flex items-center rounded-[6px] bg-ink px-2 py-0.5 text-caption font-bold text-paper">
                                 ADMIN
                               </span>
                             )}
@@ -1080,7 +1086,7 @@ export function EmpresasTable({
                               setActiveModal({ kind: "origin", rowId: row.id })
                             }
                             aria-haspopup="dialog"
-                            className={`inline-flex min-h-7 max-w-[120px] cursor-pointer items-center justify-center truncate rounded-pill border px-3 py-1 text-caption font-medium transition-colors ${
+                            className={`inline-flex min-h-7 max-w-[120px] cursor-pointer items-center justify-center truncate rounded-[10px] border px-3 py-1 text-caption font-medium transition-colors ${
                               activeModal?.kind === "origin" &&
                               activeModal.rowId === row.id
                                 ? "border-ink bg-accent text-on-accent"
@@ -1101,7 +1107,7 @@ export function EmpresasTable({
                               setActiveModal({ kind: "plan", rowId: row.id })
                             }
                             aria-haspopup="dialog"
-                            className={`inline-flex min-h-7 cursor-pointer items-center rounded-pill px-3 py-1 text-caption font-semibold transition-opacity hover:opacity-85 ${
+                            className={`inline-flex min-h-7 cursor-pointer items-center rounded-[10px] px-3 py-1 text-caption font-semibold transition-opacity hover:opacity-85 ${
                               row.plan === "pro"
                                 ? "bg-positive-soft text-positive"
                                 : "border border-line bg-paper text-ink-soft hover:border-line-strong"
@@ -1119,7 +1125,7 @@ export function EmpresasTable({
                               setActiveModal({ kind: "status", rowId: row.id })
                             }
                             aria-haspopup="dialog"
-                            className={`inline-flex min-h-7 cursor-pointer items-center rounded-pill px-3 py-1 text-[11px] font-bold tracking-wide transition-opacity hover:opacity-85 ${statusPill.cls}`}
+                            className={`inline-flex min-h-7 cursor-pointer items-center rounded-[10px] px-3 py-1 text-caption font-bold tracking-wide transition-opacity hover:opacity-85 ${statusPill.cls}`}
                           >
                             {statusPill.label}
                           </button>
@@ -1216,7 +1222,7 @@ export function EmpresasTable({
               left: openMenu.left,
               transform: openMenu.openUp ? "translateY(-100%)" : undefined,
             }}
-            className="fixed z-50 flex w-48 animate-pop-in flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 text-left shadow-lg"
+            className="fixed z-50 flex w-48 animate-pop-in flex-col gap-0.5 rounded-[12px] border border-line bg-surface p-1.5 text-left shadow-lg"
           >
             {menuRow.slug && (
               <Link
@@ -1224,9 +1230,9 @@ export function EmpresasTable({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpenMenu(null)}
-                className="flex min-h-9 items-center rounded-xl px-3 text-caption font-medium text-ink hover:bg-hover"
+                className="flex min-h-9 items-center rounded-[12px] px-3 text-caption font-medium text-ink hover:bg-hover"
               >
-                Abrir página pública ↗
+                Abrir página pública
               </Link>
             )}
 
@@ -1246,7 +1252,7 @@ export function EmpresasTable({
                         "Página bloqueada",
                       )
                 }
-                className="flex min-h-9 w-full cursor-pointer items-center rounded-xl px-3 text-left text-caption font-medium text-ink hover:bg-hover"
+                className="flex min-h-9 w-full cursor-pointer items-center rounded-[12px] px-3 text-left text-caption font-medium text-ink hover:bg-hover"
               >
                 {menuRow.blocked ? "Desbloquear página" : "Bloquear página"}
               </button>
@@ -1268,7 +1274,7 @@ export function EmpresasTable({
                         "Conta suspensa",
                       )
                 }
-                className={`flex min-h-9 w-full cursor-pointer items-center rounded-xl px-3 text-left text-caption font-semibold hover:bg-hover ${
+                className={`flex min-h-9 w-full cursor-pointer items-center rounded-[12px] px-3 text-left text-caption font-semibold hover:bg-hover ${
                   menuRow.suspended_at ? "text-positive" : "text-negative"
                 }`}
               >
@@ -1365,7 +1371,7 @@ export function EmpresasTable({
               role="dialog"
               aria-modal="true"
               aria-label={`${modalTitle} de ${activeName}`}
-              className="w-full max-w-md animate-pop-in rounded-2xl border border-line bg-surface p-5 text-left shadow-lg"
+              className="w-full max-w-md animate-pop-in rounded-[12px] border border-line bg-surface p-5 text-left shadow-lg"
             >
               <div className="mb-3.5 flex items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="min-w-0">
@@ -1397,7 +1403,7 @@ export function EmpresasTable({
               </div>
 
               {activeModal.kind === "status" && (
-                <div className="mb-4 rounded-xl border border-line bg-paper p-3">
+                <div className="mb-4 rounded-[12px] border border-line bg-paper p-3">
                   <div className="mb-1.5 flex items-center justify-between text-caption">
                     <span className="font-medium text-ink-soft">
                       Progresso do onboarding

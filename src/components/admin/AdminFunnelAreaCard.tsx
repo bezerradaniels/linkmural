@@ -4,16 +4,6 @@ import Link from "next/link";
 import { useId } from "react";
 import type { FunnelStepDatum } from "@/lib/admin/dashboard-data";
 
-const BAR_COLORS = [
-  "#5B4FE9",
-  "#6D6AEF",
-  "#5B9BF0",
-  "#4FC1E8",
-  "#4AD2D8",
-  "#5CE0CC",
-  "#7BE8C4",
-];
-
 export function AdminFunnelAreaCard({
   steps,
   rangeLabel,
@@ -64,7 +54,7 @@ export function AdminFunnelAreaCard({
       : "";
 
   return (
-    <section className="flex flex-col justify-between rounded-[10px] border border-line bg-surface p-3 shadow-sm">
+    <section className="flex flex-col justify-between rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -72,7 +62,7 @@ export function AdminFunnelAreaCard({
             <h2 className="text-[17px] font-semibold text-ink">
               Funil de ativação
             </h2>
-            <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text">
+            <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-caption leading-none font-semibold text-accent-text">
               Principal
             </span>
           </div>
@@ -83,7 +73,7 @@ export function AdminFunnelAreaCard({
 
         <Link
           href="/admin/atividades"
-          className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
+          className="inline-flex h-7 items-center rounded-[10px] border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
         >
           Ver atividades
         </Link>
@@ -124,9 +114,9 @@ export function AdminFunnelAreaCard({
         >
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#5B4FE9" stopOpacity="0.24" />
-              <stop offset="55%" stopColor="#4FC1E8" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#7BE8C4" stopOpacity="0.16" />
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="var(--accent)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.1" />
             </linearGradient>
           </defs>
           {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
@@ -143,10 +133,9 @@ export function AdminFunnelAreaCard({
             return (
               <div key={step.key} className="flex h-full items-end">
                 <div
-                  className="w-11 rounded-t-[6px] transition-all duration-300 sm:w-14"
+                  className="w-11 rounded-t-[6px] bg-action transition-all duration-300 sm:w-14"
                   style={{
                     height: `${pct}%`,
-                    backgroundColor: BAR_COLORS[idx % BAR_COLORS.length],
                   }}
                   title={`${step.label}: ${step.count} (${step.pctOfTop}%)`}
                 />
@@ -175,9 +164,7 @@ export function AdminFunnelAreaCard({
           </p>
         </div>
         <div className="sm:border-l sm:border-line sm:pl-2.5">
-          <p className="text-[14px] font-medium text-ink-muted">
-            Maior queda
-          </p>
+          <p className="text-[14px] font-medium text-ink-muted">Maior queda</p>
           <p className="mt-0.5 truncate text-[14px] font-semibold text-negative">
             {biggestDropLabel}
           </p>
@@ -191,12 +178,6 @@ export function AdminFunnelAreaCard({
               {opportunityStep}
             </p>
           </div>
-          <Link
-            href="/admin/atividades"
-            className="inline-flex h-5 shrink-0 items-center rounded-md bg-accent-soft px-2 text-[12px] leading-none font-semibold text-accent-text hover:bg-accent/20"
-          >
-            Detalhes
-          </Link>
         </div>
       </div>
     </section>
