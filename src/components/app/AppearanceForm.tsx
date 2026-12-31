@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { saveAppearanceAction } from "@/app/(site)/app/actions/appearance";
 import {
@@ -27,6 +21,7 @@ import {
   Switch,
   useToast,
 } from "@/components/ui";
+import { mix } from "@/lib/color";
 import { planInfo, type Plan } from "@/lib/plans";
 import { trackGaEvent } from "@/lib/gtm";
 import { publicFont } from "@/lib/public-fonts";
@@ -36,36 +31,29 @@ import {
   BG_DOODLES,
   BG_GRADIENTS,
   BG_IMAGE_PRESETS,
-  CARD_EFFECTS,
-  CARD_FILLS,
-  CARD_SIZES,
-  COVER_HEIGHTS,
+  CARD_STYLES,
+  CARD_STYLE_KEYS,
   COVER_STYLES,
+  DEFAULT_CARD_STYLE,
   FONTS,
   HEADER_ALIGNS,
+  HEADER_DEFAULTS,
   LOGO_SHAPES,
-  LOGO_SIZES,
-  RADIUS,
   STYLE_KEYS,
   STYLES,
-  TEMPLATE_DEFAULTS,
   type BgDoodleKey,
   type BgGradientKey,
   type BgImagePresetKey,
   type BgType,
-  type CardEffect,
-  type CardFill,
-  type CardSize,
-  type CoverHeightKey,
+  type CardStyleKey,
   type CoverStyleKey,
   type FontName,
   type HeaderAlignKey,
   type LogoShapeKey,
-  type LogoSizeKey,
+  type Palette,
   type StyleKey,
-  type TemplateKey,
 } from "@/lib/styles";
-import type { Theme } from "@/lib/theme";
+import { resolveTheme, type Theme } from "@/lib/theme";
 import { createClient } from "@/utils/supabase/client";
 
 type AppearanceSection = "cabecalho" | "cards" | "estilo";
@@ -76,10 +64,88 @@ const MAX_BG_PX = 1080;
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
+/** A small sample of the card look, in the colors of the page. */
+function CardStyleOption({
+  styleKey,
+  palette,
+  locked,
+  selected,
+  onSelect,
+}: {
+  styleKey: CardStyleKey;
+  palette: Palette;
+  locked: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const { label, fill, radius } = CARD_STYLES[styleKey];
+  const content = (
+    <>
+      <span
+        aria-hidden
+        className="flex h-16 w-full items-center rounded-[6px] px-3"
+        style={{ backgroundColor: palette.bg }}
+      >
+        <span
+          className="flex h-9 w-full items-center gap-2 border px-2.5"
+          style={{
+            // Half of the real radius: the sample is half as tall.
+            borderRadius: radius / 2,
+            borderColor: fill === "tint" ? "transparent" : palette.line,
+            backgroundColor:
+              fill === "outline"
+                ? "transparent"
+                : fill === "tint"
+                  ? mix(palette.bg, palette.accent, 0.14)
+                  : palette.surface,
+          }}
+        >
+          <span
+            className="size-3.5 shrink-0 rounded-full"
+            style={{ backgroundColor: palette.accent }}
+          />
+          <span
+            className="h-1.5 w-1/2 rounded-full opacity-70"
+            style={{ backgroundColor: palette.ink }}
+          />
+        </span>
+      </span>
+      <span className="flex items-center justify-between gap-2 text-small font-semibold">
+        {label}
+        {locked && <Icon name="lock" size={12} />}
+        {selected && <Icon name="check" size={14} />}
+      </span>
+    </>
+  );
+  const box =
+    "flex cursor-pointer flex-col gap-2 rounded-[8px] border-2 p-2 text-left transition-[transform,border-color] active:scale-[0.98]";
+
+  if (locked) {
+    return (
+      <Link
+        href="/app/plano"
+        aria-label={`${label} (disponível no plano Pro)`}
+        className={`${box} border-line text-ink-muted no-underline hover:border-ink-muted`}
+      >
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`${box} text-ink ${selected ? "border-ink" : "border-line hover:border-ink-muted"}`}
+    >
+      {content}
+    </button>
+  );
+}
+
 export function AppearanceForm({
   userId,
   pageId,
-  initialTemplate,
   initialStyle,
   initialTheme,
   initialShowBranding,
@@ -93,7 +159,6 @@ export function AppearanceForm({
 }: {
   userId: string;
   pageId: string;
-  initialTemplate: TemplateKey;
   initialStyle: StyleKey;
   initialTheme: Theme;
   initialShowBranding: boolean;
@@ -108,7 +173,6 @@ export function AppearanceForm({
   const toast = useToast();
   const limits = planInfo(plan);
   const [activeTab, setActiveTab] = useState<AppearanceSection>("cabecalho");
-  const [template, setTemplate] = useState<TemplateKey>(initialTemplate);
   const [style, setStyle] = useState<StyleKey>(initialStyle);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [showBranding, setShowBranding] =
@@ -139,7 +203,6 @@ export function AppearanceForm({
   const [saving, startSaving] = useTransition();
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
     JSON.stringify({
-      template: initialTemplate,
       style: initialStyle,
       theme: initialTheme,
       showBranding: initialShowBranding,
@@ -155,27 +218,17 @@ export function AppearanceForm({
   const isDirty = useMemo(
     () =>
       JSON.stringify({
-        template,
         style,
         theme,
         showBranding,
         avatarPath,
         coverPath,
       }) !== savedSnapshot,
-    [
-      template,
-      style,
-      theme,
-      showBranding,
-      avatarPath,
-      coverPath,
-      savedSnapshot,
-    ],
+    [style, theme, showBranding, avatarPath, coverPath, savedSnapshot],
   );
 
   const appearanceDraft = useMemo(
     () => ({
-      template,
       style,
       theme,
       showBranding,
@@ -185,7 +238,6 @@ export function AppearanceForm({
       coverPreview,
     }),
     [
-      template,
       style,
       theme,
       showBranding,
@@ -196,7 +248,6 @@ export function AppearanceForm({
     ],
   );
   const restoreDraft = useCallback((d: typeof appearanceDraft) => {
-    if (d.template) setTemplate(d.template);
     if (d.style) setStyle(d.style);
     if (d.theme && typeof d.theme === "object") setTheme(d.theme);
     if (typeof d.showBranding === "boolean") setShowBranding(d.showBranding);
@@ -296,52 +347,25 @@ export function AppearanceForm({
     }
   }
 
-  const tplDefaults = TEMPLATE_DEFAULTS[template];
-
-  function resetHeaderToTemplate() {
+  function resetHeader() {
     setTheme((prev) => {
       const next = { ...prev };
-      delete next.coverHeight;
       delete next.coverStyle;
       delete next.logoShape;
-      delete next.logoSize;
       delete next.headerAlign;
       return next;
     });
     toast("Padrão aplicado ao cabeçalho");
   }
 
-  function resetCardsToTemplate() {
-    setTheme((prev) => {
-      const next = { ...prev };
-      delete next.cardEffect;
-      delete next.cardSize;
-      delete next.cardFill;
-      delete next.radius;
-      return next;
-    });
-    toast("Padrão aplicado aos cards");
-  }
-
   const hasHeaderOverrides = Boolean(
-    theme.coverHeight ||
-      theme.coverStyle ||
-      theme.logoShape ||
-      theme.logoSize ||
-      theme.headerAlign,
-  );
-  const hasCardOverrides = Boolean(
-    theme.cardEffect ||
-      theme.cardSize ||
-      theme.cardFill ||
-      theme.radius !== undefined,
+    theme.coverStyle || theme.logoShape || theme.headerAlign,
   );
 
   function handleSave() {
     setError(null);
     startSaving(async () => {
       const res = await saveAppearanceAction({
-        template,
         style,
         theme,
         show_branding: showBranding,
@@ -350,13 +374,11 @@ export function AppearanceForm({
       });
       if (res.ok) {
         trackGaEvent("aparencia_salva", {
-          modelo: template,
           estilo: style,
           plano: plan,
         });
         setSavedSnapshot(
           JSON.stringify({
-            template,
             style,
             theme,
             showBranding,
@@ -373,9 +395,10 @@ export function AppearanceForm({
     });
   }
 
+  const previewTheme = resolveTheme(style, theme, plan);
+
   const livePreview: PublicPage = {
     ...previewBase,
-    template,
     style,
     theme,
     avatarUrl: avatarPreview,
@@ -407,7 +430,9 @@ export function AppearanceForm({
             </button>
             <button
               type="button"
-              disabled={saving || uploadingLogo || uploadingCover || uploadingBg}
+              disabled={
+                saving || uploadingLogo || uploadingCover || uploadingBg
+              }
               onClick={handleSave}
               className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm bg-positive px-3.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-positive/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#1e7a43] dark:hover:bg-[#196839]"
             >
@@ -448,7 +473,7 @@ export function AppearanceForm({
               {
                 id: "cards",
                 label: "Cards dos Links",
-                sub: "Grade, efeitos e cantos",
+                sub: "Ícones e formato",
               },
               {
                 id: "estilo",
@@ -520,7 +545,7 @@ export function AppearanceForm({
                       name={previewBase.business_name || previewBase.slug}
                       size={64}
                       square={
-                        (theme.logoShape ?? tplDefaults.header.logoShape) !==
+                        (theme.logoShape ?? HEADER_DEFAULTS.logoShape) !==
                         "circle"
                       }
                     />
@@ -668,7 +693,7 @@ export function AppearanceForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={resetHeaderToTemplate}
+                    onClick={resetHeader}
                   >
                     Restaurar padrão
                   </Button>
@@ -681,7 +706,7 @@ export function AppearanceForm({
                 </span>
                 <Segmented<HeaderAlignKey>
                   label="Alinhamento do cabeçalho"
-                  value={theme.headerAlign ?? tplDefaults.header.headerAlign}
+                  value={theme.headerAlign ?? HEADER_DEFAULTS.headerAlign}
                   onChange={(headerAlign) =>
                     setTheme((p) => ({ ...p, headerAlign }))
                   }
@@ -701,7 +726,7 @@ export function AppearanceForm({
                   </span>
                   <Segmented<LogoShapeKey>
                     label="Formato do logo"
-                    value={theme.logoShape ?? tplDefaults.header.logoShape}
+                    value={theme.logoShape ?? HEADER_DEFAULTS.logoShape}
                     onChange={(logoShape) =>
                       setTheme((p) => ({ ...p, logoShape }))
                     }
@@ -716,51 +741,11 @@ export function AppearanceForm({
 
                 <div className="flex flex-col gap-2">
                   <span className="text-small font-semibold">
-                    Tamanho do logo
-                  </span>
-                  <Segmented<LogoSizeKey>
-                    label="Tamanho do logo"
-                    value={theme.logoSize ?? tplDefaults.header.logoSize}
-                    onChange={(logoSize) =>
-                      setTheme((p) => ({ ...p, logoSize }))
-                    }
-                    options={(Object.keys(LOGO_SIZES) as LogoSizeKey[]).map(
-                      (k) => ({
-                        value: k,
-                        label: LOGO_SIZES[k].label,
-                      }),
-                    )}
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <span className="text-small font-semibold">
-                    Altura da capa
-                  </span>
-                  <Segmented<CoverHeightKey>
-                    label="Altura da capa"
-                    value={theme.coverHeight ?? tplDefaults.header.coverHeight}
-                    onChange={(coverHeight) =>
-                      setTheme((p) => ({ ...p, coverHeight }))
-                    }
-                    options={(
-                      Object.keys(COVER_HEIGHTS) as CoverHeightKey[]
-                    ).map((k) => ({
-                      value: k,
-                      label: COVER_HEIGHTS[k].label,
-                    }))}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <span className="text-small font-semibold">
                     Acabamento da capa
                   </span>
                   <Segmented<CoverStyleKey>
                     label="Acabamento da capa"
-                    value={theme.coverStyle ?? tplDefaults.header.coverStyle}
+                    value={theme.coverStyle ?? HEADER_DEFAULTS.coverStyle}
                     onChange={(coverStyle) =>
                       setTheme((p) => ({ ...p, coverStyle }))
                     }
@@ -807,198 +792,40 @@ export function AppearanceForm({
               />
             </section>
 
-            {/* Estilo visual dos cards (Pro+) */}
+            {/* Estilos prontos dos cards */}
             <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-small font-semibold">Design dos cards</h2>
+                  <h2 className="text-small font-semibold">Estilo dos cards</h2>
                   <p className="text-caption text-ink-muted">
-                    Efeitos de transparência (Vidro) e Brilhante, preenchimento,
-                    densidade e arredondamento dos cantos.
+                    Escolha o formato dos botões da sua página.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  {limits.customTheme && hasCardOverrides && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={resetCardsToTemplate}
-                    >
-                      Restaurar padrão
-                    </Button>
-                  )}
-                  {!limits.customTheme && (
-                    <Link
-                      href="/app/plano"
-                      className="inline-flex min-h-11 items-center gap-1.5"
-                    >
-                      <Badge variant="pro">
-                        <Icon name="lock" size={12} />
-                        Pro
-                      </Badge>
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              {!limits.customTheme ? (
-                <div className="flex flex-col gap-3 rounded-[8px] border border-dashed border-line-strong bg-paper p-4">
-                  <p className="text-small text-ink-muted">
-                    No plano Grátis, os cards seguem o formato padrão em barra
-                    (logo, texto do botão e seta). No <strong>Pro</strong>, você
-                    libera:
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5 opacity-60 sm:grid-cols-3">
-                    <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
-                      <Icon name="lock" size={14} /> Vidro e Brilhante
-                    </div>
-                    <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
-                      <Icon name="lock" size={14} /> Cards 1×1 e 2×2 no grid
-                    </div>
-                    <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
-                      <Icon name="lock" size={14} /> Preenchimento e Contorno
-                    </div>
-                    <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
-                      <Icon name="lock" size={14} /> Densidade do card
-                    </div>
-                    <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-caption">
-                      <Icon name="lock" size={14} /> Cantos (0–32 px)
-                    </div>
-                  </div>
+                {!limits.customTheme && (
                   <Link
                     href="/app/plano"
-                    className="self-start text-small font-semibold underline underline-offset-2"
+                    className="inline-flex min-h-11 items-center text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
                   >
-                    Desbloquear customização de cards no Pro →
+                    Mais estilos no Pro
                   </Link>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-2">
-                    <span className="text-small font-semibold">
-                      Efeito visual (Vidro / Brilhante)
-                    </span>
-                    <Segmented<CardEffect>
-                      label="Efeito dos cards"
-                      value={theme.cardEffect ?? tplDefaults.cards.cardEffect}
-                      onChange={(cardEffect) =>
-                        setTheme((p) => ({ ...p, cardEffect }))
-                      }
-                      options={(Object.keys(CARD_EFFECTS) as CardEffect[]).map(
-                        (k) => ({
-                          value: k,
-                          label: CARD_EFFECTS[k],
-                        }),
-                      )}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <span className="text-small font-semibold">
-                      Preenchimento dos cards
-                    </span>
-                    <Segmented<CardFill>
-                      label="Preenchimento dos cards"
-                      value={theme.cardFill ?? tplDefaults.cards.cardFill}
-                      onChange={(cardFill) =>
-                        setTheme((p) => ({ ...p, cardFill }))
-                      }
-                      options={(Object.keys(CARD_FILLS) as CardFill[]).map(
-                        (k) => ({
-                          value: k,
-                          label: CARD_FILLS[k],
-                        }),
-                      )}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <span className="text-small font-semibold">
-                      Densidade / Tamanho interno
-                    </span>
-                    <Segmented<CardSize>
-                      label="Tamanho dos cards"
-                      value={theme.cardSize ?? tplDefaults.cards.cardSize}
-                      onChange={(cardSize) =>
-                        setTheme((p) => ({ ...p, cardSize }))
-                      }
-                      options={(Object.keys(CARD_SIZES) as CardSize[]).map(
-                        (k) => ({
-                          value: k,
-                          label: CARD_SIZES[k].label,
-                        }),
-                      )}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-small font-semibold">
-                        Arredondamento dos cantos:{" "}
-                        {theme.radius ?? tplDefaults.cards.radius}px
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          { label: "Reto", val: 6 },
-                          { label: "Suave", val: 16 },
-                          { label: "Grade", val: 22 },
-                          { label: "Cápsula", val: 32 },
-                        ].map((preset) => (
-                          <button
-                            key={preset.val}
-                            type="button"
-                            onClick={() =>
-                              setTheme((p) => ({ ...p, radius: preset.val }))
-                            }
-                            className={`min-h-9 cursor-pointer rounded-[8px] border px-3 py-1 text-[12px] font-semibold ${
-                              (theme.radius ?? tplDefaults.cards.radius) ===
-                              preset.val
-                                ? "border-ink bg-ink text-paper"
-                                : "border-line bg-paper text-ink-muted hover:text-ink"
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <input
-                      type="range"
-                      aria-label="Arredondamento dos cantos"
-                      min={RADIUS.min}
-                      max={RADIUS.max}
-                      step={RADIUS.step}
-                      value={theme.radius ?? tplDefaults.cards.radius}
-                      onChange={(e) =>
-                        setTheme((p) => ({
-                          ...p,
-                          radius: Number(e.target.value),
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* Atalho para redimensionamento na grade e drag-and-drop individual */}
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-surface p-5">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-small font-semibold">
-                  Ordem e tamanho de cada card na grade (2×1, 1×1, 2×2)
-                </h3>
-                <p className="text-caption text-ink-muted">
-                  Reordene arrastando e escolha o tamanho individual de cada
-                  link na aba Minha página.
-                </p>
+                )}
               </div>
-              <Link
-                href="/app/pagina"
-                className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-line-strong bg-paper px-3.5 text-small font-semibold text-ink no-underline hover:border-ink"
+              <div
+                role="group"
+                aria-label="Estilo dos cards"
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3"
               >
-                Organizar cards →
-              </Link>
+                {CARD_STYLE_KEYS.map((key) => (
+                  <CardStyleOption
+                    key={key}
+                    styleKey={key}
+                    palette={previewTheme.palette}
+                    locked={!limits.customTheme && key !== DEFAULT_CARD_STYLE}
+                    selected={previewTheme.cardStyle === key}
+                    onSelect={() => setTheme((p) => ({ ...p, cardStyle: key }))}
+                  />
+                ))}
+              </div>
             </section>
           </div>
         )}

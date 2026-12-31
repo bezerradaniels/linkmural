@@ -3,8 +3,28 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+  type UniqueIdentifier,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
   createLinkAction,
   deleteLinkAction,
+  reorderLinksAction,
   restoreLinkAction,
   updateLinkAction,
   updatePageActionsAction,
@@ -31,7 +51,12 @@ import {
   cx,
   useToast,
 } from "@/components/ui";
-import { detectLink, detectPixKey, linkUrlSchema, type PixType } from "@/lib/link-detect";
+import {
+  detectLink,
+  detectPixKey,
+  linkUrlSchema,
+  type PixType,
+} from "@/lib/link-detect";
 import {
   LINK_MODAL_PRESETS,
   PIX_KEY_TYPES,
@@ -52,7 +77,6 @@ import {
   parseServiceData,
   type GalleryImage,
 } from "@/lib/rich-blocks";
-import type { LinkSize } from "@/lib/styles";
 import { hasUtmParams } from "@/lib/utm";
 import { createClient } from "@/utils/supabase/client";
 import type { Tables } from "@/utils/supabase/types";
@@ -65,9 +89,9 @@ const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 function blockTypeBadge(kind: LinkRow["kind"]): string | null {
-  if (kind === "gallery") return "Galeria · Studio";
-  if (kind === "youtube") return "YouTube · Studio";
-  if (kind === "service") return "Serviço · Studio";
+  if (kind === "gallery") return "Galeria";
+  if (kind === "youtube") return "YouTube";
+  if (kind === "service") return "Serviço";
   return null;
 }
 
@@ -99,14 +123,35 @@ function LinkRowCard({
 }) {
   const richBadge = blockTypeBadge(link.kind);
   const isRich = isRichBlockKind(link.kind);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: link.id });
 
   return (
     <div
-      className={`flex items-center justify-between gap-2.5 rounded-[16px] border bg-surface p-3.5 transition-shadow ${
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={`${isDragging ? "relative z-10 shadow-lg" : ""} flex items-center justify-between gap-2.5 rounded-[16px] border bg-surface p-3.5 transition-shadow ${
         link.active ? "border-line" : "border-line opacity-65"
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={`Mover ${link.title}`}
+          className="-mx-2 grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-md text-ink-muted hover:text-ink active:cursor-grabbing"
+        >
+          <Icon name="grip" size={16} />
+        </button>
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-paper text-ink">
           <LinkIconGlyph iconRef={link.icon} size={20} />
         </span>
@@ -197,7 +242,6 @@ type ModalDraft = {
   url: string;
   icon: string;
   featured: boolean;
-  size: LinkSize;
   // Gallery fields
   images: GalleryImage[];
   newImageUrl: string;
@@ -251,7 +295,6 @@ export function LinksEditor({
     url: "",
     icon: "lm:link",
     featured: false,
-    size: "2x1",
     images: [],
     newImageUrl: "",
     newImageCaption: "",
@@ -282,12 +325,12 @@ export function LinksEditor({
   }, []);
 
   function openCreateBlock(kind: BlockModalType = "link") {
-    if (kind !== "link" && !limits.businessFeatures) {
+    if (kind !== "link" && !limits.richBlocks) {
       toast({
         message:
-          "Galeria, Vídeo do YouTube e Card de Serviços são do plano Studio.",
+          "Galeria, vídeo do YouTube e card de serviço são do plano Pro.",
         action: {
-          label: "Ver Studio",
+          label: "Ver o Pro",
           onClick: () => {
             window.location.href = "/app/plano";
           },
@@ -326,7 +369,6 @@ export function LinksEditor({
               ? "lm:star"
               : "lm:link",
       featured: false,
-      size: kind === "link" ? "2x1" : "2x2",
       images: [],
       newImageUrl: "",
       newImageCaption: "",
@@ -349,8 +391,7 @@ export function LinksEditor({
         ? parseServiceData(link.data)
         : { price: "", duration: "", ctaLabel: "Solicitar", badge: "" };
 
-    const detectedPix =
-      blockKind === "link" ? detectPixKey(link.url) : null;
+    const detectedPix = blockKind === "link" ? detectPixKey(link.url) : null;
     const isPix =
       blockKind === "link" &&
       (link.icon === "si:pix" || link.kind === "pix" || Boolean(detectedPix));
@@ -375,8 +416,6 @@ export function LinksEditor({
             : link.url,
       icon: link.icon ?? "lm:link",
       featured: link.featured,
-      size:
-        link.size === "1x1" || link.size === "2x2" ? link.size : "2x1",
       images: gallery.images,
       newImageUrl: "",
       newImageCaption: "",
@@ -419,9 +458,7 @@ export function LinksEditor({
     });
   }
 
-  function handleUploadGalleryPhoto(
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) {
+  function handleUploadGalleryPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (draft.images.length >= 10) {
@@ -623,7 +660,6 @@ export function LinksEditor({
           url: resolvedUrl,
           icon: draft.icon,
           featured: draft.featured,
-          size: draft.size,
           data: payloadData,
         });
         if (!res.ok) {
@@ -733,10 +769,6 @@ export function LinksEditor({
                   featured: target.featured,
                   position: target.position,
                   active: target.active,
-                  size:
-                    target.size === "1x1" || target.size === "2x2"
-                      ? target.size
-                      : "2x1",
                   data: target.data,
                 });
                 if (restored.ok && restored.data) {
@@ -760,6 +792,44 @@ export function LinksEditor({
     });
   }
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const placeOf = (id: UniqueIdentifier) =>
+    `posição ${links.findIndex((l) => l.id === id) + 1} de ${links.length}`;
+  const dragAnnouncements: Announcements = {
+    onDragStart: ({ active }) => `Movendo o link da ${placeOf(active.id)}.`,
+    onDragOver: ({ over }) => (over ? `Agora na ${placeOf(over.id)}.` : ""),
+    onDragEnd: ({ over }) => (over ? `Solto na ${placeOf(over.id)}.` : ""),
+    onDragCancel: () => "Movimento cancelado.",
+  };
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+    const previous = links;
+    const from = links.findIndex((l) => l.id === active.id);
+    const to = links.findIndex((l) => l.id === over.id);
+    if (from < 0 || to < 0) return;
+    const next = arrayMove(links, from, to).map((l, position) => ({
+      ...l,
+      position,
+    }));
+    setLinks(next);
+    startSaving(async () => {
+      const res = await reorderLinksAction(next.map((l) => l.id));
+      if (res.ok) {
+        toast("Ordem salva");
+      } else {
+        setLinks(previous);
+        toast(res.error);
+      }
+    });
+  }
+
   function handleToggleAction(key: keyof PageActions, checked: boolean) {
     const next = { ...actions, [key]: checked };
     setActions(next);
@@ -775,9 +845,8 @@ export function LinksEditor({
   }
 
   const featuredLink =
-    links.find(
-      (l) => l.featured && l.active && !isRichBlockKind(l.kind),
-    ) ?? null;
+    links.find((l) => l.featured && l.active && !isRichBlockKind(l.kind)) ??
+    null;
 
   const livePreviewPage: PublicPage = {
     ...previewBase,
@@ -794,7 +863,6 @@ export function LinksEditor({
         icon: l.icon,
         featured: l.featured,
         position: l.position,
-        size: l.size,
         data: l.data,
       })),
   };
@@ -825,8 +893,8 @@ export function LinksEditor({
               Página e links
             </h1>
             <p className="text-small text-ink-muted">
-              Adicione links e blocos ricos, redimensione no Bento Grid e
-              arraste para ordenar.
+              Adicione links, fotos, vídeo e serviços, e arraste para mudar a
+              ordem.
             </p>
           </div>
           <button
@@ -840,96 +908,100 @@ export function LinksEditor({
         </div>
 
         {/* Free plan link counter */}
-        {limits.maxLinks !== null && (() => {
-          const atLimit = links.length >= limits.maxLinks;
-          const remaining = Math.max(0, limits.maxLinks - links.length);
-          const pct = Math.min(100, Math.round((links.length / limits.maxLinks) * 100));
-          return (
-            <div className="relative overflow-hidden rounded-[16px] border border-line bg-surface p-4 shadow-sm">
-              <div
-                aria-hidden="true"
-                className={cx(
-                  "pointer-events-none absolute -top-10 -left-10 size-40 rounded-full opacity-55 blur-2xl",
-                  atLimit ? "bg-warning-soft" : "bg-accent-soft",
-                )}
-              />
-              <div className="relative flex items-start gap-3.5">
-                <span
+        {limits.maxLinks !== null &&
+          (() => {
+            const atLimit = links.length >= limits.maxLinks;
+            const remaining = Math.max(0, limits.maxLinks - links.length);
+            const pct = Math.min(
+              100,
+              Math.round((links.length / limits.maxLinks) * 100),
+            );
+            return (
+              <div className="relative overflow-hidden rounded-[16px] border border-line bg-surface p-4 shadow-sm">
+                <div
+                  aria-hidden="true"
                   className={cx(
-                    "grid size-10 shrink-0 place-items-center rounded-full bg-surface shadow-sm ring-1 ring-line",
+                    "pointer-events-none absolute -top-10 -left-10 size-40 rounded-full opacity-55 blur-2xl",
+                    atLimit ? "bg-warning-soft" : "bg-accent-soft",
                   )}
-                >
+                />
+                <div className="relative flex items-start gap-3.5">
                   <span
                     className={cx(
-                      "grid size-7 place-items-center rounded-full",
-                      atLimit
-                        ? "bg-warning text-white"
-                        : "bg-action text-on-action",
+                      "grid size-10 shrink-0 place-items-center rounded-full bg-surface shadow-sm ring-1 ring-line",
                     )}
                   >
-                    <Icon name={atLimit ? "warning" : "link"} size={14} />
-                  </span>
-                </span>
-
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                    <p className="text-small font-semibold text-ink">
-                      {links.length} de {limits.maxLinks} links no{" "}
-                      <span className="text-accent-text">Grátis</span>
-                    </p>
-                    <span className="text-caption font-medium text-ink-muted tabular-nums">
-                      {pct}% usado
-                    </span>
-                  </div>
-
-                  <p className="text-caption text-ink-muted">
-                    {atLimit
-                      ? "Você atingiu o limite do plano gratuito."
-                      : remaining === 1
-                        ? "Resta 1 link disponível no seu plano."
-                        : `Restam ${remaining} links disponíveis no seu plano.`}
-                  </p>
-
-                  <div
-                    role="progressbar"
-                    aria-label="Links usados"
-                    aria-valuenow={links.length}
-                    aria-valuemin={0}
-                    aria-valuemax={limits.maxLinks}
-                    className="h-2 w-full overflow-hidden rounded-full bg-line/70"
-                  >
-                    <div
+                    <span
                       className={cx(
-                        "h-full rounded-full transition-[width] duration-300 ease-out",
-                        atLimit ? "bg-warning" : "bg-action",
+                        "grid size-7 place-items-center rounded-full",
+                        atLimit
+                          ? "bg-warning text-white"
+                          : "bg-action text-on-action",
                       )}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 text-caption">
-                    <span className="text-ink-muted">
-                      {atLimit ? "Limite atingido" : "Plano Grátis"}
-                    </span>
-                    <Link
-                      href="/app/plano"
-                      className="font-semibold text-accent-text underline-offset-2 hover:underline"
                     >
+                      <Icon name={atLimit ? "warning" : "link"} size={14} />
+                    </span>
+                  </span>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <p className="text-small font-semibold text-ink">
+                        {links.length} de {limits.maxLinks} links no{" "}
+                        <span className="text-accent-text">Grátis</span>
+                      </p>
+                      <span className="text-caption font-medium text-ink-muted tabular-nums">
+                        {pct}% usado
+                      </span>
+                    </div>
+
+                    <p className="text-caption text-ink-muted">
                       {atLimit
-                        ? "Desbloquear ilimitados no Pro →"
-                        : "Fazer upgrade →"}
-                    </Link>
+                        ? "Você atingiu o limite do plano gratuito."
+                        : remaining === 1
+                          ? "Resta 1 link disponível no seu plano."
+                          : `Restam ${remaining} links disponíveis no seu plano.`}
+                    </p>
+
+                    <div
+                      role="progressbar"
+                      aria-label="Links usados"
+                      aria-valuenow={links.length}
+                      aria-valuemin={0}
+                      aria-valuemax={limits.maxLinks}
+                      className="h-2 w-full overflow-hidden rounded-full bg-line/70"
+                    >
+                      <div
+                        className={cx(
+                          "h-full rounded-full transition-[width] duration-300 ease-out",
+                          atLimit ? "bg-warning" : "bg-action",
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-caption">
+                      <span className="text-ink-muted">
+                        {atLimit ? "Limite atingido" : "Plano Grátis"}
+                      </span>
+                      <Link
+                        href="/app/plano"
+                        className="font-semibold text-accent-text underline-offset-2 hover:underline"
+                      >
+                        {atLimit
+                          ? "Desbloquear ilimitados no Pro →"
+                          : "Fazer upgrade →"}
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
 
         {downgraded && links.some((l) => !l.active) && (
           <Alert tone="warning" title="Links pausados no retorno ao Grátis">
-            Links acima do limite de 5 foram pausados automaticamente (nenhum foi
-            apagado). Para reativar todos de uma vez, volte para o{" "}
+            Links acima do limite de 5 foram pausados automaticamente (nenhum
+            foi apagado). Para reativar todos de uma vez, volte para o{" "}
             <Link href="/app/plano" className="font-semibold underline">
               plano Pro →
             </Link>
@@ -952,7 +1024,7 @@ export function LinksEditor({
               Seus cards e blocos ({links.length})
             </h2>
             <span className="text-caption text-ink-muted">
-              Segure e arraste para misturar e reordenar
+              Arraste para mudar a ordem
             </span>
           </div>
 
@@ -969,65 +1041,82 @@ export function LinksEditor({
               }
             />
           ) : (
-            <div className="flex flex-col gap-2.5">
-              {links.map((link) => (
-                <LinkRowCard
-                  key={link.id}
-                  link={link}
-                  onEdit={openEdit}
-                  onToggleActive={handleToggleActive}
-                  onToggleFeatured={handleToggleFeatured}
-                  onRequestDelete={setDeleteTarget}
-                />
-              ))}
-            </div>
+            <DndContext
+              id="links-order"
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+              accessibility={{
+                announcements: dragAnnouncements,
+                screenReaderInstructions: {
+                  draggable:
+                    "Para mover, aperte espaço, use as setas para cima e para baixo e aperte espaço de novo para soltar. Esc cancela.",
+                },
+              }}
+            >
+              <SortableContext
+                items={links.map((l) => l.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="flex flex-col gap-2.5">
+                  {links.map((link) => (
+                    <LinkRowCard
+                      key={link.id}
+                      link={link}
+                      onEdit={openEdit}
+                      onToggleActive={handleToggleActive}
+                      onToggleFeatured={handleToggleFeatured}
+                      onRequestDelete={setDeleteTarget}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
           )}
         </section>
 
-        {/* Studio Rich Blocks Toolbar */}
+        {/* Rich blocks toolbar */}
         <section className="flex flex-col gap-3 rounded-[16px] border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="text-small font-semibold">
-                Blocos ricos no Bento Grid
+                Fotos, vídeo e serviços
               </span>
               <Badge variant="pro">
-                {!limits.businessFeatures && <Icon name="lock" size={11} />}
-                Studio
+                {!limits.richBlocks && <Icon name="lock" size={11} />}
+                Pro
               </Badge>
             </div>
-            {!limits.businessFeatures && (
+            {!limits.richBlocks && (
               <Link
                 href="/app/plano"
                 className="text-caption font-semibold text-ink underline underline-offset-2"
               >
-                Conhecer o plano Studio →
+                Conhecer o plano Pro →
               </Link>
             )}
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {(
-              [
-                {
-                  kind: "gallery" as const,
-                  title: "Galeria (Carrossel)",
-                  desc: "Fotos deslizáveis de produtos ou portfólio",
-                  icon: "lm:grid",
-                },
-                {
-                  kind: "youtube" as const,
-                  title: "Vídeo do YouTube",
-                  desc: "Player 16:9 embutido direto na página",
-                  icon: "si:youtube",
-                },
-                {
-                  kind: "service" as const,
-                  title: "Card de Serviço",
-                  desc: "Título, descrição, preço, duração e CTA",
-                  icon: "lm:star",
-                },
-              ]
-            ).map((b) => (
+            {[
+              {
+                kind: "gallery" as const,
+                title: "Galeria (Carrossel)",
+                desc: "Fotos deslizáveis de produtos ou portfólio",
+                icon: "lm:grid",
+              },
+              {
+                kind: "youtube" as const,
+                title: "Vídeo do YouTube",
+                desc: "Player 16:9 embutido direto na página",
+                icon: "si:youtube",
+              },
+              {
+                kind: "service" as const,
+                title: "Card de Serviço",
+                desc: "Título, descrição, preço, duração e CTA",
+                icon: "lm:star",
+              },
+            ].map((b) => (
               <button
                 key={b.kind}
                 type="button"
@@ -1042,7 +1131,7 @@ export function LinksEditor({
                     <span className="truncate text-small font-semibold text-ink">
                       + {b.title}
                     </span>
-                    {!limits.businessFeatures && (
+                    {!limits.richBlocks && (
                       <Icon
                         name="lock"
                         size={12}
@@ -1083,38 +1172,55 @@ export function LinksEditor({
             </div>
           ) : (
             <p className="text-small text-ink-muted">
-              Toque no ícone de alfinete em qualquer link abaixo para destacá-lo
-              no topo da página.
+              Toque no ícone de alfinete em qualquer link para destacá-lo no
+              topo da página.
             </p>
           )}
         </section>
 
         {/* Contact shortcuts */}
         <section className="flex flex-col gap-2 rounded-[16px] border border-line bg-surface p-4">
-          <h2 className="text-small font-semibold">Atalhos de contato</h2>
-          <p className="text-caption text-ink-muted">
-            Escolha quais botões rápidos aparecem quando você preencher os dados
-            em Informações.
-          </p>
-          <div className="mt-1 flex flex-col divide-y divide-line">
-            <Switch
-              label="WhatsApp"
-              checked={actions.whatsapp}
-              onChange={(e) => handleToggleAction("whatsapp", e.target.checked)}
-            />
-            <Switch
-              label="Salvar contato (.vcf)"
-              checked={actions.contact}
-              onChange={(e) => handleToggleAction("contact", e.target.checked)}
-            />
-            <Switch
-              label="Como chegar (mapa)"
-              checked={actions.directions}
-              onChange={(e) =>
-                handleToggleAction("directions", e.target.checked)
-              }
-            />
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-small font-semibold">Botões rápidos</h2>
+            {!limits.quickActions && (
+              <Link
+                href="/app/plano"
+                className="inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-accent-text underline-offset-2 hover:underline"
+              >
+                <Icon name="lock" size={12} />
+                Disponível no Pro
+              </Link>
+            )}
           </div>
+          <p className="text-caption text-ink-muted">
+            WhatsApp, salvar contato e como chegar, com os dados que você
+            preencheu em Informações.
+          </p>
+          {limits.quickActions && (
+            <div className="mt-1 flex flex-col divide-y divide-line">
+              <Switch
+                label="WhatsApp"
+                checked={actions.whatsapp}
+                onChange={(e) =>
+                  handleToggleAction("whatsapp", e.target.checked)
+                }
+              />
+              <Switch
+                label="Salvar contato (.vcf)"
+                checked={actions.contact}
+                onChange={(e) =>
+                  handleToggleAction("contact", e.target.checked)
+                }
+              />
+              <Switch
+                label="Como chegar (mapa)"
+                checked={actions.directions}
+                onChange={(e) =>
+                  handleToggleAction("directions", e.target.checked)
+                }
+              />
+            </div>
+          )}
         </section>
       </div>
 
@@ -1140,7 +1246,7 @@ export function LinksEditor({
               loading={saving}
               disabled={uploadingPhoto}
             >
-              {saving ? "Salvando…" : "Salvar no grid"}
+              {saving ? "Salvando…" : "Salvar"}
             </Button>
           </>
         }
@@ -1158,7 +1264,7 @@ export function LinksEditor({
           )}
 
           {/* Block Type Switcher when creating new */}
-          {!draft.id && limits.businessFeatures && (
+          {!draft.id && limits.richBlocks && (
             <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-line bg-paper p-1">
               {(
                 [
@@ -1183,7 +1289,6 @@ export function LinksEditor({
                             : t.id === "service"
                               ? "lm:star"
                               : "lm:link",
-                      size: t.id === "link" ? "2x1" : "2x2",
                       error: undefined,
                     }))
                   }
@@ -1364,8 +1469,7 @@ export function LinksEditor({
                 }
                 prefix={
                   draft.blockKind === "link" &&
-                  (draft.slotKind === "whatsapp" ||
-                    draft.pixType === "phone")
+                  (draft.slotKind === "whatsapp" || draft.pixType === "phone")
                     ? "+55"
                     : undefined
                 }
@@ -1407,7 +1511,7 @@ export function LinksEditor({
                 <button
                   type="button"
                   onClick={() => setUtmModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 self-start cursor-pointer text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+                  className="inline-flex cursor-pointer items-center gap-1.5 self-start text-caption font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
                 >
                   <Icon
                     name={hasUtmParams(draft.url) ? "check" : "link"}
@@ -1662,7 +1766,9 @@ export function LinksEditor({
                 : prev.title,
             error: undefined,
           }));
-          toast(hasUtmParams(nextUrl) ? "Link com UTM gerado" : "UTMs removidos");
+          toast(
+            hasUtmParams(nextUrl) ? "Link com UTM gerado" : "UTMs removidos",
+          );
         }}
       />
 

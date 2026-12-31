@@ -19,12 +19,7 @@ import {
 } from "@/components/ui";
 import { DAYS, parseHours, type DayKey, type Hours } from "@/lib/hours";
 import { formatWhatsappInputMask } from "@/lib/onboarding-links";
-import {
-  STYLES,
-  STYLE_KEYS,
-  type StyleKey,
-  type TemplateKey,
-} from "@/lib/styles";
+import { STYLES, STYLE_KEYS, type StyleKey } from "@/lib/styles";
 import { parseTheme } from "@/lib/theme";
 
 export type ChecklistModalKind =
@@ -58,7 +53,6 @@ type BaseInfo = {
 };
 
 type BaseAppearance = {
-  template: TemplateKey;
   style: StyleKey;
   theme: unknown;
   show_branding: boolean;
@@ -267,7 +261,6 @@ export function HomeChecklistCard({
     setError(null);
     startSave(async () => {
       const res = await saveAppearanceAction({
-        template: appearance.template,
         style: selectedStyle,
         theme: parseTheme(appearance.theme),
         show_branding: appearance.show_branding,
@@ -348,7 +341,7 @@ export function HomeChecklistCard({
     <>
       <section
         style={{ animationDelay: "210ms" }}
-        className="animate-rise flex flex-col gap-3.5 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
+        className="flex animate-rise flex-col gap-3.5 rounded-[16px] border border-line/70 bg-surface p-5 shadow-sm"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
@@ -446,11 +439,7 @@ export function HomeChecklistCard({
           }}
         />
         <div className="flex flex-col items-center gap-3 py-2">
-          <Avatar
-            src={avatarUrl}
-            name={info.business_name || slug}
-            size={64}
-          />
+          <Avatar src={avatarUrl} name={info.business_name || slug} size={64} />
           {error && <p className="text-caption text-negative">{error}</p>}
         </div>
       </Dialog>
@@ -490,7 +479,9 @@ export function HomeChecklistCard({
             className="w-full rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-action focus:shadow-[0_0_0_1px_var(--action)] focus:outline-none"
           />
           <div className="flex items-center justify-between text-caption text-ink-muted">
-            <span>{error ? <span className="text-negative">{error}</span> : null}</span>
+            <span>
+              {error ? <span className="text-negative">{error}</span> : null}
+            </span>
             <span className="tabular-nums">{bio.trim().length}/160</span>
           </div>
         </div>
@@ -512,7 +503,11 @@ export function HomeChecklistCard({
               loading={saving}
               onClick={() =>
                 saveInfoPatch(
-                  { whatsapp: whatsapp ? `55${whatsapp.replace(/\D/g, "")}` : "" },
+                  {
+                    whatsapp: whatsapp
+                      ? `55${whatsapp.replace(/\D/g, "")}`
+                      : "",
+                  },
                   "WhatsApp salvo!",
                 )
               }
@@ -704,7 +699,11 @@ export function HomeChecklistCard({
             <Button variant="ghost" onClick={closeModal} disabled={saving}>
               Cancelar
             </Button>
-            <Button variant="primary" loading={saving} onClick={handleSaveStyle}>
+            <Button
+              variant="primary"
+              loading={saving}
+              onClick={handleSaveStyle}
+            >
               Aplicar estilo
             </Button>
           </>

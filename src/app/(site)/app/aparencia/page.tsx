@@ -18,7 +18,6 @@ export default async function AparenciaPage() {
     <AppearanceForm
       userId={userId}
       pageId={page.id}
-      initialTemplate={page.template}
       initialStyle={page.style}
       initialTheme={parseTheme(page.theme)}
       initialShowBranding={page.show_branding}

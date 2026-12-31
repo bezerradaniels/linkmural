@@ -41,7 +41,18 @@ async function getOwnedPage(
   return data;
 }
 
-const linkSizeSchema = z.enum(["2x1", "1x1", "2x2"]);
+async function ownerPlan(
+  supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
+  userId: string,
+) {
+  const { data } = await supabase
+    .from("profiles")
+    .select("plan")
+    .eq("id", userId)
+    .maybeSingle();
+  return planInfo(data?.plan);
+}
+
 const blockKindSchema = z.enum(["link", "gallery", "youtube", "service"]);
 
 const linkInputSchema = z.object({
@@ -54,7 +65,6 @@ const linkInputSchema = z.object({
     .regex(/^(si|lm):[a-z0-9-]+$/)
     .optional(),
   featured: z.boolean().optional().default(false),
-  size: linkSizeSchema.optional().default("2x1"),
   data: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -79,21 +89,18 @@ export async function createLinkAction(
     .eq("id", userId)
     .maybeSingle();
   const planLimits = planInfo(prof?.plan);
-  const canResize = planLimits.customTheme;
   const blockKind = parsed.data.blockKind;
 
-  if (isRichBlockKind(blockKind) && !planLimits.businessFeatures) {
+  if (isRichBlockKind(blockKind) && !planLimits.richBlocks) {
     return {
       ok: false,
-      error:
-        "Galeria, Vídeo do YouTube e Card de Serviços são exclusivos do plano Studio.",
+      error: "Galeria, vídeo do YouTube e card de serviço são do plano Pro.",
     };
   }
 
   let resolvedKind: Tables<"links">["kind"] = "link";
   let resolvedUrl = parsed.data.url;
   let resolvedIcon = parsed.data.icon ?? "lm:link";
-  let resolvedSize = canResize ? parsed.data.size : "2x1";
   let resolvedData: Json = {};
 
   if (blockKind === "gallery") {
@@ -109,7 +116,6 @@ export async function createLinkAction(
     resolvedKind = "gallery";
     resolvedUrl = "https://linkmural.com/#galeria";
     resolvedIcon = parsed.data.icon ?? "lm:grid";
-    resolvedSize = parsed.data.size === "1x1" ? "1x1" : "2x2";
     resolvedData = gParsed.data as unknown as Json;
   } else if (blockKind === "youtube") {
     const videoId = extractYoutubeId(parsed.data.url);
@@ -123,7 +129,6 @@ export async function createLinkAction(
     resolvedKind = "youtube";
     resolvedUrl = `https://www.youtube.com/watch?v=${videoId}`;
     resolvedIcon = "si:youtube";
-    resolvedSize = parsed.data.size === "1x1" ? "1x1" : "2x2";
     resolvedData = { videoId };
   } else if (blockKind === "service") {
     const sParsed = serviceDataSchema.safeParse(parsed.data.data ?? {});
@@ -155,7 +160,6 @@ export async function createLinkAction(
     resolvedKind = "service";
     resolvedUrl = detected.url;
     resolvedIcon = parsed.data.icon ?? "lm:star";
-    resolvedSize = parsed.data.size === "1x1" ? "1x1" : "2x2";
     resolvedData = sParsed.data as unknown as Json;
   } else {
     const urlCheck = linkUrlSchema.safeParse(parsed.data.url);
@@ -187,8 +191,7 @@ export async function createLinkAction(
     .maybeSingle();
 
   const nextPosition = (last?.position ?? -1) + 1;
-  const allowFeatured =
-    parsed.data.featured && !isRichBlockKind(resolvedKind);
+  const allowFeatured = parsed.data.featured && !isRichBlockKind(resolvedKind);
 
   if (allowFeatured) {
     await supabase
@@ -208,7 +211,6 @@ export async function createLinkAction(
       url: resolvedUrl,
       icon: resolvedIcon,
       featured: allowFeatured,
-      size: resolvedSize,
       data: resolvedData,
       position: nextPosition,
       active: true,
@@ -261,7 +263,6 @@ const updateLinkSchema = z.object({
     .optional(),
   active: z.boolean().optional(),
   featured: z.boolean().optional(),
-  size: linkSizeSchema.optional(),
   data: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -288,15 +289,10 @@ export async function updateLinkAction(
 
   const blockKind = parsed.data.blockKind;
   if (blockKind && isRichBlockKind(blockKind)) {
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("plan")
-      .eq("id", userId)
-      .maybeSingle();
-    if (!planInfo(prof?.plan).businessFeatures) {
+    if (!(await ownerPlan(supabase, userId)).richBlocks) {
       return {
         ok: false,
-        error: "Este bloco é exclusivo do plano Studio.",
+        error: "Este bloco é do plano Pro.",
       };
     }
 
@@ -352,20 +348,6 @@ export async function updateLinkAction(
   }
   if (parsed.data.icon !== undefined) patch.icon = parsed.data.icon;
   if (parsed.data.active !== undefined) patch.active = parsed.data.active;
-  if (parsed.data.size !== undefined) {
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("plan")
-      .eq("id", userId)
-      .maybeSingle();
-    if (!planInfo(prof?.plan).customTheme && parsed.data.size !== "2x1") {
-      return {
-        ok: false,
-        error: "Redimensionar cards no grid é um recurso do plano Pro.",
-      };
-    }
-    patch.size = parsed.data.size;
-  }
   if (parsed.data.featured !== undefined) {
     if (parsed.data.featured) {
       await supabase
@@ -444,7 +426,6 @@ const restoreLinkSchema = z.object({
   featured: z.boolean(),
   position: z.number().int().min(0).max(1000),
   active: z.boolean(),
-  size: linkSizeSchema.optional(),
   data: z.unknown().optional(),
 });
 
@@ -469,6 +450,9 @@ export async function restoreLinkAction(
   let resolvedIcon = parsed.data.icon ?? "lm:link";
 
   if (isRichBlockKind(rawKind)) {
+    if (!(await ownerPlan(supabase, userId)).richBlocks) {
+      return { ok: false, error: "Este bloco é do plano Pro." };
+    }
     resolvedKind = rawKind;
   } else {
     const detected = detectLink(parsed.data.url);
@@ -488,7 +472,6 @@ export async function restoreLinkAction(
       url: resolvedUrl,
       icon: resolvedIcon,
       featured: false,
-      size: parsed.data.size ?? (isRichBlockKind(resolvedKind) ? "2x2" : "2x1"),
       data: (parsed.data.data ?? {}) as Json,
       position: parsed.data.position,
       active: parsed.data.active,
@@ -563,6 +546,10 @@ export async function updatePageActionsAction(
   const { supabase, userId } = await requireUser("/app/pagina");
   const page = await getOwnedPage(supabase, userId);
   if (!page) return { ok: false, error: "Página não encontrada." };
+
+  if (!(await ownerPlan(supabase, userId)).quickActions) {
+    return { ok: false, error: "Os botões rápidos são do plano Pro." };
+  }
 
   const { error } = await supabase
     .from("pages")

@@ -12,7 +12,6 @@ import type { ActionResult } from "./links";
 import { refreshPublicPage } from "./revalidate";
 
 const appearanceSchema = z.object({
-  template: z.enum(["balcao", "mosaico", "cartao"]),
   style: z.enum(STYLE_KEYS as [StyleKey, ...StyleKey[]]),
   theme: themeSchema,
   show_branding: z.boolean(),
@@ -67,7 +66,7 @@ export async function saveAppearanceAction(
 
   // Server-side plan guard:
   // - Free keeps font, palette/background/accent, solid/gradient bg, iconColor, and header (logo/cover) settings.
-  // - Pro+ unlocks doodles/image backgrounds, cardEffect, cardSize, cardFill, radius and show_branding.
+  // - Pro unlocks doodles/image backgrounds, cardStyle and show_branding.
   const t = parsed.data.theme;
   const safeTheme = plan.customTheme
     ? t
@@ -81,15 +80,12 @@ export async function saveAppearanceAction(
           ? { bgType: t.bgType }
           : {}),
         ...(t.bgGradient ? { bgGradient: t.bgGradient } : {}),
-        ...(t.coverHeight ? { coverHeight: t.coverHeight } : {}),
         ...(t.coverStyle ? { coverStyle: t.coverStyle } : {}),
         ...(t.logoShape ? { logoShape: t.logoShape } : {}),
-        ...(t.logoSize ? { logoSize: t.logoSize } : {}),
         ...(t.headerAlign ? { headerAlign: t.headerAlign } : {}),
       };
 
   const patch: TablesUpdate<"pages"> = {
-    template: parsed.data.template,
     style: parsed.data.style,
     theme: safeTheme,
     show_branding: plan.removeBranding ? parsed.data.show_branding : true,

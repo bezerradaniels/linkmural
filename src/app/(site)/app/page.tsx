@@ -132,11 +132,15 @@ export default async function AppHomePage() {
       label: "WhatsApp",
       done: Boolean(page.whatsapp),
     },
-    {
-      id: "hours",
-      label: "Horários",
-      done: Boolean(page.hours),
-    },
+    ...(limits.openingHours
+      ? [
+          {
+            id: "hours" as const,
+            label: "Horários",
+            done: Boolean(page.hours),
+          },
+        ]
+      : []),
     {
       id: "first_link",
       label: "Primeiro link",
@@ -145,7 +149,7 @@ export default async function AppHomePage() {
     {
       id: "style",
       label: "Estilo da página",
-      done: page.onboarding_step >= 7 || page.template !== "balcao",
+      done: page.onboarding_step >= 7,
     },
     {
       id: "copy_link",
@@ -207,14 +211,17 @@ export default async function AppHomePage() {
       )}
 
       {nearLinkLimit && !downgraded && (
-        <Alert tone="warning" title={`${linkCount} de ${limits.maxLinks} links usados`}>
+        <Alert
+          tone="warning"
+          title={`${linkCount} de ${limits.maxLinks} links usados`}
+        >
           <Link href="/app/plano" className="font-semibold underline">
             Assinar Pro para links ilimitados →
           </Link>
         </Alert>
       )}
 
-      {/* Main Responsive Bento Grid */}
+      {/* Main grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* LEFT COLUMN (7 cols) */}
         <div className="flex flex-col gap-5 lg:col-span-7">
@@ -288,7 +295,9 @@ export default async function AppHomePage() {
 
             <KpiSparkCard
               href="/app/pagina"
-              title={limits.maxLinks !== null ? "Links no Grátis" : "Links ativos"}
+              title={
+                limits.maxLinks !== null ? "Links no Grátis" : "Links ativos"
+              }
               value={
                 limits.maxLinks !== null
                   ? `${linkCount}/${limits.maxLinks}`
@@ -311,7 +320,9 @@ export default async function AppHomePage() {
                       value={linkCount}
                       max={limits.maxLinks}
                       label="Uso de links"
-                      tone={linkCount >= limits.maxLinks ? "warning" : "default"}
+                      tone={
+                        linkCount >= limits.maxLinks ? "warning" : "default"
+                      }
                     />
                   </div>
                 ) : undefined
@@ -322,7 +333,7 @@ export default async function AppHomePage() {
           {/* Active Links Preview List (inspired by "Stock Activities" floating cards) */}
           <section
             style={{ animationDelay: "190ms" }}
-            className="animate-rise flex flex-col gap-3"
+            className="flex animate-rise flex-col gap-3"
           >
             <div className="flex items-center justify-between px-1">
               <h2 className="font-display text-body font-semibold tracking-[-0.01em] text-ink">
@@ -423,7 +434,6 @@ export default async function AppHomePage() {
               allow_indexing: page.allow_indexing,
             }}
             appearance={{
-              template: page.template,
               style: page.style,
               theme: page.theme,
               show_branding: page.show_branding,

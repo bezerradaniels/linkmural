@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { parseHours } from "@/lib/hours";
 import { friendlyDbError } from "@/lib/onboarding";
+import { planInfo } from "@/lib/plans";
 import { retargetWhatsappUrl } from "@/lib/panel-helpers";
 import { phoneDigits } from "@/lib/public-actions";
 import { finalizeSlug, isValidSlug } from "@/lib/slug";
@@ -96,13 +97,16 @@ export async function saveInfoAction(
     return { ok: false, error: "Horários inválidos. Confira as faixas." };
   }
 
-  const { data: page } = await supabase
-    .from("pages")
-    .select("id, slug, whatsapp")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const [{ data: page }, { data: profile }] = await Promise.all([
+    supabase
+      .from("pages")
+      .select("id, slug, whatsapp")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("profiles").select("plan").eq("id", userId).maybeSingle(),
+  ]);
 
   if (!page) return { ok: false, error: "Página não encontrada." };
 
@@ -118,7 +122,8 @@ export async function saveInfoAction(
       email: parsed.data.email || null,
       address: parsed.data.address || null,
       city: parsed.data.city || null,
-      hours,
+      // On Free the hours stay as they are: hidden, but back if the owner upgrades.
+      ...(planInfo(profile?.plan).openingHours ? { hours } : {}),
       allow_indexing: parsed.data.allow_indexing,
     })
     .eq("id", page.id);

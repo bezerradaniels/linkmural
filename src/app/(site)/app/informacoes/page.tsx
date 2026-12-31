@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { InfoForm } from "@/components/app/InfoForm";
 import { toPreviewPage } from "@/lib/onboarding";
+import { planInfo } from "@/lib/plans";
 import { getPanelContext } from "@/lib/panel-data";
 import { mediaUrl } from "@/lib/public-page";
 import { siteUrl } from "@/lib/redirect";
@@ -32,6 +33,7 @@ export default async function InformacoesPage() {
       initialAllowIndexing={page.allow_indexing}
       previewBase={toPreviewPage(page, undefined, plan)}
       pageUrl={pageUrl}
+      canUseHours={planInfo(plan).openingHours}
     />
   );
 }

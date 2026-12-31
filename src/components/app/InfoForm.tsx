@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -70,6 +71,7 @@ export function InfoForm({
   initialAllowIndexing,
   previewBase,
   pageUrl,
+  canUseHours,
 }: {
   userId: string;
   pageId: string;
@@ -88,6 +90,8 @@ export function InfoForm({
   initialAllowIndexing: boolean;
   previewBase: PublicPage;
   pageUrl: string;
+  /** Opening hours are a Pro feature. */
+  canUseHours: boolean;
 }) {
   const toast = useToast();
   const [businessName, setBusinessName] = useState(initialBusinessName);
@@ -160,8 +164,7 @@ export function InfoForm({
     if (typeof d.city === "string") setCity(d.city);
     if (d.hoursState && typeof d.hoursState === "object")
       setHoursState(d.hoursState);
-    if (typeof d.allowIndexing === "boolean")
-      setAllowIndexing(d.allowIndexing);
+    if (typeof d.allowIndexing === "boolean") setAllowIndexing(d.allowIndexing);
   }, []);
   const {
     clear: clearInfoDraft,
@@ -512,126 +515,134 @@ export function InfoForm({
               </p>
             </div>
 
-            <div className="flex flex-col divide-y divide-line">
-              {DAY_ORDER.map((day) => {
-                const entry = hoursState[day];
-                return (
-                  <div key={day} className="flex flex-col gap-2.5 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <Switch
-                        label={DAY_NAMES_PT[day]}
-                        checked={entry.enabled}
-                        onChange={(e) =>
-                          updateDay(day, (prev) => ({
-                            ...prev,
-                            enabled: e.target.checked,
-                          }))
-                        }
-                      />
-                      {entry.enabled && entry.ranges.length < 2 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
+            {canUseHours ? (
+              <div className="flex flex-col divide-y divide-line">
+                {DAY_ORDER.map((day) => {
+                  const entry = hoursState[day];
+                  return (
+                    <div key={day} className="flex flex-col gap-2.5 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <Switch
+                          label={DAY_NAMES_PT[day]}
+                          checked={entry.enabled}
+                          onChange={(e) =>
                             updateDay(day, (prev) => ({
                               ...prev,
-                              ranges: [
-                                ...prev.ranges,
-                                { open: "13:30", close: "18:00" },
-                              ],
+                              enabled: e.target.checked,
                             }))
                           }
-                        >
-                          + Intervalo
-                        </Button>
-                      )}
-                    </div>
-
-                    {entry.enabled && (
-                      <div className="flex flex-col gap-2 pl-2">
-                        {entry.ranges.map((range, idx) => (
-                          <div
-                            key={idx}
-                            className="flex flex-wrap items-center gap-2"
+                        />
+                        {entry.enabled && entry.ranges.length < 2 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              updateDay(day, (prev) => ({
+                                ...prev,
+                                ranges: [
+                                  ...prev.ranges,
+                                  { open: "13:30", close: "18:00" },
+                                ],
+                              }))
+                            }
                           >
-                            <input
-                              type="time"
-                              aria-label={`${DAY_NAMES_PT[day]} abertura ${idx + 1}`}
-                              value={range.open}
-                              onChange={(e) =>
-                                updateDay(day, (prev) => ({
-                                  ...prev,
-                                  ranges: prev.ranges.map((r, i) =>
-                                    i === idx
-                                      ? { ...r, open: e.target.value }
-                                      : r,
-                                  ),
-                                }))
-                              }
-                              className="h-11 rounded-md border border-line-strong bg-paper px-3 text-small"
-                            />
-                            <span className="text-small text-ink-muted">
-                              às
-                            </span>
-                            <input
-                              type="time"
-                              aria-label={`${DAY_NAMES_PT[day]} fechamento ${idx + 1}`}
-                              value={range.close}
-                              onChange={(e) =>
-                                updateDay(day, (prev) => ({
-                                  ...prev,
-                                  ranges: prev.ranges.map((r, i) =>
-                                    i === idx
-                                      ? { ...r, close: e.target.value }
-                                      : r,
-                                  ),
-                                }))
-                              }
-                              className="h-11 rounded-md border border-line-strong bg-paper px-3 text-small"
-                            />
-                            {entry.ranges.length > 1 && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`Remover faixa ${idx + 1} de ${DAY_NAMES_PT[day]}`}
-                                onClick={() =>
+                            + Intervalo
+                          </Button>
+                        )}
+                      </div>
+
+                      {entry.enabled && (
+                        <div className="flex flex-col gap-2 pl-2">
+                          {entry.ranges.map((range, idx) => (
+                            <div
+                              key={idx}
+                              className="flex flex-wrap items-center gap-2"
+                            >
+                              <input
+                                type="time"
+                                aria-label={`${DAY_NAMES_PT[day]} abertura ${idx + 1}`}
+                                value={range.open}
+                                onChange={(e) =>
                                   updateDay(day, (prev) => ({
                                     ...prev,
-                                    ranges: prev.ranges.filter(
-                                      (_, i) => i !== idx,
+                                    ranges: prev.ranges.map((r, i) =>
+                                      i === idx
+                                        ? { ...r, open: e.target.value }
+                                        : r,
                                     ),
                                   }))
                                 }
-                              >
-                                <Icon name="close" size={14} />
-                              </Button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                                className="h-11 rounded-md border border-line-strong bg-paper px-3 text-small"
+                              />
+                              <span className="text-small text-ink-muted">
+                                às
+                              </span>
+                              <input
+                                type="time"
+                                aria-label={`${DAY_NAMES_PT[day]} fechamento ${idx + 1}`}
+                                value={range.close}
+                                onChange={(e) =>
+                                  updateDay(day, (prev) => ({
+                                    ...prev,
+                                    ranges: prev.ranges.map((r, i) =>
+                                      i === idx
+                                        ? { ...r, close: e.target.value }
+                                        : r,
+                                    ),
+                                  }))
+                                }
+                                className="h-11 rounded-md border border-line-strong bg-paper px-3 text-small"
+                              />
+                              {entry.ranges.length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={`Remover faixa ${idx + 1} de ${DAY_NAMES_PT[day]}`}
+                                  onClick={() =>
+                                    updateDay(day, (prev) => ({
+                                      ...prev,
+                                      ranges: prev.ranges.filter(
+                                        (_, i) => i !== idx,
+                                      ),
+                                    }))
+                                  }
+                                >
+                                  <Icon name="close" size={14} />
+                                </Button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <Link
+                href="/app/plano"
+                className="inline-flex min-h-11 items-center gap-1.5 self-start text-small font-semibold text-accent-text underline underline-offset-2"
+              >
+                <Icon name="lock" size={14} />
+                Disponível no plano Pro
+              </Link>
+            )}
           </section>
 
           {/* Search Engine Indexing */}
           <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-small font-semibold">
-              Visibilidade no Google
-            </h2>
+            <h2 className="text-small font-semibold">Aparecer no Google</h2>
             <Switch
-              label="Permitir que esta página apareça no Google e outros buscadores"
+              label="Mostrar minha página nas buscas do Google"
               checked={allowIndexing}
               onChange={(e) => setAllowIndexing(e.target.checked)}
             />
             <p className="text-caption text-ink-muted">
-              Para proteger sua privacidade e manter a qualidade das buscas, sua
-              página só entra no Google quando esta opção está ativa e o perfil
-              tem nome, pelo menos 1 link ativo e bio ou contato preenchidos.
+              Ligado, quem procurar pelo seu negócio pode encontrar esta página.
+              Para isso, ela precisa ter nome, pelo menos 1 link ativo e bio ou
+              contato preenchidos. O Google pode levar alguns dias para mostrar.
             </p>
           </section>
 
