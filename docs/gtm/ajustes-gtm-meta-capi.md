@@ -115,7 +115,7 @@ Na verificação de 02/12 (auditoria, seção 9.2), uma variável de JavaScript 
 
 - Use sempre variáveis da camada de dados (DLV) ou de tabela de pesquisa nas tags.
 - Não libere `'unsafe-eval'` na CSP.
-- O PageView não tem `event_id` vindo do push do GTM (`gtm.dom`). Por isso o `layout.tsx` agora faz um push `{ event_id: 'pageview_<uuid>' }` antes do snippet do GTM.
+- O PageView não tem `event_id` vindo do push do GTM (`gtm.dom`). Por isso o `TagManager.tsx` agora faz um push `{ event_id: 'pageview_<uuid>' }` antes do snippet do GTM.
 
 ## O que isso não resolve
 
@@ -127,6 +127,7 @@ Na verificação de 02/12 (auditoria, seção 9.2), uma variável de JavaScript 
 
 ## Já verificado no código do site
 
-- Só o `GTM-MVTM8CWK` é carregado (`src/app/layout.tsx`).
+- O GTM só carrega depois que a pessoa toca em "Aceitar" no aviso de cookies. Para testar no modo Visualizar, aceite primeiro; antes disso nenhuma tag dispara, e os eventos anteriores ao aceite não são enviados.
+- Só o `GTM-MVTM8CWK` é carregado (`src/components/site/TagManager.tsx`, só no site e no painel; as páginas dos clientes não carregam o GTM).
 - `value` sai em reais nos dois eventos (centavos ÷ 100): `SubscribeButton.tsx` (`begin_checkout`) e `app/plano/page.tsx` (`purchase`).
 - O código novo do `dataLayer` está em produção (build do commit `9f71e71`).

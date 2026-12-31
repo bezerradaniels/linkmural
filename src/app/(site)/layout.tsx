@@ -1,3 +1,5 @@
+import { CookieNotice } from "@/components/site/CookieNotice";
+import { TagManager } from "@/components/site/TagManager";
 import { onest } from "@/lib/fonts";
 
 /**
@@ -10,5 +12,11 @@ export default function SiteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className={`${onest.variable} min-h-dvh font-sans`}>{children}</div>;
+  return (
+    <div className={`${onest.variable} min-h-dvh font-sans`}>
+      <TagManager />
+      {children}
+      <CookieNotice />
+    </div>
+  );
 }

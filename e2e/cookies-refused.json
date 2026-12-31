@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "lm_consent",
+      "value": "1.essential.2026-12-31",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

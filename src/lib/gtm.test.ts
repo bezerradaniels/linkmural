@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { saveConsent } from "./consent";
 import { GA_MEASUREMENT_ID, trackGaEvent, type GaEventName } from "./gtm";
 
 const ALL_EVENTS: GaEventName[] = [
@@ -20,12 +21,6 @@ const ALL_EVENTS: GaEventName[] = [
   "link_pagina_copiado",
   "qrcode_baixado",
   "sugestao_enviada",
-  "pagina_publica_visualizada",
-  "link_publico_clicado",
-  "pagina_compartilhada",
-  "qrcode_visualizado",
-  "chave_pix_copiada",
-  "denuncia_enviada",
   "clique_assinar_pro",
   "begin_checkout",
   "purchase",
@@ -36,6 +31,13 @@ const ALL_EVENTS: GaEventName[] = [
 describe("gtm", () => {
   beforeEach(() => {
     delete window.dataLayer;
+    saveConsent("all");
+  });
+
+  it("queues nothing without consent", () => {
+    saveConsent("essential");
+    trackGaEvent("checkout_cancelado", { origem: "painel_plano" });
+    expect(window.dataLayer).toBeUndefined();
   });
 
   it("exports the configured GA4 measurement ID", () => {
@@ -59,8 +61,8 @@ describe("gtm", () => {
   });
 
   it("gives each push its own event_id", () => {
-    trackGaEvent("pagina_compartilhada", { metodo: "copiar_link" });
-    trackGaEvent("pagina_compartilhada", { metodo: "copiar_link" });
+    trackGaEvent("checkout_cancelado", { origem: "painel_plano" });
+    trackGaEvent("checkout_cancelado", { origem: "painel_plano" });
 
     const [a, b] = window.dataLayer ?? [];
     expect(a.event_id).toBeTruthy();
@@ -202,5 +204,14 @@ describe("gtm", () => {
         `missing GTM trigger for ${name}`,
       ).toBe(true);
     }
+  });
+
+  it("keeps third-party tracking off customer pages", () => {
+    const read = (p: string) =>
+      fs.readFileSync(path.join(process.cwd(), p), "utf8");
+    expect(read("src/app/layout.tsx")).not.toMatch(/googletagmanager/);
+    expect(read("src/components/public-page/client.tsx")).not.toMatch(
+      /lib\/gtm/,
+    );
   });
 });

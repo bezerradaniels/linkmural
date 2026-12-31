@@ -4,9 +4,11 @@
  *
  * Event names follow GA4 rules (lowercase ASCII snake_case, <= 40 chars) with
  * friendly Portuguese identifiers so they are easy to read in GA4 reports and
- * GTM. Never send personal data (email, phone, Pix key, IP) in parameters.
+ * GTM. Only our site and panel use them: customer pages (/[slug]) load no GTM.
+ * Never send personal data (email, phone, Pix key, IP) in parameters.
  */
 
+import { readConsent } from "./consent";
 import type { PaidPlan } from "./plans";
 
 export const GA_MEASUREMENT_ID = "G-JQDPFEB2Z9";
@@ -50,7 +52,6 @@ export type GaEventMap = {
   // Painel do usuário
   link_adicionado: {
     icone: string;
-    destaque: "sim" | "nao";
     tipo_link?: string;
   };
   link_removido: {
@@ -80,35 +81,12 @@ export type GaEventMap = {
     slug: string;
   };
   qrcode_baixado: {
-    origem: "onboarding" | "painel" | "pagina_publica";
+    origem: "onboarding" | "painel";
     formato: "png" | "svg";
     slug: string;
   };
   sugestao_enviada: {
     origem: "painel_ajuda";
-  };
-
-  // Página pública
-  pagina_publica_visualizada: {
-    slug: string;
-    estilo: string;
-  };
-  link_publico_clicado: {
-    slug: string;
-    titulo_link: string;
-    tipo_link: string;
-  };
-  pagina_compartilhada: {
-    metodo: "nativo" | "copiar_link";
-  };
-  qrcode_visualizado: {
-    slug: string;
-  };
-  chave_pix_copiada: {
-    slug: string;
-  };
-  denuncia_enviada: {
-    motivo: string;
   };
 
   // Cobrança e Stripe
@@ -194,6 +172,9 @@ type TrackOptions = {
 /**
  * Pushes a typed GA4 event into `window.dataLayer` for GTM to pick up.
  *
+ * Does nothing until the visitor accepts measurement cookies: a queued event
+ * would be sent retroactively as soon as GTM loads.
+ *
  * Every push carries `event_id`. Revenue events (`purchase`, `begin_checkout`)
  * also carry an `ecommerce` object, kept next to the flat `currency`/`value`
  * fields so existing GTM variables keep working.
@@ -203,7 +184,7 @@ export function trackGaEvent<E extends GaEventName>(
   params: GaEventMap[E],
   options: TrackOptions = {},
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || readConsent() !== "all") return;
   window.dataLayer = window.dataLayer || [];
 
   const ecommerce = buildEcommerce(event, params);
