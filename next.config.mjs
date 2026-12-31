@@ -25,6 +25,16 @@ const nextConfig = {
       bodySizeLimit: "3mb",
     },
   },
+  // The visual editor was retired; old bookmarks land on the links screen.
+  async redirects() {
+    return [
+      {
+        source: "/editor/:path*",
+        destination: "/app/pagina",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

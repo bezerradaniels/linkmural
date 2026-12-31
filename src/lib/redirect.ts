@@ -20,7 +20,7 @@ export function siteUrl(): string {
 }
 
 /**
- * Public base URL of the panel (login, sign-up, /app, /editor, /admin). It is
+ * Public base URL of the panel (login, sign-up, /app, /admin). It is
  * its own subdomain when NEXT_PUBLIC_APP_URL is set, else the site itself.
  */
 export function appUrl(): string {

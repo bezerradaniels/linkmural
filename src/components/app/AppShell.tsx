@@ -5,13 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { SignOutForm } from "@/components/app/SignOutForm";
-import {
-  Alert,
-  Avatar,
-  Button,
-  Icon,
-  ToastProvider,
-} from "@/components/ui";
+import { Alert, Avatar, Button, Icon, ToastProvider } from "@/components/ui";
 import type { IconName } from "@/components/ui/icons";
 import type { Plan } from "@/lib/plans";
 
@@ -57,7 +51,6 @@ function isActivePath(pathname: string, href: string) {
 }
 
 export function AppShell({
-  pageId,
   businessName,
   slug,
   avatarUrl,
@@ -68,7 +61,6 @@ export function AppShell({
   isAdmin = false,
   children,
 }: {
-  pageId?: string;
   businessName: string;
   slug: string;
   avatarUrl: string | null;
@@ -81,14 +73,12 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const isFullPreview = pathname === "/app/previa";
-  const editorHref = pageId ? `/editor/${pageId}` : "/editor";
 
   if (isFullPreview) {
     return <ToastProvider>{children}</ToastProvider>;
   }
 
-  const centerActive =
-    isActivePath(pathname, "/editor") || isActivePath(pathname, editorHref);
+  const linksActive = isActivePath(pathname, "/app/pagina");
 
   return (
     <div className="[--toast-offset:88px] lg:[--toast-offset:24px]">
@@ -126,15 +116,6 @@ export function AppShell({
                   {published ? "No ar" : "Rascunho"}
                 </span>
               </div>
-
-              {/* Primary Isolated Editor Entry Point */}
-              <Link
-                href={editorHref}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-small font-semibold text-accent shadow-sm transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-              >
-                <Icon name="edit" size={16} />
-                <span>Editar mural</span>
-              </Link>
 
               <nav aria-label="Menu do painel" className="flex flex-col gap-1">
                 {DESKTOP_NAV.map((item) => {
@@ -223,11 +204,7 @@ export function AppShell({
             {/* Minimal Mobile Header */}
             <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-paper/95 px-4 py-3 backdrop-blur-sm lg:hidden">
               <div className="flex min-w-0 items-center gap-2.5">
-                <Avatar
-                  src={avatarUrl}
-                  name={businessName || slug}
-                  size={32}
-                />
+                <Avatar src={avatarUrl} name={businessName || slug} size={32} />
                 <p className="truncate font-display text-small font-semibold text-ink">
                   {businessName || slug}
                 </p>
@@ -283,12 +260,12 @@ export function AppShell({
                 );
               })}
 
-              {/* Center Elevated Dark Circle Button -> Full-Screen Visual Editor */}
+              {/* Center elevated button: the links screen, the most used one */}
               <div className="flex justify-center">
                 <Link
-                  href={editorHref}
-                  aria-label="Editar mural"
-                  aria-current={centerActive ? "page" : undefined}
+                  href="/app/pagina"
+                  aria-label="Editar links"
+                  aria-current={linksActive ? "page" : undefined}
                   className="-mt-6 inline-grid size-13 place-items-center rounded-full bg-ink text-accent shadow-md ring-4 ring-surface transition-transform active:scale-95"
                 >
                   <Icon name="edit" size={20} />

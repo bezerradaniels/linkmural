@@ -3,7 +3,6 @@ import { appUrl, isPanelSplit, siteUrl } from "./redirect";
 /** Routes served by the panel host. Everything else belongs to the site. */
 const PANEL_PREFIXES = [
   "/app",
-  "/editor",
   "/onboarding",
   "/admin",
   "/entrar",

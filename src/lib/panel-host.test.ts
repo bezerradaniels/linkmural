@@ -54,7 +54,7 @@ describe("with the panel on app.linkmural.com", () => {
     expect(hostRedirect("app.linkmural.com", "/ana", "")).toBe(
       "https://linkmural.com/ana",
     );
-    expect(hostRedirect("app.linkmural.com", "/editor/1", "")).toBeNull();
+    expect(hostRedirect("app.linkmural.com", "/app/pagina", "")).toBeNull();
   });
 
   it("answers API, QR codes and files on both hosts", () => {
@@ -100,7 +100,10 @@ describe("sessionHandoffCookies", () => {
   });
   it("does nothing without a shared domain", () => {
     expect(
-      sessionHandoffCookies([{ name: "sb-r-auth-token", value: "a" }], undefined),
+      sessionHandoffCookies(
+        [{ name: "sb-r-auth-token", value: "a" }],
+        undefined,
+      ),
     ).toEqual([]);
   });
 });

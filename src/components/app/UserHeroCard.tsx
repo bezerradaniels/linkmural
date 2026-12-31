@@ -6,13 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { publishDraftPageAction } from "@/app/(site)/app/actions/links";
 import { UtmBuilderModal } from "@/components/app/UtmBuilderModal";
-import {
-  Button,
-  buttonClasses,
-  Dialog,
-  Icon,
-  useToast,
-} from "@/components/ui";
+import { Button, buttonClasses, Dialog, Icon, useToast } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
 import { formatMetricNumber } from "@/lib/panel-helpers";
 
@@ -86,7 +80,7 @@ export function UserHeroCard({
 
   return (
     <>
-      <section className="animate-rise relative overflow-hidden rounded-[16px] bg-ink text-paper shadow-md">
+      <section className="relative animate-rise overflow-hidden rounded-[16px] bg-ink text-paper shadow-md">
         {/* Main Dark Card Body with subtle concentric ring decoration */}
         <div className="relative flex flex-col gap-5 px-5 pt-5 pb-5 sm:px-6">
           {/* Decorative concentric rings (matching reference) */}
@@ -151,15 +145,13 @@ export function UserHeroCard({
           {/* Translucent Action Dock with primary "Editar" entry point */}
           <div className="relative grid grid-cols-4 gap-1.5 rounded-[12px] bg-white/[0.07] p-2 sm:flex sm:items-center sm:justify-between sm:gap-2">
             <Link
-              href={`/editor/${pageId}`}
+              href="/app/pagina"
               className="group flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-[10px] bg-accent/12 px-2 py-2 no-underline transition-all hover:bg-accent/20 active:scale-[0.97] sm:flex-1 sm:flex-row sm:gap-2.5"
             >
               <span className="inline-grid size-9 place-items-center rounded-full bg-accent text-on-accent shadow-sm transition-transform group-hover:scale-105">
                 <Icon name="edit" size={16} />
               </span>
-              <span className="text-caption font-bold text-accent">
-                Editar
-              </span>
+              <span className="text-caption font-bold text-accent">Editar</span>
             </Link>
 
             <button
