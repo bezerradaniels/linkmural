@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { buttonClasses, cx, Icon } from "@/components/ui";
+import { appHref } from "@/lib/redirect";
 
 const HOME_NAV = [
   { href: "#recursos", label: "Recursos" },
@@ -107,13 +108,13 @@ export function SiteHeader({
 
         <div className="flex items-center gap-1 sm:gap-2">
           <Link
-            href="/entrar"
+            href={appHref("/entrar")}
             className="hidden min-h-11 items-center rounded-pill px-3 text-body font-medium text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-hover sm:inline-flex sm:px-4"
           >
             Entrar
           </Link>
           <Link
-            href="/cadastro"
+            href={appHref("/cadastro")}
             className={buttonClasses({ variant: "primary", size: "md" })}
           >
             Criar página
@@ -161,7 +162,7 @@ export function SiteHeader({
             })}
             <li className="border-t border-line pt-1 sm:hidden">
               <Link
-                href="/entrar"
+                href={appHref("/entrar")}
                 onClick={() => setMenuOpen(false)}
                 className="flex min-h-11 items-center rounded-pill px-4 text-body font-semibold text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-hover"
               >

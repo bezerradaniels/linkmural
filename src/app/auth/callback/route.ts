@@ -2,11 +2,12 @@ import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { handleFirstSignIn } from "@/lib/auth-post-login";
 import {
+  appUrl,
+  cookieDomain,
   isPlanDestination,
   NEXT_COOKIE,
   POST_ONBOARDING_COOKIE,
   safeNext,
-  siteUrl,
 } from "@/lib/redirect";
 import { createClient } from "@/utils/supabase/server";
 
@@ -54,12 +55,16 @@ export async function GET(request: NextRequest) {
     await handleFirstSignIn(user, request.cookies.get("lm_origin")?.value);
   }
 
-  // Build the redirect from the public site URL: behind Hostinger's proxy,
+  // Build the redirect from the panel URL: behind Hostinger's proxy,
   // request.nextUrl carries the internal host (0.0.0.0:3000).
-  const target = new URL(ok ? next : "/entrar?erro=link", siteUrl());
+  const target = new URL(ok ? next : "/entrar?erro=link", appUrl());
 
   const response = NextResponse.redirect(target);
-  response.cookies.delete(NEXT_COOKIE);
+  response.cookies.delete({
+    name: NEXT_COOKIE,
+    path: "/",
+    domain: cookieDomain(),
+  });
 
   // If the visitor arrived from "Assinar o Pro", remember the Plano URL so we
   // can send them back there right after they finish creating their page.
@@ -70,6 +75,7 @@ export async function GET(request: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       maxAge: 60 * 60 * 2,
       path: "/",
+      domain: cookieDomain(),
     });
   }
 

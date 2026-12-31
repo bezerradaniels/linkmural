@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { H2 } from "@/components/site/blocks";
 import { Icon, buttonClasses, cx } from "@/components/ui";
+import { appHref } from "@/lib/redirect";
 
 const STEPS = [
   {
@@ -287,7 +288,7 @@ export function StepsSection() {
             Sua página no ar em menos de 3 minutos
           </h2>
           <Link
-            href="/cadastro"
+            href={appHref("/cadastro")}
             className={buttonClasses({ variant: "primary", size: "lg" })}
           >
             Começar agora

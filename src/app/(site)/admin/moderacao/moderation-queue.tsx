@@ -10,6 +10,7 @@ import {
   unblockPageAction,
 } from "@/app/(site)/admin/actions";
 import { Badge, Button, EmptyState, useToast } from "@/components/ui";
+import { siteHref } from "@/lib/redirect";
 
 type ModerationItem = {
   id: string;
@@ -126,7 +127,7 @@ export function ModerationQueue({ items }: { items: ModerationItem[] }) {
                       </strong>{" "}
                       ·{" "}
                       <Link
-                        href={`/${item.page.slug}`}
+                        href={siteHref(`/${item.page.slug}`)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="underline"

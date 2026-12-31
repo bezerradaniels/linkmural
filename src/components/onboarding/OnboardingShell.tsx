@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { SignupConfirmedTracker } from "@/components/onboarding/SignupConfirmedTracker";
 import { Steps } from "@/components/ui";
+import { siteHref } from "@/lib/redirect";
 
 export function OnboardingShell({
   step,
@@ -40,7 +41,7 @@ export function OnboardingShell({
                 Voltar
               </Link>
             ) : (
-              <Link href="/" aria-label="linkmural, página inicial">
+              <Link href={siteHref("/")} aria-label="linkmural, página inicial">
                 <Image
                   src="/brand/linkmural-logo.svg"
                   alt="Linkmural"

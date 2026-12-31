@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { siteHref } from "@/lib/redirect";
 
 type AuthLayoutProps = {
   /** Link to the other auth page, shown at the top right. */
@@ -31,7 +32,7 @@ export function AuthLayout({
       <div className="flex min-h-dvh flex-col">
         <header className="flex h-16 items-center justify-between gap-4 px-5 sm:h-[72px] sm:px-10">
           <Link
-            href="/"
+            href={siteHref("/")}
             aria-label="linkmural, página inicial"
             className="shrink-0 rounded-md"
           >
@@ -65,13 +66,13 @@ export function AuthLayout({
           <p>© {new Date().getFullYear()} Linkmural</p>
           <nav aria-label="Documentos" className="flex gap-5">
             <Link
-              href="/termos"
+              href={siteHref("/termos")}
               className="inline-flex min-h-11 items-center transition-colors duration-(--duration-fast) ease-out hover:text-ink"
             >
               Termos de uso
             </Link>
             <Link
-              href="/privacidade"
+              href={siteHref("/privacidade")}
               className="inline-flex min-h-11 items-center transition-colors duration-(--duration-fast) ease-out hover:text-ink"
             >
               Privacidade

@@ -11,6 +11,7 @@ import {
 } from "@/app/(site)/admin/actions";
 import { useToast } from "@/components/ui";
 import { formatMetricNumber } from "@/lib/panel-helpers";
+import { siteHref } from "@/lib/redirect";
 
 export type EmpresaOrigin = {
   label: string;
@@ -1056,7 +1057,7 @@ export function EmpresasTable({
                               Página:{" "}
                               {row.slug ? (
                                 <Link
-                                  href={`/${row.slug}`}
+                                  href={siteHref(`/${row.slug}`)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="font-medium text-ink hover:underline"
@@ -1234,7 +1235,7 @@ export function EmpresasTable({
 
             {menuRow.slug && (
               <Link
-                href={`/${menuRow.slug}`}
+                href={siteHref(`/${menuRow.slug}`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpenMenu(null)}

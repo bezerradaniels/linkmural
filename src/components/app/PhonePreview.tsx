@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PublicPageView } from "@/components/public-page/PublicPageView";
 import { Icon } from "@/components/ui";
 import type { PublicPage } from "@/lib/public-page";
+import { siteHref } from "@/lib/redirect";
 
 /**
  * Live phone-framed preview of the public page (desktop right column).
@@ -26,7 +27,7 @@ export function PhonePreview({
           Prévia ao vivo
         </span>
         <Link
-          href={`/${page.slug}`}
+          href={siteHref(`/${page.slug}`)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-caption font-semibold text-ink hover:underline"

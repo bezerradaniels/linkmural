@@ -48,5 +48,7 @@ supabase gen types typescript --linked > src/lib/supabase/types.ts
 ## Ambientes e publicação
 - `develop` → https://beta.linkmural.com (homologação). `main` → https://linkmural.com (produção). A Hostinger faz o build sozinha a cada push.
 - Fluxo: trabalhar na `develop`, conferir no beta e só então juntar na `main` (fast-forward).
+- **Painel em subdomínio:** com `NEXT_PUBLIC_APP_URL` definida, login, cadastro, `/app`, `/editor`, `/onboarding` e `/admin` respondem em `app.linkmural.com` (beta: `app-beta.linkmural.com`). É o mesmo app Next: o subdomínio é um domínio estacionado (alias) do mesmo site na Hostinger, e `src/lib/panel-host.ts` + `src/proxy.ts` mandam cada rota para o domínio certo. Sem a variável, tudo fica em um domínio só.
+- Links do site para o painel usam `appHref()`, do painel para o site usam `siteHref()`, e URLs absolutas do painel usam `appUrl()` (`src/lib/redirect.ts`). Cookies lidos nos dois domínios levam `domain: cookieDomain()`. Rota nova do painel entra em `PANEL_PREFIXES`.
 - As variáveis de cada site ficam na Hostinger (app Node.js). `NEXT_PUBLIC_*` só valem depois de um build novo.
 - O beta ainda usa o mesmo projeto do Supabase da produção: dados criados no beta aparecem na produção.

@@ -1,6 +1,6 @@
 import "server-only";
 import { PLANS, formatBrl } from "@/lib/plans";
-import { siteUrl } from "@/lib/redirect";
+import { appUrl } from "@/lib/redirect";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { escapeHtml, sendEmail } from "./send";
 
@@ -27,7 +27,7 @@ export async function sendFreeLinkLimitEmail(params: {
   // Already sent (unique violation) or DB error → skip without throwing.
   if (logErr) return false;
 
-  const planUrl = `${siteUrl()}/app/plano`;
+  const planUrl = `${appUrl()}/app/plano`;
   const name = escapeHtml(params.businessName.trim() || "sua página");
   const maxFree = PLANS.free.maxLinks ?? 5;
   const proMonthly = formatBrl(PLANS.pro.price.monthly);

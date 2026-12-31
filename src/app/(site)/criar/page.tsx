@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SignupLandingShowcase } from "@/components/landing/SignupLandingShowcase";
 import { Icon, buttonClasses } from "@/components/ui";
-import { siteUrl } from "@/lib/redirect";
+import { appHref, siteUrl } from "@/lib/redirect";
 
 const TITLE = "Crie sua página de links grátis | linkmural";
 const DESCRIPTION =
@@ -40,7 +40,7 @@ function buildSignupHref(
     if (value?.trim()) qs.set(key, value.trim());
   }
   const query = qs.toString();
-  return query ? `/cadastro?${query}` : "/cadastro";
+  return appHref(query ? `/cadastro?${query}` : "/cadastro");
 }
 
 export default async function CriarLandingPage({
@@ -71,7 +71,7 @@ export default async function CriarLandingPage({
           </Link>
 
           <Link
-            href="/entrar"
+            href={appHref("/entrar")}
             className="inline-flex min-h-11 items-center rounded-pill px-3 text-body font-semibold text-ink-muted transition-[color] duration-(--duration-fast) ease-out hover:text-ink"
           >
             Entrar

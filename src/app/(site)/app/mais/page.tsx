@@ -5,6 +5,7 @@ import { Avatar, Badge, Icon } from "@/components/ui";
 import { getPanelContext } from "@/lib/panel-data";
 import { PLANS } from "@/lib/plans";
 import { mediaUrl } from "@/lib/public-page";
+import { siteHref } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Mais",
@@ -49,7 +50,7 @@ export default async function MaisPage() {
           </div>
 
           <a
-            href={`/${page.slug}`}
+            href={siteHref(`/${page.slug}`)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-line bg-paper px-3 text-caption font-semibold text-ink transition-colors hover:border-line-strong"

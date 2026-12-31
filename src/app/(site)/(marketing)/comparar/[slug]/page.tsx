@@ -23,7 +23,7 @@ import {
   getComparisonBySlug,
 } from "@/lib/comparisons";
 import { getNicheBySlug } from "@/lib/niches";
-import { siteUrl } from "@/lib/redirect";
+import { appHref, siteUrl } from "@/lib/redirect";
 import {
   buildBreadcrumbSchema,
   buildFaqPageSchema,
@@ -97,7 +97,7 @@ export default async function ComparisonDetailPage({ params }: Props) {
         }}
       >
         <Link
-          href="/cadastro"
+          href={appHref("/cadastro")}
           className={buttonClasses({ variant: "primary", size: "lg" })}
         >
           Testar linkmural grátis

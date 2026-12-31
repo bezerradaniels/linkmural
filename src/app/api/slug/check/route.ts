@@ -13,6 +13,7 @@ import {
   type SlugStatus,
 } from "@/lib/slug";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { cookieDomain } from "@/lib/redirect";
 
 type CheckResult = {
   status: SlugStatus;
@@ -251,6 +252,7 @@ export async function POST(request: NextRequest) {
         secure: process.env.NODE_ENV === "production",
         maxAge: SLUG_HOLD_MINUTES * 60,
         path: "/",
+        domain: cookieDomain(),
       },
     );
 
@@ -261,6 +263,7 @@ export async function POST(request: NextRequest) {
         secure: process.env.NODE_ENV === "production",
         maxAge: 60 * 60 * 24 * 7,
         path: "/",
+        domain: cookieDomain(),
       });
     }
 

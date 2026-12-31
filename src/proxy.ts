@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { hostRedirect, sessionHandoffCookies } from "@/lib/panel-host";
+import { appUrl, cookieDomain, siteUrl } from "@/lib/redirect";
 import { isProductionHost, PRODUCTION_HOST } from "@/lib/seo";
 import { updateSession } from "@/utils/supabase/proxy";
 
@@ -35,7 +37,8 @@ function captureOriginCookie(
   if (rawReferer) {
     try {
       const refUrl = new URL(rawReferer);
-      if (refUrl.host && refUrl.host !== host) {
+      const ownHosts = [host, new URL(siteUrl()).host, new URL(appUrl()).host];
+      if (refUrl.host && !ownHosts.includes(refUrl.host)) {
         externalReferer = rawReferer.slice(0, 512);
       }
     } catch {
@@ -64,6 +67,7 @@ function captureOriginCookie(
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 24 * 30, // 30 days
     path: "/",
+    domain: cookieDomain(),
   });
 }
 
@@ -81,7 +85,28 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(redirectUrl, 301);
   }
 
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+
+  // Panel on its own subdomain: send each page to the host it belongs to.
+  // Only GET/HEAD, so a form posted from an already open tab still works.
+  if (request.method === "GET" || request.method === "HEAD") {
+    const target = hostRedirect(hostname, pathname, search);
+    if (target) {
+      const redirect = NextResponse.redirect(target, 307);
+      redirect.headers.set("Cache-Control", "no-store");
+      captureOriginCookie(request, redirect, host);
+      if (hostname === new URL(siteUrl()).hostname) {
+        for (const cookie of sessionHandoffCookies(
+          request.cookies.getAll(),
+          cookieDomain(),
+        )) {
+          redirect.headers.append("Set-Cookie", cookie);
+        }
+      }
+      return redirect;
+    }
+  }
+
   const needsSession = SESSION_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );

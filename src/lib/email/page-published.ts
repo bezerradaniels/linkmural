@@ -1,5 +1,5 @@
 import "server-only";
-import { siteUrl } from "@/lib/redirect";
+import { appUrl, siteUrl } from "@/lib/redirect";
 import { escapeHtml, sendEmail } from "./send";
 
 /**
@@ -16,7 +16,7 @@ export async function sendPagePublishedEmail(params: {
   const base = siteUrl();
   const pageUrl = `${base}/${params.slug}`;
   const qrPngUrl = `${base}/${params.slug}/qr?format=png`;
-  const panelUrl = `${base}/app`;
+  const panelUrl = `${appUrl()}/app`;
   const name = escapeHtml(params.businessName.trim() || params.slug);
   const safeUrl = escapeHtml(pageUrl);
 

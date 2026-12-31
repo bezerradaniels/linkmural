@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getOrCreateCustomerId } from "@/lib/billing";
 import { isSameOrigin, PRICE_LOOKUP_KEYS } from "@/lib/billing-core";
 import { PLANS } from "@/lib/plans";
-import { siteUrl } from "@/lib/redirect";
+import { appUrl } from "@/lib/redirect";
 import { getStripe, isBillingEnabled, launchCouponId } from "@/lib/stripe";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
@@ -16,7 +16,7 @@ const formSchema = z.object({
 });
 
 function back(code?: string) {
-  const url = new URL("/app/plano", siteUrl());
+  const url = new URL("/app/plano", appUrl());
   if (code) url.searchParams.set("erro", code);
   return NextResponse.redirect(url, 303);
 }
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const userId = data?.claims?.sub;
   if (!userId) {
     return NextResponse.redirect(
-      new URL("/entrar?next=%2Fapp%2Fplano", siteUrl()),
+      new URL("/entrar?next=%2Fapp%2Fplano", appUrl()),
       303,
     );
   }
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     }
 
     const customerId = await getOrCreateCustomerId(userId, email);
-    const base = siteUrl();
+    const base = appUrl();
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: customerId,

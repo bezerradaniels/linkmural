@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icon, useToast } from "@/components/ui";
+import { siteHref } from "@/lib/redirect";
 
 type QuickShareBarProps = {
   slug: string;
@@ -49,7 +50,7 @@ export function QuickShareBar({ slug, pageUrl }: QuickShareBarProps) {
         </button>
 
         <a
-          href={`/${slug}`}
+          href={siteHref(`/${slug}`)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-line bg-paper px-3 text-caption font-semibold text-ink transition-colors hover:border-line-strong active:scale-[0.98]"

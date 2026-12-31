@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { appHref } from "@/lib/redirect";
 
 const COLUMNS = [
   {
@@ -24,8 +25,8 @@ const COLUMNS = [
   {
     title: "Linkmural",
     links: [
-      ["/entrar", "Entrar"],
-      ["/cadastro", "Criar conta"],
+      [appHref("/entrar"), "Entrar"],
+      [appHref("/cadastro"), "Criar conta"],
       ["/termos", "Termos"],
       ["/privacidade", "Privacidade"],
     ],

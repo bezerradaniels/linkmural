@@ -10,9 +10,10 @@ import {
   referrerHost,
   type ClickEvent,
 } from "./analytics";
+import { appUrl } from "@/lib/redirect";
 
 function ownHosts(): string[] {
-  return (process.env.NEXT_PUBLIC_ROOT_HOSTS ?? "")
+  return `${process.env.NEXT_PUBLIC_ROOT_HOSTS ?? ""},${new URL(appUrl()).host}`
     .split(",")
     .map((h) =>
       h

@@ -1,5 +1,5 @@
 import "server-only";
-import { siteUrl } from "@/lib/redirect";
+import { appUrl } from "@/lib/redirect";
 import { escapeHtml, sendEmail } from "./send";
 
 const FIRST_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
@@ -39,7 +39,7 @@ export async function notifyAdminNewUser(params: {
 
   const emailText = params.email?.trim() || "(sem e-mail)";
   const providerText = params.provider?.trim() || "desconhecido";
-  const adminUrl = `${siteUrl()}/admin/empresas`;
+  const adminUrl = `${appUrl()}/admin/empresas`;
 
   const html = `
     <div style="font-family:Inter,system-ui,-apple-system,sans-serif;background:#F4F4EF;padding:24px 16px;color:#17171A;">
@@ -101,7 +101,7 @@ export async function notifyAdminNewSubscriber(params: {
         ? "anual"
         : "recorrente";
   const amountText = formatAmount(params.amountTotal ?? null, params.currency ?? null);
-  const adminUrl = `${siteUrl()}/admin`;
+  const adminUrl = `${appUrl()}/admin`;
 
   const html = `
     <div style="font-family:Inter,system-ui,-apple-system,sans-serif;background:#F4F4EF;padding:24px 16px;color:#17171A;">

@@ -10,6 +10,7 @@
 // - RESEND_API_KEY
 // - EMAIL_FROM (opcional; padrão "Linkmural <oi@linkmural.com>")
 // - SITE_URL (opcional; padrão "https://linkmural.com")
+// - APP_URL (opcional; endereço do painel, padrão = SITE_URL)
 // - CRON_SECRET (opcional; se ausente, exige SUPABASE_SERVICE_ROLE_KEY no Bearer)
 //
 // Teste seguro: chamar com ?dry_run=1 só conta quem receberia cada e-mail, sem
@@ -78,7 +79,7 @@ function formatDatePtBr(iso: string): string {
 
 function buildRenewalEmail(
   row: RenewalSubRow,
-  siteUrl: string,
+  appUrl: string,
 ): { subject: string; html: string } {
   const firstName = row.profiles?.full_name?.trim().split(/\s+/)[0];
   const greeting = firstName ? `Olá, ${escapeHtml(firstName)}!` : "Olá!";
@@ -87,7 +88,7 @@ function buildRenewalEmail(
   const renewalDate = row.current_period_end
     ? formatDatePtBr(row.current_period_end)
     : "em breve";
-  const planUrl = `${siteUrl}/app/plano`;
+  const planUrl = `${appUrl}/app/plano`;
 
   return {
     subject: "Aviso: sua assinatura Linkmural Pro renova com o valor regular",
@@ -120,12 +121,12 @@ function buildRenewalEmail(
 function buildDay3ClicksEmail(
   row: CandidateRow,
   clickCount: number,
-  siteUrl: string,
+  appUrl: string,
 ): { subject: string; html: string } {
   const firstName = row.profiles?.full_name?.trim().split(/\s+/)[0];
   const greeting = firstName ? `Olá, ${escapeHtml(firstName)}!` : "Olá!";
   const business = escapeHtml(row.business_name.trim() || row.slug);
-  const metricsUrl = `${siteUrl}/app/metricas`;
+  const metricsUrl = `${appUrl}/app/metricas`;
   const clicksLabel =
     clickCount === 1 ? "1 clique" : `${clickCount} cliques`;
 
@@ -156,7 +157,7 @@ function buildDay3ClicksEmail(
 function buildDay7TipEmail(
   row: CandidateRow,
   links: { kind: string; featured: boolean; active: boolean }[],
-  siteUrl: string,
+  appUrl: string,
 ): { subject: string; html: string } {
   const firstName = row.profiles?.full_name?.trim().split(/\s+/)[0];
   const greeting = firstName ? `Olá, ${escapeHtml(firstName)}!` : "Olá!";
@@ -176,21 +177,21 @@ function buildDay7TipEmail(
     tipBody =
       "Negócios que deixam o botão de WhatsApp visível recebem muito mais mensagens. Você pode adicionar seu número em menos de 1 minuto nas Informações da página.";
     ctaLabel = "Adicionar WhatsApp";
-    ctaUrl = `${siteUrl}/app/informacoes`;
+    ctaUrl = `${appUrl}/app/informacoes`;
   } else if (!hasFeatured && activeLinks.length >= 2) {
     subject = "Dica rápida: destaque seu link mais importante";
     tipTitle = "Use o alfinete no link principal";
     tipBody =
       "Você já tem vários links ativos! Marcar o principal como destaque (ex.: agendamento, cardápio ou WhatsApp) chama atenção logo no topo da página.";
     ctaLabel = "Destacar um link";
-    ctaUrl = `${siteUrl}/app/pagina`;
+    ctaUrl = `${appUrl}/app/pagina`;
   } else {
     subject = "Dica rápida: leve seu Linkmural para fora da internet";
     tipTitle = "Imprima o QR code da sua página";
     tipBody =
       "Sua página já está bem completa! Baixe o QR code pronto no painel e coloque no balcão, embalagem ou cartão de visita para transformar clientes presenciais em seguidores e contatos.";
     ctaLabel = "Baixar meu QR code";
-    ctaUrl = `${siteUrl}/app`;
+    ctaUrl = `${appUrl}/app`;
   }
 
   return {
@@ -227,12 +228,13 @@ function buildEmail(
   kind: PageEmailKind,
   row: CandidateRow,
   siteUrl: string,
+  appUrl: string,
 ): { subject: string; html: string } {
   const firstName = row.profiles?.full_name?.trim().split(/\s+/)[0];
   const greeting = firstName ? `Olá, ${escapeHtml(firstName)}!` : "Olá!";
   const pageUrl = `${siteUrl}/${row.slug}`;
-  const onboardingUrl = `${siteUrl}/onboarding`;
-  const panelUrl = `${siteUrl}/app`;
+  const onboardingUrl = `${appUrl}/onboarding`;
+  const panelUrl = `${appUrl}/app`;
   const business = escapeHtml(row.business_name.trim() || row.slug);
 
   if (kind === "onboarding_1h") {
@@ -362,6 +364,10 @@ Deno.serve(async (req) => {
   const siteUrl = (
     Deno.env.get("SITE_URL")?.trim() || "https://linkmural.com"
   ).replace(/\/+$/, "");
+  const appUrl = (Deno.env.get("APP_URL")?.trim() || siteUrl).replace(
+    /\/+$/,
+    "",
+  );
 
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -489,7 +495,7 @@ Deno.serve(async (req) => {
       });
       if (logErr) continue;
 
-      const { subject, html } = buildEmail(batch.kind, row, siteUrl);
+      const { subject, html } = buildEmail(batch.kind, row, siteUrl, appUrl);
       const sent = await sendViaResend({
         apiKey: resendKey!,
         from,
@@ -537,7 +543,7 @@ Deno.serve(async (req) => {
     });
     if (logErr) continue;
 
-    const { subject, html } = buildDay3ClicksEmail(row, clickCount, siteUrl);
+    const { subject, html } = buildDay3ClicksEmail(row, clickCount, appUrl);
     const sent = await sendViaResend({
       apiKey: resendKey!,
       from,
@@ -581,7 +587,7 @@ Deno.serve(async (req) => {
     });
     if (logErr) continue;
 
-    const { subject, html } = buildDay7TipEmail(row, pageLinks ?? [], siteUrl);
+    const { subject, html } = buildDay7TipEmail(row, pageLinks ?? [], appUrl);
     const sent = await sendViaResend({
       apiKey: resendKey!,
       from,
@@ -622,7 +628,7 @@ Deno.serve(async (req) => {
     });
     if (logErr) continue;
 
-    const { subject, html } = buildRenewalEmail(row, siteUrl);
+    const { subject, html } = buildRenewalEmail(row, appUrl);
     const sent = await sendViaResend({
       apiKey: resendKey!,
       from,

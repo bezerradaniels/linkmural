@@ -8,7 +8,7 @@ import {
 } from "@/components/auth/AuthLayout";
 import { ClicksCard } from "@/components/home/ClicksCard";
 import { Alert } from "@/components/ui";
-import { safeNext } from "@/lib/redirect";
+import { safeNext, siteHref } from "@/lib/redirect";
 import { createClient } from "@/utils/supabase/server";
 import { LoginForm } from "./login-form";
 
@@ -86,14 +86,14 @@ export default async function EntrarPage({
         <p className="text-small text-ink-muted">
           Ao continuar, você concorda com os{" "}
           <Link
-            href="/termos"
+            href={siteHref("/termos")}
             className="text-ink underline underline-offset-2"
           >
             Termos de uso
           </Link>{" "}
           e a{" "}
           <Link
-            href="/privacidade"
+            href={siteHref("/privacidade")}
             className="text-ink underline underline-offset-2"
           >
             Política de Privacidade

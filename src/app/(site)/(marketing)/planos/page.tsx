@@ -24,7 +24,7 @@ import { COMPARISONS, comparisonLabel } from "@/lib/comparisons";
 import { NICHES } from "@/lib/niches";
 import { PLAN_COPY } from "@/lib/plan-copy";
 import { PLANS, SALE_PLANS, formatBrl } from "@/lib/plans";
-import { siteUrl } from "@/lib/redirect";
+import { appHref, siteUrl } from "@/lib/redirect";
 import { buildFaqPageSchema, buildSoftwareApplicationSchema } from "@/lib/seo";
 import { isBillingEnabled } from "@/lib/stripe";
 
@@ -169,7 +169,7 @@ export default function PlanosPage() {
 
                   {key === "free" ? (
                     <Link
-                      href="/cadastro"
+                      href={appHref("/cadastro")}
                       className={buttonClasses({
                         variant: "outline",
                         size: "lg",

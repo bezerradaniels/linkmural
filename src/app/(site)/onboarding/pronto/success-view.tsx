@@ -6,6 +6,7 @@ import Link from "next/link";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
 import { Button, buttonClasses, Icon } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
+import { siteHref } from "@/lib/redirect";
 
 function trackAction(
   pageId: string,
@@ -102,7 +103,7 @@ export function SuccessView({
             {copied ? "Link copiado!" : "Copiar link"}
           </Button>
           <Link
-            href={`/${slug}`}
+            href={siteHref(`/${slug}`)}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonClasses({

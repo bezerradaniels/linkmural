@@ -17,7 +17,7 @@ import {
 import { buttonClasses } from "@/components/ui";
 import { comparisonLabel, getComparisonBySlug } from "@/lib/comparisons";
 import { getNicheBySlug, NICHE_SLUGS } from "@/lib/niches";
-import { siteUrl } from "@/lib/redirect";
+import { appHref, siteUrl } from "@/lib/redirect";
 import {
   buildBreadcrumbSchema,
   buildFaqPageSchema,
@@ -89,7 +89,7 @@ export default async function NicheDetailPage({ params }: Props) {
         aside={<NichePhonePreview niche={item} />}
       >
         <Link
-          href="/cadastro"
+          href={appHref("/cadastro")}
           className={buttonClasses({ variant: "primary", size: "lg" })}
         >
           Criar minha página grátis

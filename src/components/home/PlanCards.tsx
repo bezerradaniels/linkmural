@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon, buttonClasses, cx } from "@/components/ui";
+import { appHref } from "@/lib/redirect";
 
 export type PlanCard = {
   id: string;
@@ -124,7 +125,9 @@ export function PlanCards({
               </ul>
 
               <Link
-                href={`/cadastro?plano=${encodeURIComponent(plan.id)}&periodo=${interval}`}
+                href={appHref(
+                  `/cadastro?plano=${encodeURIComponent(plan.id)}&periodo=${interval}`,
+                )}
                 className={buttonClasses({
                   variant: plan.highlight ? "primary" : "outline",
                   size: "lg",

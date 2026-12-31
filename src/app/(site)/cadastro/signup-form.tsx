@@ -13,6 +13,7 @@ import { EmailSentCard } from "@/components/auth/EmailSentCard";
 import { GoogleMark, OrDivider } from "@/components/auth/GoogleMark";
 import { Button, Input } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
+import { siteHref } from "@/lib/redirect";
 
 function ContinueButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -168,14 +169,14 @@ export function SignupForm({
           Ao clicar em <strong className="text-ink">Continuar</strong>, você
           concorda com os{" "}
           <Link
-            href="/termos"
+            href={siteHref("/termos")}
             className="text-ink underline underline-offset-2"
           >
             Termos de uso
           </Link>{" "}
           e a{" "}
           <Link
-            href="/privacidade"
+            href={siteHref("/privacidade")}
             className="text-ink underline underline-offset-2"
           >
             Política de Privacidade

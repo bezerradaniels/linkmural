@@ -19,7 +19,7 @@ import { buttonClasses, Icon } from "@/components/ui";
 import { comparisonLabel, COMPARISONS } from "@/lib/comparisons";
 import { NICHES } from "@/lib/niches";
 import { formatBrl, monthlyEquivalent, PLANS } from "@/lib/plans";
-import { siteUrl } from "@/lib/redirect";
+import { appHref, siteUrl } from "@/lib/redirect";
 import {
   buildBreadcrumbSchema,
   buildFaqPageSchema,
@@ -212,7 +212,7 @@ export default function CompararIndexPage() {
         }}
       >
         <Link
-          href="/cadastro"
+          href={appHref("/cadastro")}
           className={buttonClasses({ variant: "primary", size: "lg" })}
         >
           Criar minha página grátis

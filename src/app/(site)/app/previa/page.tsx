@@ -4,7 +4,7 @@ import { PublicPageView } from "@/components/public-page/PublicPageView";
 import { buttonClasses, Icon } from "@/components/ui";
 import { toPreviewPage } from "@/lib/onboarding";
 import { getPanelContext } from "@/lib/panel-data";
-import { siteUrl } from "@/lib/redirect";
+import { siteHref, siteUrl } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Prévia",
@@ -28,7 +28,7 @@ export default async function PreviaPage() {
           linkmural.com/{page.slug}
         </span>
         <Link
-          href={`/${page.slug}`}
+          href={siteHref(`/${page.slug}`)}
           target="_blank"
           rel="noopener noreferrer"
           className={buttonClasses({ variant: "outline", size: "md" })}

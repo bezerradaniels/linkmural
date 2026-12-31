@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSameOrigin } from "@/lib/billing-core";
-import { siteUrl } from "@/lib/redirect";
+import { appUrl } from "@/lib/redirect";
 import { getStripe, isBillingEnabled } from "@/lib/stripe";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
@@ -8,7 +8,7 @@ import { createClient } from "@/utils/supabase/server";
 export const runtime = "nodejs";
 
 function back(code?: string) {
-  const url = new URL("/app/plano", siteUrl());
+  const url = new URL("/app/plano", appUrl());
   if (code) url.searchParams.set("erro", code);
   return NextResponse.redirect(url, 303);
 }
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const userId = data?.claims?.sub;
   if (!userId) {
     return NextResponse.redirect(
-      new URL("/entrar?next=%2Fapp%2Fplano", siteUrl()),
+      new URL("/entrar?next=%2Fapp%2Fplano", appUrl()),
       303,
     );
   }
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
     const session = await getStripe().billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
-      return_url: `${siteUrl()}/app/plano`,
+      return_url: `${appUrl()}/app/plano`,
       locale: "pt-BR",
     });
     return NextResponse.redirect(session.url, 303);

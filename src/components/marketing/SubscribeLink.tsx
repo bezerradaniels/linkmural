@@ -7,6 +7,7 @@ import type { ButtonSize, ButtonVariant } from "@/components/ui/Button";
 import { trackGaEvent } from "@/lib/gtm";
 
 import { PLANS } from "@/lib/plans";
+import { appHref } from "@/lib/redirect";
 
 /**
  * "Assinar o Pro / Studio" on the public price page. A visitor has to sign in (and own
@@ -29,7 +30,7 @@ export function SubscribeLink({
   const buttonLabel = label ?? `Assinar o ${PLANS[plan].label}`;
   return (
     <Link
-      href={`/entrar?next=${encodeURIComponent(next)}`}
+      href={appHref(`/entrar?next=${encodeURIComponent(next)}`)}
       onClick={() =>
         trackGaEvent("clique_assinar_pro", {
           plano: plan,

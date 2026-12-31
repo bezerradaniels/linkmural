@@ -19,6 +19,46 @@ export function siteUrl(): string {
   );
 }
 
+/**
+ * Public base URL of the panel (login, sign-up, /app, /editor, /admin). It is
+ * its own subdomain when NEXT_PUBLIC_APP_URL is set, else the site itself.
+ */
+export function appUrl(): string {
+  const url = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  return url || siteUrl();
+}
+
+/** True when the panel is served from a different host than the public site. */
+export function isPanelSplit(): boolean {
+  return new URL(appUrl()).host !== new URL(siteUrl()).host;
+}
+
+/** Link to a panel path from anywhere. Relative while both share one host. */
+export function appHref(path: string): string {
+  return isPanelSplit() ? `${appUrl()}${path}` : path;
+}
+
+/** Link to a public path from the panel. Relative while both share one host. */
+export function siteHref(path: string): string {
+  return isPanelSplit() ? `${siteUrl()}${path}` : path;
+}
+
+/**
+ * Domain shared by the site and the panel ("linkmural.com" for linkmural.com
+ * + app.linkmural.com), so the session and the address reservation made on one
+ * are visible on the other. Undefined (host-only cookies) on a single host.
+ */
+export function cookieDomain(): string | undefined {
+  if (!isPanelSplit()) return undefined;
+  const site = new URL(siteUrl()).hostname.split(".").reverse();
+  const app = new URL(appUrl()).hostname.split(".").reverse();
+  const shared: string[] = [];
+  for (let i = 0; i < site.length && site[i] === app[i]; i++) {
+    shared.push(site[i]);
+  }
+  return shared.length >= 2 ? shared.reverse().join(".") : undefined;
+}
+
 /** Cookie that remembers where to go after the magic link (same browser). */
 export const NEXT_COOKIE = "lm_next";
 

@@ -15,6 +15,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { trackGaEvent } from "@/lib/gtm";
+import { siteHref } from "@/lib/redirect";
 
 function trackEvent(
   pageId: string,
@@ -118,7 +119,7 @@ export function PageQuickBar({
             QR code
           </Button>
           <Link
-            href={`/${slug}`}
+            href={siteHref(`/${slug}`)}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonClasses({ variant: "outline", size: "md" })}

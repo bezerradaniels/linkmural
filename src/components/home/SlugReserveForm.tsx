@@ -11,6 +11,7 @@ import {
   normalizeSlugInput,
   type SlugStatus,
 } from "@/lib/slug";
+import { appHref } from "@/lib/redirect";
 
 type Check =
   | { phase: "idle" }
@@ -114,7 +115,7 @@ export function SlugReserveForm({
     e.preventDefault();
     if (submitting) return;
     if (!slug) {
-      router.push("/cadastro");
+      router.push(appHref("/cadastro"));
       return;
     }
     if (!validFormat || taken) {
@@ -163,7 +164,7 @@ export function SlugReserveForm({
         com_indicacao: referralSlug ? "sim" : "nao",
         hero_variant: source,
       });
-      router.push("/onboarding/2");
+      router.push(appHref("/onboarding/2"));
     } catch {
       setSubmitError("Sem conexão no momento. Tente de novo em instantes.");
       setSubmitting(false);
@@ -177,7 +178,7 @@ export function SlugReserveForm({
       <>
         <span>{submitError}</span>{" "}
         <Link
-          href="/cadastro"
+          href={appHref("/cadastro")}
           className="font-semibold text-ink underline underline-offset-2"
         >
           Continuar para o cadastro

@@ -6,11 +6,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { handleFirstSignIn } from "@/lib/auth-post-login";
 import {
+  appHref,
+  appUrl,
+  cookieDomain,
   isPlanDestination,
   NEXT_COOKIE,
   POST_ONBOARDING_COOKIE,
   safeNext,
-  siteUrl,
 } from "@/lib/redirect";
 import { createClient } from "@/utils/supabase/server";
 
@@ -30,7 +32,7 @@ const emailSchema = z.object({
 });
 
 function callbackUrl(next: string) {
-  return `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`;
+  return `${appUrl()}/auth/callback?next=${encodeURIComponent(next)}`;
 }
 
 /** Sends a magic link. Creates the account on first use. */
@@ -97,6 +99,7 @@ export async function signInWithEmail(
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 30,
     path: "/",
+    domain: cookieDomain(),
   });
 
   return { status: "sent", email };
@@ -111,7 +114,9 @@ export async function signInWithGoogle(formData: FormData) {
     options: { redirectTo: callbackUrl(next) },
   });
   if (error || !data.url) {
-    redirect(`/entrar?erro=google&next=${encodeURIComponent(next)}`);
+    redirect(
+      appHref(`/entrar?erro=google&next=${encodeURIComponent(next)}`),
+    );
   }
   redirect(data.url);
 }
@@ -185,7 +190,11 @@ export async function verifyEmailOtp(
   }
 
   await handleFirstSignIn(verifiedUser, cookieStore.get("lm_origin")?.value);
-  cookieStore.delete(NEXT_COOKIE);
+  cookieStore.delete({
+    name: NEXT_COOKIE,
+    path: "/",
+    domain: cookieDomain(),
+  });
 
   if (isPlanDestination(next)) {
     cookieStore.set(POST_ONBOARDING_COOKIE, next, {
@@ -194,8 +203,10 @@ export async function verifyEmailOtp(
       secure: process.env.NODE_ENV === "production",
       maxAge: 60 * 60 * 2,
       path: "/",
+      domain: cookieDomain(),
     });
   }
 
-  redirect(next);
+  // /comecar signs in on the site host; the panel may live on another one.
+  redirect(appHref(next));
 }
