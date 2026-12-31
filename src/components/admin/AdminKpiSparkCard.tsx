@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { adminSurface } from "@/components/admin/AdminLayout";
+import { cx } from "@/components/ui";
 import type { KpiSparkData } from "@/lib/admin/dashboard-data";
 import { buildSmoothLinePath } from "@/lib/admin/svg-curve";
 
@@ -22,58 +24,81 @@ function buildSparkPaths(series: number[], width: number, height: number) {
   return { line, area };
 }
 
+const DELTA_TONES = {
+  good: "text-positive",
+  bad: "text-negative",
+  neutral: "text-ink-muted",
+};
+
+const DELTA_WORDS = { up: "subiu", down: "caiu", flat: "" };
+
 export function AdminKpiSparkCard({ item }: { item: KpiSparkData }) {
   const gradId = useId();
-  const { line, area } = buildSparkPaths(item.series, 200, 36);
-
-  const delta = item.deltaPct ?? 0;
-  const isUp = delta > 0;
-  const isDown = delta < 0;
-  const isGood = item.positiveIsGood ? delta >= 0 : delta <= 0;
+  const spark = item.series ? buildSparkPaths(item.series, 200, 36) : null;
 
   return (
-    <div className="flex flex-col justify-between overflow-hidden rounded-[10px] border border-line bg-surface pt-2.5 shadow-sm">
-      <div className="px-3">
-        <p className="truncate text-[15px] font-medium text-ink-muted">
+    <div
+      className={cx(
+        adminSurface,
+        "flex min-h-[126px] flex-col justify-between overflow-hidden pt-4",
+      )}
+    >
+      <div className="px-4">
+        <p className="truncate text-caption font-semibold text-ink">
           {item.label}
         </p>
-        <p className="mt-0.5 text-[24px] leading-tight font-bold tracking-tight text-ink tabular-nums">
+        <p className="mt-3 font-display text-display-md leading-none tracking-[-0.03em] text-ink tabular-nums">
           {item.value}
         </p>
-        <p className="mt-0.5 flex items-center gap-1 truncate text-[14px] font-medium">
-          <span
-            className={`font-semibold tabular-nums ${
-              isGood ? "text-positive" : "text-negative"
-            }`}
-          >
-            {isUp ? "↑" : isDown ? "↓" : "•"} {Math.abs(delta).toFixed(1)}%
-          </span>
-          <span className="truncate text-ink-muted">{item.compareLabel}</span>
+        <p className="mt-1.5 text-caption text-ink-muted">
+          {item.delta && (
+            <span
+              className={cx(
+                "font-semibold tabular-nums",
+                DELTA_TONES[item.delta.tone],
+              )}
+            >
+              {DELTA_WORDS[item.delta.direction] && (
+                <>
+                  <span aria-hidden>
+                    {item.delta.direction === "up" ? "↑" : "↓"}{" "}
+                  </span>
+                  <span className="sr-only">
+                    {DELTA_WORDS[item.delta.direction]}{" "}
+                  </span>
+                </>
+              )}
+              {item.delta.text}{" "}
+            </span>
+          )}
+          {item.compareLabel}
         </p>
       </div>
 
-      <svg
-        viewBox="0 0 200 36"
-        preserveAspectRatio="none"
-        className="mt-1 h-6 w-full"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={item.color} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={item.color} stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-        <path d={area} fill={`url(#${gradId})`} />
-        <path
-          d={line}
-          fill="none"
-          stroke={item.color}
-          strokeWidth={1.75}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      {spark && (
+        <svg
+          viewBox="0 0 200 36"
+          preserveAspectRatio="none"
+          className="mt-2 h-8 w-full"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={item.color} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={item.color} stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          <path d={spark.area} fill={`url(#${gradId})`} />
+          <path
+            d={spark.line}
+            fill="none"
+            stroke={item.color}
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
     </div>
   );
 }

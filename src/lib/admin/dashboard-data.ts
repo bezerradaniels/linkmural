@@ -1,8 +1,24 @@
+import { companiesHref } from "@/lib/admin/company-filters";
+import { companyStatus } from "@/lib/admin/company-status";
+import {
+  SAO_PAULO_TZ,
+  spDateKey,
+  type AdminDateRange,
+} from "@/lib/admin/date-range";
+import { fetchAll } from "@/lib/admin/fetch-all";
+import { formatCount, formatPercent } from "@/lib/admin/format";
+import {
+  addedDelta,
+  lowerIsBetterDelta,
+  periodDelta,
+  type KpiDelta,
+} from "@/lib/admin/kpi-delta";
+import { assertLoaded } from "@/lib/admin/load";
+import { monthlyCents, summarizeRevenue } from "@/lib/admin/revenue";
 import { PAID_STATUSES } from "@/lib/billing-core";
-import { PLANS, formatBrl, toPlan } from "@/lib/plans";
+import { addDays } from "@/lib/date-range";
+import { formatBrl, toPlan } from "@/lib/plans";
 import { createAdminClient } from "@/utils/supabase/admin";
-
-export const SAO_PAULO_TZ = "America/Sao_Paulo";
 
 export const FUNNEL_STEPS = [
   { key: "signup", label: "Cadastro", shortLabel: "1. Cadastro" },
@@ -19,59 +35,17 @@ export const FUNNEL_STEPS = [
   { key: "subscribed", label: "Assinante", shortLabel: "4. Assinante" },
 ] as const;
 
-const PRESET_LABELS: Record<string, string> = {
-  today: "Hoje",
-  yesterday: "Ontem",
-  last_7d: "Últimos 7 dias",
-  last_14d: "Últimos 14 dias",
-  last_30d: "Últimos 30 dias",
-  this_month: "Este mês",
-  last_month: "Mês passado",
-  last_90d: "Últimos 90 dias",
-  custom: "Período personalizado",
-};
-
-export function spDateKey(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: SAO_PAULO_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
-  const m = parts.find((p) => p.type === "month")?.value ?? "01";
-  const d = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${y}-${m}-${d}`;
-}
+const dayLabel = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: SAO_PAULO_TZ,
+  day: "2-digit",
+  month: "short",
+});
 
 function spShortLabel(date: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: SAO_PAULO_TZ,
-    day: "2-digit",
-    month: "short",
-  })
+  return dayLabel
     .format(date)
     .replace(/\./g, "")
     .replace(/\s+de\s+/g, " ");
-}
-
-function parseIsoDay(value: string | undefined): Date | null {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const [y, m, d] = value.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  if (
-    dt.getUTCFullYear() !== y ||
-    dt.getUTCMonth() !== m - 1 ||
-    dt.getUTCDate() !== d
-  ) {
-    return null;
-  }
-  return dt;
-}
-
-function addDaysIso(isoDay: string, deltaDays: number): string {
-  const dt = parseIsoDay(isoDay) ?? new Date();
-  return spDateKey(new Date(dt.getTime() + deltaDays * 86_400_000));
 }
 
 function spMidnightIso(isoDay: string, endOfDay = false): string {
@@ -80,88 +54,24 @@ function spMidnightIso(isoDay: string, endOfDay = false): string {
     : `${isoDay}T00:00:00.000-03:00`;
 }
 
-function pctDelta(current: number, previous: number): number | null {
-  if (previous <= 0) return current > 0 ? 100 : 0;
-  return Number((((current - previous) / previous) * 100).toFixed(1));
-}
-
 function pctOf(value: number, total: number): number {
   if (total <= 0) return 0;
   return Number(((value / total) * 100).toFixed(1));
-}
-
-export type AdminDateRange = {
-  fromKey: string;
-  toKey: string;
-  prevFromKey: string;
-  prevToKey: string;
-  rangeLabel: string;
-  prevRangeLabel: string;
-  daysCount: number;
-};
-
-export function parseAdminDateRange(params: {
-  from?: string;
-  to?: string;
-  preset?: string;
-}): AdminDateRange {
-  const now = new Date();
-  const todayKey = spDateKey(now);
-  const defaultFromDate = new Date(now.getTime() - 13 * 86_400_000);
-  const parsedFrom = parseIsoDay(params.from);
-  const parsedTo = parseIsoDay(params.to);
-
-  let fromKey = parsedFrom ? params.from! : spDateKey(defaultFromDate);
-  let toKey = parsedTo ? params.to! : todayKey;
-  if (fromKey > toKey) {
-    const tmp = fromKey;
-    fromKey = toKey;
-    toKey = tmp;
-  }
-  if (toKey > todayKey) toKey = todayKey;
-
-  const fromDt = parseIsoDay(fromKey) ?? defaultFromDate;
-  const toDt = parseIsoDay(toKey) ?? now;
-  const daysCount = Math.max(
-    1,
-    Math.min(
-      180,
-      Math.round((toDt.getTime() - fromDt.getTime()) / 86_400_000) + 1,
-    ),
-  );
-
-  const prevToKey = addDaysIso(fromKey, -1);
-  const prevFromKey = addDaysIso(prevToKey, -(daysCount - 1));
-
-  const rangeLabel =
-    (params.preset && PRESET_LABELS[params.preset]) ||
-    (params.from || params.to ? "Período personalizado" : "Últimos 14 dias");
-
-  const prevStartDt = parseIsoDay(prevFromKey) ?? fromDt;
-  const prevEndDt = parseIsoDay(prevToKey) ?? fromDt;
-  const prevRangeLabel = `${spShortLabel(prevStartDt)} – ${spShortLabel(prevEndDt)}`;
-
-  return {
-    fromKey,
-    toKey,
-    prevFromKey,
-    prevToKey,
-    rangeLabel,
-    prevRangeLabel,
-    daysCount,
-  };
 }
 
 export type KpiSparkData = {
   id: string;
   label: string;
   value: string;
-  deltaPct: number | null;
-  /** True when higher delta is positive (green); false when lower is better (e.g. abandonment) */
-  positiveIsGood: boolean;
+  /** Same number without formatting, for the CSV. Null when there is none. */
+  amount: number | null;
+  /** Null when there is nothing to compare. */
+  delta: KpiDelta | null;
+  /** What the change is measured against. */
   compareLabel: string;
   color: string;
-  series: number[];
+  /** Daily values of this same metric. Left out when there is no history. */
+  series?: number[];
 };
 
 export type FunnelStepDatum = {
@@ -178,10 +88,6 @@ export type PerformanceRowDatum = {
   sublabel: string;
   metric: string;
   href: string;
-  color: string;
-  bgTint: string;
-  series: number[];
-  trendPositive: boolean;
 };
 
 export type DailyTrendPoint = {
@@ -220,8 +126,12 @@ export type AdminDashboardData = {
     biggestDropLabel: string;
     biggestDropCount: number;
     opportunityStep: string;
+    /** List of the accounts to work on. */
+    opportunityHref: string;
   };
   performanceRows: PerformanceRowDatum[];
+  /** Counts behind performanceRows, for the CSV. */
+  base: { label: string; count: number; pct: number | null }[];
   dailySeries: DailyTrendPoint[];
   insights: InsightDatum[];
   deviceBreakdown: HorizontalRankDatum[];
@@ -234,6 +144,9 @@ export type AdminDashboardData = {
     mrrCents: number;
     viewsInRange: number;
     clicksInRange: number;
+    signupsInRange: number;
+    /** Some table was larger than the reading limit. */
+    truncated: boolean;
     openReports: number;
   };
 };
@@ -254,46 +167,79 @@ export async function getAdminDashboardData(
     activeSubsRes,
     authUsersRes,
   ] = await Promise.all([
-    admin
-      .from("profiles")
-      .select("id, plan, created_at, suspended_at")
-      .limit(10000),
-    admin
-      .from("pages")
-      .select("owner_id, published, blocked_at, created_at")
-      .limit(10000),
+    fetchAll((from, to) =>
+      admin
+        .from("profiles")
+        .select("id, plan, created_at, suspended_at")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      admin
+        .from("pages")
+        .select("owner_id, slug, published, blocked_at, created_at")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     admin
       .from("reports")
       .select("id", { count: "exact", head: true })
       .eq("status", "open"),
-    admin
-      .from("click_events")
-      .select("event, occurred_at, device")
-      .gte("occurred_at", prevStartIso)
-      .lte("occurred_at", rangeEndIso)
-      .limit(40000),
-    admin
-      .from("onboarding_events")
-      .select("event, occurred_at, metadata")
-      .gte("occurred_at", prevStartIso)
-      .lte("occurred_at", rangeEndIso)
-      .limit(15000),
-    admin
-      .from("subscriptions")
-      .select("user_id, plan, billing_interval, status, created_at")
-      .in("status", [...PAID_STATUSES]),
-    admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    fetchAll((from, to) =>
+      admin
+        .from("click_events")
+        .select("event, occurred_at, device")
+        .gte("occurred_at", prevStartIso)
+        .lte("occurred_at", rangeEndIso)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      admin
+        .from("onboarding_events")
+        .select("event, occurred_at, metadata")
+        .eq("event", "origem_capturada")
+        .gte("occurred_at", prevStartIso)
+        .lte("occurred_at", rangeEndIso)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      admin
+        .from("subscriptions")
+        .select("user_id, billing_interval, status, created_at")
+        .in("status", [...PAID_STATUSES])
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll(async (from) => {
+      const { data, error } = await admin.auth.admin.listUsers({
+        page: from / 1000 + 1,
+        perPage: 1000,
+      });
+      return { data: data.users, error };
+    }),
   ]);
 
+  assertLoaded(
+    "visao geral",
+    profilesAllRes,
+    pagesAllRes,
+    openReportsRes,
+    clicksWindowRes,
+    eventsWindowRes,
+    activeSubsRes,
+    authUsersRes,
+  );
+
   // Build daily map for current range
-  const startCursor = parseIsoDay(range.fromKey) ?? new Date();
   const dailyMap = new Map<string, DailyTrendPoint>();
   for (let i = 0; i < range.daysCount; i++) {
-    const d = new Date(startCursor.getTime() + i * 86_400_000);
-    const key = spDateKey(d);
+    const key = addDays(range.fromKey, i);
     dailyMap.set(key, {
       date: key,
-      label: spShortLabel(d),
+      label: spShortLabel(new Date(`${key}T12:00:00-03:00`)),
       views: 0,
       clicks: 0,
       signups: 0,
@@ -329,12 +275,9 @@ export async function getAdminDashboardData(
   let draftPages = 0;
   let blockedPages = 0;
   let newPublishedCur = 0;
-  let newPublishedPrev = 0;
-  const ownersWithPage = new Set<string>();
   const ownersWithPublishedPage = new Set<string>();
 
   for (const p of allPages) {
-    ownersWithPage.add(p.owner_id);
     if (p.blocked_at) blockedPages++;
     else if (p.published) {
       publishedPages++;
@@ -347,32 +290,40 @@ export async function getAdminDashboardData(
         newPublishedCur++;
         const b = dailyMap.get(day);
         if (b) b.published++;
-      } else if (day >= range.prevFromKey && day <= range.prevToKey) {
-        newPublishedPrev++;
       }
     }
   }
-  const accountsWithoutPage = Math.max(0, totalProfiles - ownersWithPage.size);
+
+  // Same status as the companies list, so each number matches the list it opens.
+  const primaryPage = new Map<string, (typeof allPages)[number]>();
+  for (const p of allPages) {
+    if (!primaryPage.has(p.owner_id)) primaryPage.set(p.owner_id, p);
+  }
+  let draftAccounts = 0;
+  let accountsWithoutPage = 0;
+  for (const p of allProfiles) {
+    const page = primaryPage.get(p.id);
+    const { key } = companyStatus({
+      suspended_at: p.suspended_at,
+      blocked: Boolean(page?.blocked_at),
+      published: Boolean(page?.published),
+      slug: page?.slug ?? null,
+    });
+    if (key === "draft") draftAccounts++;
+    else if (key === "no_page") accountsWithoutPage++;
+  }
 
   // 3. Subscriptions & MRR
   const activeSubs = activeSubsRes.data ?? [];
   const paidSubOwners = new Set<string>();
-  let mrrCents = 0;
-  let newMrrCur = 0;
-  let newMrrPrev = 0;
+  const mrrCents = summarizeRevenue(activeSubs).active.cents;
+  let newMrrCents = 0;
 
   for (const sub of activeSubs) {
     paidSubOwners.add(sub.user_id);
-    const tier = PLANS.pro;
-    const monthly =
-      sub.billing_interval === "year"
-        ? Math.round(tier.price.yearly / 12)
-        : tier.price.monthly;
-    mrrCents += monthly;
     const day = spDateKey(new Date(sub.created_at));
-    if (day >= range.fromKey && day <= range.toKey) newMrrCur += monthly;
-    else if (day >= range.prevFromKey && day <= range.prevToKey)
-      newMrrPrev += monthly;
+    if (sub.status === "active" && day >= range.fromKey && day <= range.toKey)
+      newMrrCents += monthlyCents(sub);
   }
 
   // 4. Clicks & Views (current + previous range)
@@ -407,7 +358,7 @@ export async function getAdminDashboardData(
 
   // 5. Cohort funnel (Signup -> Email verified -> Published -> Subscribed) & UTM sources
   const verifiedUserIds = new Set<string>();
-  for (const u of authUsersRes.data?.users ?? []) {
+  for (const u of authUsersRes.data) {
     if (u.email_confirmed_at) {
       verifiedUserIds.add(u.id);
     }
@@ -485,42 +436,55 @@ export async function getAdminDashboardData(
     };
   });
 
-  let biggestDropLabel = "Sem quedas registradas";
+  const noSignups = signupCur === 0;
+  let biggestDropLabel = noSignups
+    ? "Sem cadastros no período"
+    : "Sem quedas registradas";
   let biggestDropCount = 0;
-  let opportunityStep = "Funil equilibrado";
+  let opportunityStep = noSignups ? "—" : "Funil equilibrado";
+  let opportunityKey = "";
   for (let i = 0; i < steps.length - 1; i++) {
     const drop = Math.max(0, steps[i].count - steps[i + 1].count);
     if (drop > biggestDropCount) {
       biggestDropCount = drop;
       biggestDropLabel = `${steps[i].label} para ${steps[i + 1].label} (${drop})`;
       opportunityStep = steps[i + 1].label;
+      opportunityKey = steps[i + 1].key;
     }
   }
+  const created = `${range.fromKey}_${range.toKey}`;
+  const opportunityHref = companiesHref({
+    created,
+    ...(opportunityKey === "published" && { page: "unpublished" }),
+    ...(opportunityKey === "subscribed" && {
+      page: "published",
+      plan: "free",
+    }),
+  });
 
   const dailySeries = Array.from(dailyMap.values());
   const signupsSpark = dailySeries.map((d) => d.signups);
   const publishedSpark = dailySeries.map((d) => d.published);
   const viewsSpark = dailySeries.map((d) => d.views);
-  const clicksSpark = dailySeries.map((d) => d.clicks);
 
+  const versus = `vs ${range.prevRangeLabel}`;
   const kpis: KpiSparkData[] = [
     {
       id: "mrr",
-      label: "MRR ativo",
+      label: "MRR estimado",
       value: formatBrl(mrrCents),
-      deltaPct: pctDelta(newMrrCur, newMrrPrev),
-      positiveIsGood: true,
-      compareLabel: `vs ${range.prevRangeLabel}`,
+      amount: mrrCents / 100,
+      delta: addedDelta(newMrrCents, formatBrl(newMrrCents)),
+      compareLabel: "no período",
       color: "var(--action)",
-      series: publishedSpark.map((v, i) => v + (signupsSpark[i] ?? 0)),
     },
     {
       id: "accounts",
       label: "Novas contas",
       value: newProfilesCur.toLocaleString("pt-BR"),
-      deltaPct: pctDelta(newProfilesCur, newProfilesPrev),
-      positiveIsGood: true,
-      compareLabel: `vs ${range.prevRangeLabel}`,
+      amount: newProfilesCur,
+      delta: periodDelta(newProfilesCur, newProfilesPrev),
+      compareLabel: versus,
       color: "var(--action)",
       series: signupsSpark,
     },
@@ -528,9 +492,12 @@ export async function getAdminDashboardData(
       id: "published",
       label: "Páginas publicadas",
       value: publishedPages.toLocaleString("pt-BR"),
-      deltaPct: pctDelta(newPublishedCur, newPublishedPrev),
-      positiveIsGood: true,
-      compareLabel: `vs ${range.prevRangeLabel}`,
+      amount: publishedPages,
+      delta: addedDelta(
+        newPublishedCur,
+        newPublishedCur.toLocaleString("pt-BR"),
+      ),
+      compareLabel: "no período",
       color: "var(--action)",
       series: publishedSpark,
     },
@@ -538,22 +505,27 @@ export async function getAdminDashboardData(
       id: "views",
       label: "Visitas",
       value: viewsCur.toLocaleString("pt-BR"),
-      deltaPct: pctDelta(viewsCur, viewsPrev),
-      positiveIsGood: true,
-      compareLabel: `vs ${range.prevRangeLabel}`,
+      amount: viewsCur,
+      delta: periodDelta(viewsCur, viewsPrev),
+      compareLabel: versus,
       color: "var(--action)",
       series: viewsSpark,
     },
     {
       id: "abandon",
-      label: "Abandono no funil",
-      value: `${abandonCur.toFixed(1)}%`,
-      deltaPct:
-        signupPrev > 0 ? Number((abandonCur - abandonPrev).toFixed(1)) : 0,
-      positiveIsGood: false,
-      compareLabel: `vs ${range.prevRangeLabel}`,
+      label: "Não publicaram",
+      value: noSignups ? "—" : formatPercent(abandonCur),
+      amount: noSignups ? null : abandonCur,
+      delta:
+        noSignups || signupPrev === 0
+          ? null
+          : lowerIsBetterDelta(abandonCur, abandonPrev),
+      compareLabel: noSignups
+        ? "Sem cadastros no período"
+        : signupPrev === 0
+          ? "Sem cadastros antes para comparar"
+          : versus,
       color: "var(--negative)",
-      series: steps.map((s) => Math.max(0, 100 - s.pctOfTop)),
     },
   ];
 
@@ -564,37 +536,23 @@ export async function getAdminDashboardData(
     {
       id: "pro",
       label: "Plano Pro",
-      sublabel: `${proCount} assinantes`,
-      metric: `${pctOf(proCount, totalPlans)}%`,
-      href: "/admin/faturamento",
-      color: "var(--accent-text)",
-      bgTint: "var(--accent-soft)",
-      series: publishedSpark,
-      trendPositive: true,
+      sublabel: formatCount(proCount, "conta", "contas"),
+      metric: formatPercent(pctOf(proCount, totalPlans)),
+      href: companiesHref({ plan: "pro" }),
     },
     {
       id: "free",
       label: "Plano Grátis",
-      sublabel: `${freeCount} contas`,
-      metric: `${pctOf(freeCount, totalPlans)}%`,
-      href: "/admin/empresas",
-      color: "var(--ink-muted)",
-      bgTint: "var(--line)",
-      series: signupsSpark,
-      trendPositive: true,
+      sublabel: formatCount(freeCount, "conta", "contas"),
+      metric: formatPercent(pctOf(freeCount, totalPlans)),
+      href: companiesHref({ plan: "free" }),
     },
     {
       id: "drafts",
-      label: "Páginas rascunho",
-      sublabel: "Ainda não publicadas",
-      metric: draftPages.toLocaleString("pt-BR"),
-      href: "/admin/empresas",
-      color: "var(--warning)",
-      bgTint: "var(--warning-soft)",
-      series: signupsSpark.map((v, i) =>
-        Math.max(0, v - (publishedSpark[i] ?? 0)),
-      ),
-      trendPositive: true,
+      label: "Contas em rascunho",
+      sublabel: "Página criada e não publicada",
+      metric: draftAccounts.toLocaleString("pt-BR"),
+      href: companiesHref({ page: "draft" }),
     },
     {
       id: "reports",
@@ -602,42 +560,47 @@ export async function getAdminDashboardData(
       sublabel: openReports > 0 ? "Aguardando revisão" : "Fila zerada",
       metric: openReports.toLocaleString("pt-BR"),
       href: "/admin/moderacao",
-      color: "var(--negative)",
-      bgTint: "var(--negative-soft)",
-      series: [openReports, openReports, openReports, openReports],
-      trendPositive: openReports === 0,
     },
   ];
 
   const insights: InsightDatum[] = [
     {
       id: "funnel-drop",
-      tone: "danger",
-      title:
-        biggestDropCount > 0
-          ? "Maior queda no onboarding"
-          : "Funil sem quedas críticas",
-      description:
-        biggestDropCount > 0
-          ? `${biggestDropLabel} não avançaram no período.`
-          : "Todas as etapas estão fluindo bem no período.",
-      ctaLabel: "Ver atividades",
-      href: "/admin/atividades",
+      tone: biggestDropCount > 0 ? "danger" : "indigo",
+      title: noSignups
+        ? "Sem cadastros no período"
+        : biggestDropCount > 0
+          ? "Maior queda no cadastro"
+          : "Funil sem quedas",
+      description: noSignups
+        ? "Escolha um período maior para analisar o funil."
+        : biggestDropCount > 0
+          ? `${formatCount(biggestDropCount, "conta parou", "contas pararam")} antes da etapa “${opportunityStep}”.`
+          : "Quem se cadastrou no período passou por todas as etapas.",
+      ...(biggestDropCount > 0
+        ? { ctaLabel: "Ver estas contas", href: opportunityHref }
+        : { ctaLabel: "Ver empresas", href: "/admin/empresas" }),
     },
     {
       id: "no-page",
-      tone: "emerald",
-      title: "Contas sem página criada",
-      description: `${accountsWithoutPage.toLocaleString("pt-BR")} contas ainda não finalizaram o primeiro mural.`,
-      ctaLabel: "Ver empresas",
-      href: "/admin/empresas",
+      tone: accountsWithoutPage ? "indigo" : "emerald",
+      title: accountsWithoutPage
+        ? "Contas sem página criada"
+        : "Todas as contas têm página",
+      description: accountsWithoutPage
+        ? `${formatCount(accountsWithoutPage, "conta ainda não criou", "contas ainda não criaram")} a primeira página.`
+        : "Ninguém parou antes de criar a primeira página.",
+      ctaLabel: accountsWithoutPage ? "Ver estas contas" : "Ver empresas",
+      href: accountsWithoutPage
+        ? companiesHref({ page: "no_page" })
+        : "/admin/empresas",
     },
     {
       id: "moderation",
       tone: "indigo",
       title:
         openReports > 0
-          ? `${openReports} denúncias abertas`
+          ? formatCount(openReports, "denúncia aberta", "denúncias abertas")
           : "Moderação em dia",
       description:
         openReports > 0
@@ -710,8 +673,20 @@ export async function getAdminDashboardData(
       biggestDropLabel,
       biggestDropCount,
       opportunityStep,
+      opportunityHref,
     },
     performanceRows,
+    base: [
+      { label: "Plano Pro", count: proCount, pct: pctOf(proCount, totalPlans) },
+      {
+        label: "Plano Grátis",
+        count: freeCount,
+        pct: pctOf(freeCount, totalPlans),
+      },
+      { label: "Contas em rascunho", count: draftAccounts, pct: null },
+      { label: "Contas sem página", count: accountsWithoutPage, pct: null },
+      { label: "Denúncias abertas", count: openReports, pct: null },
+    ],
     dailySeries,
     insights,
     deviceBreakdown,
@@ -724,6 +699,15 @@ export async function getAdminDashboardData(
       mrrCents,
       viewsInRange: viewsCur,
       clicksInRange: clicksCur,
+      signupsInRange: signupCur,
+      truncated: [
+        profilesAllRes,
+        pagesAllRes,
+        clicksWindowRes,
+        eventsWindowRes,
+        activeSubsRes,
+        authUsersRes,
+      ].some((res) => res.truncated),
       openReports,
     },
   };

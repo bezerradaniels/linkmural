@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useId } from "react";
+import { buttonClasses, cx } from "@/components/ui";
+import { AdminCardTitle, adminCard } from "@/components/admin/AdminLayout";
 import type { FunnelStepDatum } from "@/lib/admin/dashboard-data";
+import { formatPercent } from "@/lib/admin/format";
 
 export function AdminFunnelAreaCard({
   steps,
@@ -11,6 +14,7 @@ export function AdminFunnelAreaCard({
   totalDropOffs,
   biggestDropLabel,
   opportunityStep,
+  opportunityHref,
 }: {
   steps: FunnelStepDatum[];
   rangeLabel: string;
@@ -18,13 +22,14 @@ export function AdminFunnelAreaCard({
   totalDropOffs: number;
   biggestDropLabel: string;
   opportunityStep: string;
+  opportunityHref: string;
 }) {
   const gradId = useId();
   const maxCount = Math.max(1, ...steps.map((s) => s.count));
 
-  // Compute exact same percentage height for both bars and the background area
+  // Same height for the bars and the area behind them. Zero is drawn as zero.
   const stepPcts = steps.map((s) =>
-    s.count === 0 ? 4 : Math.max(10, Math.round((s.count / maxCount) * 100)),
+    s.count === 0 ? 0 : Math.max(2, Math.round((s.count / maxCount) * 100)),
   );
 
   // Build smooth area path behind the stepped bars using the exact same Y coordinates
@@ -54,34 +59,51 @@ export function AdminFunnelAreaCard({
       : "";
 
   return (
-    <section className="flex flex-col justify-between rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm">
+    <section className={cx(adminCard, "justify-between")}>
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-[17px] font-semibold text-ink">
-              Funil de ativação
-            </h2>
-            <span className="inline-flex h-5 items-center rounded-md bg-accent-soft px-2 text-caption leading-none font-semibold text-accent-text">
-              Principal
-            </span>
-          </div>
-          <p className="mt-0.5 text-[14px] font-medium text-ink-muted">
-            {steps.length} etapas · {rangeLabel}
-          </p>
+          <AdminCardTitle>Funil de ativação</AdminCardTitle>
+          <p className="mt-0.5 text-caption text-ink-muted">{rangeLabel}</p>
         </div>
 
         <Link
-          href="/admin/atividades"
-          className="inline-flex h-7 items-center rounded-[10px] border border-line-strong bg-surface px-2.5 text-[14px] font-medium text-ink-soft transition-colors hover:bg-paper"
+          href={opportunityHref}
+          className={buttonClasses({ variant: "outline" })}
         >
-          Ver atividades
+          Ver contas
         </Link>
       </div>
 
+      {/* Phones: one line per step, so no name is cut */}
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:hidden">
+        {steps.map((step, idx) => (
+          <li key={step.key}>
+            <p className="flex items-baseline justify-between gap-3 text-small text-ink">
+              <span>{step.shortLabel}</span>
+              <span className="font-semibold whitespace-nowrap tabular-nums">
+                {step.count.toLocaleString("pt-BR")}{" "}
+                <span className="font-medium text-ink-muted">
+                  ({formatPercent(step.pctOfTop)})
+                </span>
+              </span>
+            </p>
+            <span
+              aria-hidden
+              className="mt-1.5 block h-2 overflow-hidden rounded-[4px] bg-line"
+            >
+              <span
+                className="block h-full rounded-[4px] bg-action"
+                style={{ width: `${stepPcts[idx]}%` }}
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+
       {/* Step headers */}
       <div
-        className="mt-2.5 grid gap-2"
+        className="hidden gap-3 sm:grid"
         style={{
           gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))`,
         }}
@@ -89,23 +111,31 @@ export function AdminFunnelAreaCard({
         {steps.map((step, i) => (
           <div
             key={step.key}
-            className={`min-w-0 ${i > 0 ? "border-l border-line pl-2" : ""}`}
+            className={`min-w-0 ${i > 0 ? "border-l border-line pl-3" : ""}`}
           >
-            <p className="truncate text-[14px] font-medium text-ink-muted">
+            <p className="truncate text-caption text-ink-muted">
               {step.shortLabel}
             </p>
-            <p className="mt-0.5 text-[20px] font-bold tracking-tight text-ink tabular-nums sm:text-[22px]">
+            <p className="mt-0.5 font-display text-title tracking-[-0.03em] text-ink tabular-nums sm:text-display-md">
               {step.count.toLocaleString("pt-BR")}
             </p>
-            <p className="text-[13px] font-medium text-ink-muted tabular-nums">
-              {step.pctOfTop}%
+            <p className="text-caption font-medium text-ink-muted tabular-nums">
+              {formatPercent(step.pctOfTop)}
             </p>
           </div>
         ))}
       </div>
 
       {/* Stepped bars + continuous area ribbon */}
-      <div className="relative mt-2 h-24 w-full overflow-hidden">
+      <div
+        className="relative h-28 w-full overflow-hidden max-sm:hidden"
+        aria-hidden
+      >
+        {steps[0]?.count === 0 && (
+          <p className="absolute inset-0 grid place-items-center text-small text-ink-muted">
+            Sem cadastros no período
+          </p>
+        )}
         <svg
           viewBox={`0 0 ${svgW} ${svgH}`}
           preserveAspectRatio="none"
@@ -137,7 +167,7 @@ export function AdminFunnelAreaCard({
                   style={{
                     height: `${pct}%`,
                   }}
-                  title={`${step.label}: ${step.count} (${step.pctOfTop}%)`}
+                  title={`${step.label}: ${step.count.toLocaleString("pt-BR")} (${formatPercent(step.pctOfTop)})`}
                 />
               </div>
             );
@@ -146,35 +176,34 @@ export function AdminFunnelAreaCard({
       </div>
 
       {/* Summary footer */}
-      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 border-t border-line pt-4 sm:grid-cols-4">
         <div>
-          <p className="text-[14px] font-medium text-ink-muted">
-            Conversão geral
-          </p>
-          <p className="mt-0.5 text-[17px] font-bold text-accent-text tabular-nums">
-            {overallConversionPct.toFixed(1)}%
+          <p className="text-caption text-ink-muted">Conversão geral</p>
+          <p className="mt-0.5 text-body font-semibold text-accent-text tabular-nums">
+            {formatPercent(overallConversionPct)}
           </p>
         </div>
-        <div className="sm:border-l sm:border-line sm:pl-2.5">
-          <p className="text-[14px] font-medium text-ink-muted">
-            Total de abandonos
-          </p>
-          <p className="mt-0.5 text-[17px] font-bold text-ink tabular-nums">
+        <div className="sm:border-l sm:border-line sm:pl-3.5">
+          <p className="text-caption text-ink-muted">Não assinaram</p>
+          <p className="mt-0.5 text-body font-semibold text-ink tabular-nums">
             {totalDropOffs.toLocaleString("pt-BR")}
           </p>
         </div>
-        <div className="sm:border-l sm:border-line sm:pl-2.5">
-          <p className="text-[14px] font-medium text-ink-muted">Maior queda</p>
-          <p className="mt-0.5 truncate text-[14px] font-semibold text-negative">
+        <div className="sm:border-l sm:border-line sm:pl-3.5">
+          <p className="text-caption text-ink-muted">Maior queda</p>
+          <p
+            className={cx(
+              "mt-0.5 text-small font-semibold",
+              totalDropOffs > 0 ? "text-negative" : "text-ink",
+            )}
+          >
             {biggestDropLabel}
           </p>
         </div>
-        <div className="flex items-center justify-between gap-2 sm:border-l sm:border-line sm:pl-2.5">
+        <div className="flex items-center justify-between gap-2 sm:border-l sm:border-line sm:pl-3.5">
           <div className="min-w-0">
-            <p className="text-[14px] font-medium text-ink-muted">
-              Oportunidade
-            </p>
-            <p className="mt-0.5 truncate text-[14px] font-semibold text-ink">
+            <p className="text-caption text-ink-muted">Oportunidade</p>
+            <p className="mt-0.5 text-small font-semibold text-ink">
               {opportunityStep}
             </p>
           </div>

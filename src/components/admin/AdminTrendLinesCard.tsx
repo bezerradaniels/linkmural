@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { cx, fieldClasses, Icon } from "@/components/ui";
+import { AdminCardTitle, adminCard } from "@/components/admin/AdminLayout";
 import type { DailyTrendPoint } from "@/lib/admin/dashboard-data";
+import { integerTicks } from "@/lib/admin/chart-scale";
 import { buildSmoothLinePath } from "@/lib/admin/svg-curve";
 
 type Mode = "traffic" | "growth";
@@ -12,22 +15,24 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
 
   const primaryKey = mode === "traffic" ? "views" : "signups";
   const secondaryKey = mode === "traffic" ? "clicks" : "published";
-  const primaryLabel = mode === "traffic" ? "Visualizações" : "Novas contas";
+  const primaryLabel = mode === "traffic" ? "Visitas" : "Novas contas";
   const secondaryLabel = mode === "traffic" ? "Cliques" : "Publicações";
 
-  const maxVal = Math.max(
-    4,
-    ...series.map((d) => Math.max(d[primaryKey], d[secondaryKey])),
+  const tickValues = integerTicks(
+    Math.max(0, ...series.map((d) => Math.max(d[primaryKey], d[secondaryKey]))),
   );
+  const maxVal = tickValues[tickValues.length - 1];
 
   const w = 480;
-  const h = 160;
+  const h = 220;
   const padL = 32;
   const padR = 12;
   const padT = 12;
   const padB = 22;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
+  // Each day owns its slice, so long periods still point at the right day.
+  const dayW = plotW / Math.max(1, series.length - 1);
 
   function toCoords(key: "views" | "clicks" | "signups" | "published") {
     return series.map((d, i) => {
@@ -45,33 +50,47 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
   const line1 = buildSmoothLinePath(p1);
   const line2 = buildSmoothLinePath(p2);
 
-  const ticks = [0, 0.33, 0.66, 1].map((r) => ({
-    y: padT + plotH - r * plotH,
-    val: Math.round(r * maxVal),
+  const ticks = tickValues.map((val) => ({
+    y: padT + plotH - (val / maxVal) * plotH,
+    val,
   }));
 
   const xLabelStep = Math.max(1, Math.ceil(series.length / 6));
+  const total = (key: typeof primaryKey | typeof secondaryKey) =>
+    series.reduce((sum, d) => sum + d[key], 0);
+  const best = series.reduce<DailyTrendPoint | null>(
+    (top, d) => (d[primaryKey] > (top?.[primaryKey] ?? 0) ? d : top),
+    null,
+  );
+  const summary = [
+    `${primaryLabel}: ${total(primaryKey).toLocaleString("pt-BR")} no período.`,
+    `${secondaryLabel}: ${total(secondaryKey).toLocaleString("pt-BR")}.`,
+    best &&
+      `Melhor dia: ${best.label}, com ${best[primaryKey].toLocaleString("pt-BR")}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const hovered = hoverIdx !== null ? series[hoverIdx] : null;
 
   return (
-    <section className="flex flex-col justify-between rounded-[16px] border border-line/70 bg-surface p-4 shadow-sm">
+    <section className={cx(adminCard, "justify-between")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[17px] font-semibold text-ink">
-          Tendência no período
-        </h2>
+        <AdminCardTitle>Tendência no período</AdminCardTitle>
 
-        <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value as Mode)}
-          aria-label="Selecionar métrica do gráfico"
-          className="h-7 cursor-pointer rounded-[10px] border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink-soft focus:border-action focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-        >
-          <option value="traffic">Visitas e cliques</option>
-          <option value="growth">Contas e publicações</option>
-        </select>
+        <div>
+          <select
+            value={mode}
+            onChange={(e) => setMode(e.target.value as Mode)}
+            aria-label="Selecionar métrica do gráfico"
+            className={cx(fieldClasses, "h-11 cursor-pointer font-medium")}
+          >
+            <option value="traffic">Visitas e cliques</option>
+            <option value="growth">Contas e publicações</option>
+          </select>
+        </div>
       </div>
 
-      <div className="relative mt-1.5">
+      <div className="relative">
         {hovered && (
           <div className="pointer-events-none absolute top-0 right-2 z-10 rounded-[10px] border border-line bg-surface px-2.5 py-1.5 text-caption font-medium shadow-sm">
             <p className="font-semibold text-ink">{hovered.label}</p>
@@ -86,7 +105,9 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
 
         <svg
           viewBox={`0 0 ${w} ${h}`}
-          className="h-32 w-full"
+          role="img"
+          aria-label={summary}
+          className="h-auto max-h-56 w-full"
           onMouseLeave={() => setHoverIdx(null)}
         >
           {ticks.map((t, i) => (
@@ -105,13 +126,16 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
                 textAnchor="end"
                 className="fill-ink-muted text-caption"
               >
-                {t.val}
+                {t.val.toLocaleString("pt-BR")}
               </text>
             </g>
           ))}
 
           {series.map((d, i) => {
-            if (i % xLabelStep !== 0 && i !== series.length - 1) return null;
+            const last = series.length - 1;
+            // The last day always shows; its neighbours give way to it.
+            if (i !== last && (i % xLabelStep !== 0 || last - i < xLabelStep))
+              return null;
             const x =
               series.length <= 1
                 ? padL + plotW / 2
@@ -121,7 +145,7 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
                 key={d.date}
                 x={x}
                 y={h - 4}
-                textAnchor="middle"
+                textAnchor={series.length > 1 && i === last ? "end" : "middle"}
                 className="fill-ink-muted text-caption"
               >
                 {d.label}
@@ -143,8 +167,9 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
             <path
               d={line2}
               fill="none"
-              stroke="var(--accent)"
-              strokeWidth={1.8}
+              stroke="var(--ink)"
+              strokeWidth={2}
+              strokeDasharray="5 4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -153,9 +178,9 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
           {p1.map((pt, i) => (
             <g key={i} onMouseEnter={() => setHoverIdx(i)}>
               <rect
-                x={pt.x - 10}
+                x={pt.x - dayW / 2}
                 y={padT}
-                width={20}
+                width={dayW}
                 height={plotH}
                 fill="transparent"
                 className="cursor-pointer"
@@ -172,7 +197,7 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
                 cx={p2[i].x}
                 cy={p2[i].y}
                 r={hoverIdx === i ? 3.5 : 2.2}
-                fill="var(--accent)"
+                fill="var(--ink)"
                 stroke="var(--surface)"
                 strokeWidth={1}
               />
@@ -181,16 +206,69 @@ export function AdminTrendLinesCard({ series }: { series: DailyTrendPoint[] }) {
         </svg>
       </div>
 
-      <div className="mt-2 flex items-center gap-4 text-[14px] text-ink-muted">
+      <div className="flex items-center gap-4 text-small text-ink-muted">
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-action" />
+          <span aria-hidden className="w-5 border-t-2 border-action" />
           {primaryLabel}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-accent" />
+          <span
+            aria-hidden
+            className="w-5 border-t-2 border-dashed border-ink"
+          />
           {secondaryLabel}
         </span>
       </div>
+
+      <p className="text-small text-ink-muted">{summary}</p>
+
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-small font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <Icon
+            name="chevron"
+            size={14}
+            className="transition-transform group-open:rotate-90"
+          />
+          Ver dia a dia
+        </summary>
+        <div
+          role="region"
+          aria-label="Valores por dia"
+          tabIndex={0}
+          className="max-h-64 overflow-y-auto"
+        >
+          <table className="w-full text-left text-small tabular-nums">
+            <thead>
+              <tr className="border-b border-line text-caption text-ink-muted">
+                <th scope="col" className="py-2 font-semibold">
+                  Dia
+                </th>
+                <th scope="col" className="py-2 text-right font-semibold">
+                  {primaryLabel}
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                  {secondaryLabel}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {series.map((d) => (
+                <tr key={d.date}>
+                  <th scope="row" className="py-2 font-medium text-ink">
+                    {d.label}
+                  </th>
+                  <td className="py-2 text-right">
+                    {d[primaryKey].toLocaleString("pt-BR")}
+                  </td>
+                  <td className="py-2 pr-3 text-right">
+                    {d[secondaryKey].toLocaleString("pt-BR")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }
